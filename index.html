@@ -1,0 +1,5528 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>漫画家になろう - 個別パーツ切り出し＆アニメ音響ミキサー搭載フルスクリーン版</title>
+<style>
+  :root {
+    --paper: #fdf6e2;
+    --desk: #eadfc9;
+    --ink: #111111;
+    --crimson: #e52521;
+    --gold: #ffd41d;
+    --yellow-banner: #fff4b8;
+    --teal: #109888;
+    --blue: #1d6fe8;
+    --muted: #64615c;
+    --card: #ffffff;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    background-color: var(--paper);
+    color: var(--ink);
+    user-select: none;
+  }
+
+  input, textarea, button, select {
+    font-family: inherit;
+  }
+
+  /* ===== 背景：回転サンバースト＋カスタム生成背景＋浮遊漫画パーツ ===== */
+  .sunburst-stage-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background-color: #fdf5dc;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .sunburst-rays {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 240vmax;
+    height: 240vmax;
+    margin-left: -120vmax;
+    margin-top: -120vmax;
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 212, 29, 0.25) 0deg 7.5deg,
+      rgba(255, 255, 255, 0) 7.5deg 15deg
+    );
+    animation: spinSunburst 75s linear infinite;
+  }
+
+  .sunburst-stage-bg.has-custom-bg .sunburst-rays { opacity: 0.14; }
+  .sunburst-stage-bg.has-custom-bg .sunburst-dots { opacity: 0.35; }
+
+  .sunburst-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(20, 20, 20, 0.1) 1.3px, transparent 1.3px);
+    background-size: 16px 16px;
+  }
+
+  @keyframes spinSunburst {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .ambient-props-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .ambient-prop {
+    position: absolute;
+    animation: floatAmbient var(--dur, 9s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+    opacity: 0.9;
+  }
+
+  @keyframes floatAmbient {
+    0%, 100% { transform: translate(0, 0) rotate(var(--rot, -8deg)) scale(1); }
+    50% { transform: translate(var(--dx, 10px), var(--dy, -22px)) rotate(calc(var(--rot, -8deg) + 5deg)) scale(1.05); }
+  }
+
+  .prop-comic-card {
+    width: 138px;
+    height: 170px;
+    border: 4px solid var(--ink);
+    box-shadow: 6px 6px 0 rgba(17,17,17,0.22);
+    background: repeating-radial-gradient(rgba(17,17,17,0.18) 1.5px, var(--bgc, #d8d2c5) 1.5px 7px);
+  }
+
+  .prop-speech {
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    padding: 11px 19px;
+    font-weight: 900;
+    font-size: 16px;
+    color: #333;
+    box-shadow: 4px 4px 0 rgba(17,17,17,0.18);
+    position: relative;
+  }
+
+  .prop-speech.yellow { background: var(--gold); color: var(--ink); }
+
+  .prop-speech::after {
+    content: "";
+    position: absolute;
+    bottom: -11px;
+    left: 20px;
+    border-width: 11px 8px 0;
+    border-style: solid;
+    border-color: var(--ink) transparent transparent;
+  }
+
+  .prop-burst {
+    background: var(--crimson);
+    color: #fff;
+    border: 3px solid var(--ink);
+    padding: 10px 18px;
+    font-weight: 900;
+    font-size: 15px;
+    clip-path: polygon(10% 0%, 28% 14%, 46% 0%, 64% 14%, 85% 2%, 94% 24%, 100% 48%, 88% 68%, 98% 92%, 74% 86%, 54% 100%, 35% 86%, 10% 96%, 14% 70%, 0% 48%, 14% 28%);
+  }
+
+  .prop-sfx {
+    font-size: 30px;
+    font-weight: 900;
+    color: #fff;
+    -webkit-text-stroke: 2px var(--ink);
+    text-shadow: 4px 4px 0 var(--ink);
+    letter-spacing: 0.04em;
+  }
+
+  /* ===== 画面切り替え斜めスピードワイプ＆特大カットイン＆バッジポップ ===== */
+  #screen-wipe-overlay {
+    position: fixed;
+    inset: -20%;
+    z-index: 200;
+    pointer-events: none;
+    background: var(--ink);
+    border-left: 16px solid var(--gold);
+    border-right: 16px solid var(--crimson);
+    transform: translateX(-130%) skewX(-16deg);
+  }
+
+  #screen-wipe-overlay.run-wipe {
+    animation: comicSlashWipe 0.56s cubic-bezier(0.7, 0, 0.25, 1) forwards;
+  }
+
+  @keyframes comicSlashWipe {
+    0% { transform: translateX(-130%) skewX(-16deg); }
+    45%, 55% { transform: translateX(0%) skewX(-16deg); }
+    100% { transform: translateX(130%) skewX(-16deg); }
+  }
+
+  #big-banner-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    pointer-events: none;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(17, 17, 17, 0.4);
+  }
+
+  #big-banner-splash.active {
+    display: flex;
+    animation: splashFade 1.15s ease forwards;
+  }
+
+  @keyframes splashFade {
+    0% { opacity: 0; }
+    15%, 78% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .big-splash-strip {
+    width: 110vw;
+    background: var(--gold);
+    border-top: 6px solid var(--ink);
+    border-bottom: 6px solid var(--ink);
+    box-shadow: 0 12px 0 var(--crimson);
+    padding: 20px 24px;
+    text-align: center;
+    transform: rotate(-3deg);
+    animation: splashSlam 0.44s cubic-bezier(0.16, 1.45, 0.35, 1) forwards;
+  }
+
+  @keyframes splashSlam {
+    0% { transform: rotate(-8deg) scale(1.8); opacity: 0; }
+    70% { transform: rotate(-2.5deg) scale(0.96); opacity: 1; }
+    100% { transform: rotate(-3deg) scale(1); opacity: 1; }
+  }
+
+  /* 切り出した「神回!!」「締切!!」バッジの特大ポップ演出 */
+  .badge-pop-splash {
+    position: fixed;
+    z-index: 168;
+    pointer-events: none;
+    width: 210px;
+    height: 150px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: badgeSlamFade 1.85s cubic-bezier(0.16, 1.45, 0.34, 1) forwards;
+  }
+
+  .badge-pop-splash img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(5px 6px 0 rgba(17,17,17,0.35));
+  }
+
+  @keyframes badgeSlamFade {
+    0% { opacity: 0; transform: scale(2.4) rotate(-18deg); }
+    22% { opacity: 1; transform: scale(0.92) rotate(4deg); }
+    35%, 75% { opacity: 1; transform: scale(1.05) rotate(-3deg); }
+    100% { opacity: 0; transform: translateY(-30px) scale(0.9) rotate(4deg); }
+  }
+
+  /* ===== 流れるツッコミ弾幕 ＆ ふわふわ絵文字 ＆ 描き文字オノマトペ ===== */
+  #live-fx-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .danmaku-comment {
+    position: absolute;
+    left: 102vw;
+    white-space: nowrap;
+    background: var(--gold);
+    color: var(--ink);
+    border: 3.5px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 7px 18px;
+    font-size: clamp(16px, 2vw, 23px);
+    font-weight: 900;
+    animation: flyDanmaku var(--fly-dur, 6.2s) linear forwards;
+  }
+
+  @keyframes flyDanmaku {
+    from { transform: translateX(0) rotate(var(--tilt, -1deg)); }
+    to { transform: translateX(-145vw) rotate(var(--tilt, -1deg)); }
+  }
+
+  .fluffy-emoji {
+    position: absolute;
+    font-size: var(--sz, 34px);
+    filter: drop-shadow(2px 3px 0 rgba(17,17,17,0.25));
+    animation: floatFluffyEmoji var(--edur, 2.8s) ease-out forwards;
+  }
+
+  @keyframes floatFluffyEmoji {
+    0% { opacity: 0; transform: translate(0, 20px) scale(0.3) rotate(-12deg); }
+    18% { opacity: 1; transform: translate(calc(var(--sway, 24px) * -0.5), -25px) scale(1.2) rotate(10deg); }
+    55% { opacity: 1; transform: translate(var(--sway, 24px), -120px) scale(1.05) rotate(-8deg); }
+    100% { opacity: 0; transform: translate(calc(var(--sway, 24px) * -0.4), -240px) scale(1.35) rotate(14deg); }
+  }
+
+  .onomatopoeia-pop {
+    position: fixed;
+    z-index: 165;
+    pointer-events: none;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--crimson);
+    -webkit-text-stroke: 1.5px var(--ink);
+    text-shadow: 3px 3px 0 #fff, 5px 5px 0 var(--ink);
+    animation: onomaBurst 0.72s cubic-bezier(0.18, 1.5, 0.35, 1) forwards;
+  }
+
+  @keyframes onomaBurst {
+    0% { opacity: 0; transform: scale(0.3) rotate(-14deg); }
+    45% { opacity: 1; transform: scale(1.22) rotate(6deg); }
+    100% { opacity: 0; transform: translateY(-28px) scale(1) rotate(3deg); }
+  }
+
+  .confetti-piece {
+    position: absolute;
+    width: 11px;
+    height: 16px;
+    border: 1.5px solid var(--ink);
+    animation: confettiFall var(--cdur, 1.8s) cubic-bezier(0.15, 0.8, 0.35, 1) forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translate(var(--cx), var(--cy)) rotate(520deg) scale(0.7); }
+  }
+
+  body.impact-shake {
+    animation: screenShake 0.36s ease-in-out;
+  }
+
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-7px, 5px); }
+    40% { transform: translate(7px, -5px); }
+    60% { transform: translate(-5px, -3px); }
+    80% { transform: translate(4px, 4px); }
+  }
+
+  /* ===== 共通漫画UIボタン・ボックス ===== */
+  .manga-box {
+    background: var(--card);
+    border: 3.5px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .manga-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--ink);
+    background: var(--card);
+    border: 3px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s;
+  }
+
+  .manga-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .manga-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+
+  .manga-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .manga-btn.primary { background: var(--crimson); color: #fff; }
+  .manga-btn.accent { background: var(--gold); color: var(--ink); }
+  .manga-btn.teal { background: var(--teal); color: #fff; }
+  .manga-btn.active-choice { background: var(--gold); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+
+  .screen {
+    display: none;
+    position: relative;
+    z-index: 5;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .screen.active { display: flex; flex-direction: column; }
+
+  .floating-top-right {
+    position: fixed;
+    top: 12px;
+    right: 14px;
+    z-index: 120;
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  /* ===== キャラクター丸アバター共通 ===== */
+  .char-avatar-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    background: #fff4b8;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .char-avatar-circle img, .char-avatar-circle svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* ===== 1. タイトル画面 ===== */
+  #screen-title {
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .title-card {
+    width: 100%;
+    max-width: 760px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 22px 28px;
+    text-align: center;
+    animation: popCardIn 0.45s cubic-bezier(0.18, 1.35, 0.35, 1);
+  }
+
+  @keyframes popCardIn {
+    from { opacity: 0; transform: scale(0.88) translateY(14px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .magazine-badge {
+    display: inline-block;
+    background: var(--crimson);
+    color: #fff;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 4px 14px;
+    border: 2.5px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    transform: rotate(-2deg);
+    margin-bottom: 6px;
+  }
+
+  .game-logo {
+    font-size: clamp(36px, 6vw, 56px);
+    font-weight: 900;
+    margin: 2px 0 6px;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    text-shadow: 4px 4px 0 var(--gold), 7px 7px 0 rgba(17, 17, 17, 0.18);
+    animation: logoPulse 3.2s ease-in-out infinite;
+  }
+
+  #custom-logo-img {
+    max-height: 120px;
+    max-width: 92%;
+    object-fit: contain;
+    display: none;
+    margin: 0 auto 6px;
+    filter: drop-shadow(3px 4px 0 rgba(17,17,17,0.2));
+    animation: logoPulse 3.2s ease-in-out infinite;
+  }
+
+  @keyframes logoPulse {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.028) rotate(-0.6deg); }
+  }
+
+  .demo-strip {
+    background: var(--yellow-banner);
+    border: 2.5px solid var(--ink);
+    padding: 9px 14px;
+    margin: 10px 0 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+  }
+
+  .player-count-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 6px 0 14px;
+  }
+
+  .count-card {
+    padding: 12px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.12s, background 0.12s;
+  }
+
+  .count-card.selected {
+    background: var(--gold);
+    transform: translate(-3px, -3px);
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+
+  .count-num { font-size: 26px; font-weight: 900; display: block; }
+  .count-meta { font-size: 11px; font-weight: 800; margin-top: 2px; display: block; }
+
+  /* ===== 2. ロビー＆共通お題決定画面（キャラアイコン＋イラスト付き2×3お題カード！） ===== */
+  #screen-lobby {
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+
+  .lobby-shell {
+    width: 100%;
+    max-width: 1020px;
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lobby-black-header {
+    background: var(--ink);
+    color: var(--gold);
+    border: 3.5px solid var(--ink);
+    box-shadow: 6px 6px 0 rgba(17,17,17,0.22);
+    padding: 10px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .lobby-2col {
+    display: grid;
+    grid-template-columns: 335px 1fr;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 860px) {
+    .lobby-2col { grid-template-columns: 1fr; }
+  }
+
+  .lobby-panel-card {
+    background: #fff;
+    border: 3.5px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .member-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #faf8f2;
+    border: 2px solid var(--ink);
+    padding: 5px 8px;
+  }
+
+  .member-badge {
+    min-width: 58px;
+    padding: 4px 6px;
+    border: 2px solid var(--ink);
+    font-size: 11px;
+    font-weight: 900;
+    text-align: center;
+    background: #eaeaea;
+  }
+
+  .member-badge.you { background: var(--gold); }
+
+  .member-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 2px solid var(--ink);
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .theme-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+  }
+
+  @media (max-width: 680px) {
+    .theme-cards-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .theme-visual-card {
+    border: 3px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    background: #fff;
+    padding: 8px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: transform 0.1s, background 0.12s;
+  }
+
+  .theme-visual-card:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .theme-visual-card.selected {
+    background: var(--gold);
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  .theme-visual-card.spinning-highlight {
+    background: var(--crimson);
+    color: #fff;
+    transform: scale(1.04);
+  }
+
+  .theme-thumb-box {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    border: 2px solid var(--ink);
+    background: #fffdf5;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .theme-thumb-box img, .theme-thumb-box svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .theme-card-title { font-size: 12.5px; font-weight: 900; line-height: 1.25; }
+  .theme-card-sub { font-size: 10.5px; font-weight: 700; opacity: 0.8; line-height: 1.25; margin-top: 2px; }
+
+  .lobby-bottom-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .selected-theme-pill {
+    background: #fff;
+    border: 3px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    padding: 8px 18px;
+    font-size: 13.5px;
+    font-weight: 900;
+  }
+
+  .ai-panel {
+    padding: 9px;
+    background: #fff9e6;
+    border: 2.5px dashed var(--ink);
+    display: none;
+  }
+  .ai-panel.open { display: block; }
+
+  /* ===== 2.5 回し描きブラインド画面 ===== */
+  #screen-blind { align-items: center; justify-content: center; padding: 16px; }
+  .interstitial-card { width: 100%; max-width: 540px; padding: 32px 26px; text-align: center; }
+
+  /* ===== 3. フルスクリーン原稿執筆スタジオ ===== */
+  #screen-draw {
+    background: #fff;
+    padding: 8px 10px 10px;
+    gap: 8px;
+  }
+
+  .studio-topbar {
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .studio-prompt-box {
+    flex: 1;
+    min-width: 0;
+    background: var(--yellow-banner);
+    border: 3px solid var(--ink);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .role-red-badge {
+    background: var(--crimson);
+    color: #fff;
+    border: 2px solid var(--ink);
+    font-weight: 900;
+    font-size: 12px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+
+  .studio-prompt-text {
+    flex: 1;
+    font-size: 13.5px;
+    font-weight: 900;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .studio-prompt-text.hidden-prompt { filter: blur(8px); }
+
+  .studio-timer-black {
+    background: var(--ink);
+    color: var(--gold);
+    border: 3px solid var(--ink);
+    padding: 4px 15px;
+    font-size: 24px;
+    font-weight: 900;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .studio-timer-black.urgent {
+    background: var(--crimson);
+    color: #fff;
+    animation: urgentBeat 0.55s infinite alternate;
+  }
+
+  @keyframes urgentBeat {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+
+  .studio-players-strip {
+    background: #fff;
+    border: 3px solid var(--ink);
+    padding: 3px 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .p-status-box {
+    border: 2px solid var(--ink);
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+    background: #f5f5f5;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .p-status-box.current { background: var(--gold); }
+  .p-status-box.done { background: var(--teal); color: #fff; }
+  .p-status-box.just-finished {
+    animation: chipCelebrate 0.8s cubic-bezier(0.18, 1.55, 0.35, 1);
+  }
+
+  @keyframes chipCelebrate {
+    0% { transform: scale(0.7); background: var(--crimson); color: #fff; }
+    45% { transform: scale(1.25) rotate(-4deg); box-shadow: 0 0 0 8px rgba(255, 212, 29, 0.45); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .studio-main-area {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 176px 1fr 188px;
+    gap: 10px;
+  }
+
+  .studio-dock {
+    border: 3px solid var(--ink);
+    background: #fff;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .dock-black-header {
+    background: var(--ink);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 900;
+    text-align: center;
+    padding: 4px 6px;
+    letter-spacing: 0.05em;
+  }
+
+  .dock-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .dock-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+
+  .dock-btn {
+    padding: 7px 4px;
+    font-size: 11.5px;
+    font-weight: 900;
+    background: #fff;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.06s, background 0.1s;
+  }
+
+  .dock-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+  .dock-btn.active { background: var(--gold); color: var(--ink); }
+
+  .ink-square-btn {
+    height: 34px;
+    border: 2.5px solid var(--ink);
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .ink-square-btn.active {
+    outline: 3.5px solid var(--gold);
+    transform: translate(-1px, -1px);
+  }
+
+  .studio-desk-mat {
+    border: 3px solid var(--ink);
+    background-color: var(--desk);
+    background-image:
+      linear-gradient(rgba(17,17,17,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(17,17,17,0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: center;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow: hidden;
+  }
+
+  .studio-desk-mat.has-custom-desk { background-size: cover; }
+  .desk-corner-art { position: absolute; pointer-events: none; z-index: 1; opacity: 0.86; }
+  .studio-desk-mat.has-custom-desk .desk-corner-art { display: none; }
+
+  .canvas-paper-frame {
+    position: relative;
+    z-index: 4;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #ffffff;
+    border: 4.5px solid var(--ink);
+    box-shadow: 10px 10px 0 var(--ink);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .manuscript-bleed-guide {
+    position: absolute;
+    inset: 14px;
+    border: 1.5px dashed rgba(59, 130, 246, 0.28);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .canvas-paper-frame canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  #ink-canvas { z-index: 1; }
+  #overlay-canvas { z-index: 2; cursor: crosshair; }
+  #overlay-canvas.move-cursor { cursor: grab; }
+
+  .desk-demo-toolbar {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    z-index: 12;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .mini-demo-pill {
+    background: rgba(255, 255, 255, 0.94);
+    border: 2px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 8px;
+    cursor: pointer;
+  }
+
+  .mini-demo-pill:hover { background: var(--gold); }
+
+  /* 誰かが脱稿したときの漫画カットイン通知（キャラ顔＋脱稿ハンコ対応！） */
+  .finish-cutin-layer {
+    position: fixed;
+    top: 66px;
+    right: 202px;
+    z-index: 140;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+    max-width: 410px;
+  }
+
+  .finish-cutin-card {
+    position: relative;
+    background: repeating-linear-gradient(-25deg, #fffdf5 0px, #fffdf5 10px, #ffe985 10px, #ffe985 20px);
+    border: 3.5px solid var(--ink);
+    box-shadow: 7px 7px 0 var(--ink);
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: cutinPopIn 0.44s cubic-bezier(0.18, 1.45, 0.35, 1) forwards;
+  }
+
+  .finish-cutin-card.leaving { animation: cutinSlideOut 0.32s ease-in forwards; }
+
+  @keyframes cutinPopIn {
+    0% { opacity: 0; transform: translateX(90px) scale(0.68) skewX(-10deg); }
+    65% { opacity: 1; transform: translateX(-10px) scale(1.05) skewX(-4deg); }
+    100% { opacity: 1; transform: translateX(0) scale(1) skewX(-3deg); }
+  }
+
+  @keyframes cutinSlideOut {
+    to { opacity: 0; transform: translateX(85px) scale(0.85) skewX(-8deg); }
+  }
+
+  .hanko-seal {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 3.5px solid var(--crimson);
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--crimson);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    line-height: 1.05;
+    box-shadow: inset 0 0 0 2px var(--crimson);
+    animation: hankoSlam 0.52s cubic-bezier(0.16, 1.55, 0.35, 1) forwards;
+  }
+
+  .hanko-seal.custom-img-seal {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    width: 62px;
+    height: 62px;
+  }
+
+  .hanko-seal.custom-img-seal img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .hanko-seal small { font-size: 9.5px; }
+  .hanko-seal strong { font-size: 16px; }
+
+  @keyframes hankoSlam {
+    0% { opacity: 0; transform: scale(3) rotate(-36deg); }
+    60% { opacity: 1; transform: scale(0.86) rotate(-8deg); }
+    80% { transform: scale(1.08) rotate(-14deg); }
+    100% { opacity: 1; transform: scale(1) rotate(-12deg); }
+  }
+
+  .cutin-sfx-tag {
+    position: absolute;
+    top: -12px;
+    left: 10px;
+    background: var(--crimson);
+    color: #fff;
+    border: 2px solid var(--ink);
+    font-size: 11px;
+    font-weight: 900;
+    padding: 1px 8px;
+    transform: rotate(-4deg);
+  }
+
+  .self-stamp-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    pointer-events: none;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(255,255,255,0.78) 0%, rgba(255,212,29,0.25) 65%, transparent 100%);
+  }
+
+  .self-stamp-overlay.active {
+    display: flex;
+    animation: flashBg 0.72s ease-out forwards;
+  }
+
+  @keyframes flashBg {
+    0% { opacity: 0; }
+    20%, 82% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .self-stamp-circle {
+    width: 175px;
+    height: 175px;
+    border-radius: 50%;
+    border: 7px solid var(--crimson);
+    box-shadow: inset 0 0 0 3.5px var(--crimson), 6px 6px 0 rgba(17,17,17,0.22);
+    background: rgba(255, 252, 245, 0.96);
+    color: var(--crimson);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    animation: hankoSlam 0.5s cubic-bezier(0.16, 1.55, 0.35, 1) forwards;
+  }
+
+  .self-stamp-circle span { font-size: 20px; border-bottom: 3px solid var(--crimson); padding: 0 12px 2px; margin-bottom: 4px; }
+  .self-stamp-circle strong { font-size: 40px; }
+
+  .self-stamp-custom-img {
+    width: 195px;
+    height: 195px;
+    object-fit: contain;
+    display: none;
+    animation: hankoSlam 0.5s cubic-bezier(0.16, 1.55, 0.35, 1) forwards;
+  }
+
+  .self-stamp-sfx {
+    position: absolute;
+    bottom: 22%;
+    right: 20%;
+    background: var(--ink);
+    color: var(--gold);
+    border: 3px solid #fff;
+    font-size: 24px;
+    font-weight: 900;
+    padding: 4px 14px;
+    transform: rotate(8deg);
+    box-shadow: 4px 4px 0 var(--crimson);
+  }
+
+  /* ===== 4. フルスクリーン完成披露・ライブ上映会ステージ ===== */
+  #screen-reveal {
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px 12px;
+    gap: 8px;
+  }
+
+  .reveal-top-strip {
+    width: 100%;
+    max-width: 950px;
+    background: #fff;
+    border: 3.5px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .reveal-stage-center {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .manga-showcase-board {
+    background: #fff;
+    border: 4.5px solid var(--ink);
+    box-shadow: 10px 10px 0 var(--ink);
+    padding: 12px;
+    display: grid;
+    gap: 12px;
+    max-height: 100%;
+  }
+
+  .manga-showcase-board.grid-4 { grid-template-columns: repeat(2, minmax(220px, 340px)); }
+  .manga-showcase-board.grid-6 { grid-template-columns: repeat(3, minmax(180px, 265px)); }
+  .manga-showcase-board.grid-3 { grid-template-columns: repeat(3, minmax(190px, 290px)); }
+  .manga-showcase-board.grid-vertical { grid-template-columns: minmax(260px, 400px); }
+
+  .showcase-panel-cell {
+    border: 3.5px solid var(--ink);
+    aspect-ratio: 4 / 3;
+    position: relative;
+    background: #f2ede2;
+    overflow: hidden;
+  }
+
+  .panel-overlay-header {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    z-index: 6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .panel-num-tag {
+    background: var(--ink);
+    color: var(--gold);
+    font-size: 11.5px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border: 1.5px solid var(--ink);
+  }
+
+  .panel-author-tag {
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 8px 2px 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .panel-spoiler-ribbon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 7;
+    background: rgba(255, 240, 165, 0.96);
+    border-top: 2.5px solid var(--ink);
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1.35;
+    animation: slideUpRibbon 0.25s ease-out;
+  }
+
+  @keyframes slideUpRibbon {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .unrevealed-card-face {
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    background: repeating-linear-gradient(-45deg, #f4efe3, #f4efe3 12px, #e5decb 12px, #e5decb 24px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    text-align: center;
+    transition: background 0.15s;
+  }
+
+  .unrevealed-card-face:hover {
+    background: repeating-linear-gradient(-45deg, #fff5c8, #fff5c8 12px, #f5e59b 12px, #f5e59b 24px);
+  }
+
+  .revealed-panel-art {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    animation: dramaticPanelSlam 0.52s cubic-bezier(0.16, 1.45, 0.34, 1) forwards;
+  }
+
+  .revealed-panel-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #fff;
+    display: block;
+  }
+
+  @keyframes dramaticPanelSlam {
+    0% { opacity: 0; transform: scale(0.55) rotate(-6deg); filter: brightness(1.6); }
+    65% { opacity: 1; transform: scale(1.06) rotate(1.2deg); filter: brightness(1); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  .panel-pop-sfx {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    z-index: 8;
+    background: var(--crimson);
+    color: #fff;
+    border: 2.5px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 3px 10px;
+    font-size: 15px;
+    font-weight: 900;
+    transform: rotate(-7deg);
+    animation: fadeOutSfx 2.1s ease forwards;
+    pointer-events: none;
+  }
+
+  @keyframes fadeOutSfx {
+    0%, 65% { opacity: 1; transform: rotate(-7deg) scale(1); }
+    100% { opacity: 0; transform: rotate(-12deg) scale(1.22); }
+  }
+
+  .live-reaction-dock {
+    width: 100%;
+    max-width: 950px;
+    background: #fff;
+    border: 3.5px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 8px 12px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .live-reaction-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+  .emoji-react-btn {
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.1s;
+  }
+
+  .emoji-react-btn:hover { background: #fff8d6; }
+  .emoji-react-btn:active { transform: scale(1.18); }
+
+  .shout-preset-btn {
+    background: var(--gold);
+    border: 2.5px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.08s;
+  }
+
+  .shout-preset-btn:active { transform: scale(1.1); }
+
+  .comment-send-row { display: flex; gap: 8px; align-items: center; }
+  .comment-input { flex: 1; padding: 7px 11px; border: 2.5px solid var(--ink); font-size: 13px; font-weight: 800; }
+
+  /* ===== モーダル（パーツ自動切り出し・サウンドミキサー・保存・本棚） ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 170;
+    padding: 14px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px 22px;
+    animation: popCardIn 0.28s cubic-bezier(0.18, 1.35, 0.35, 1);
+  }
+
+  .slicer-modal-card { max-width: 860px; }
+  .finale-modal-card { max-width: 700px; }
+  .bookshelf-card { max-width: 820px; }
+
+  .asset-upload-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .asset-upload-slot {
+    border: 2px dashed var(--ink);
+    background: #faf7ef;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 900;
+  }
+
+  .sliced-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px;
+    background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+    border: 2.5px solid var(--ink);
+  }
+
+  .sliced-part-card {
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid var(--ink);
+    padding: 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sliced-part-card img {
+    width: 68px;
+    height: 68px;
+    object-fit: contain;
+  }
+
+  .mixer-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 48px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .editor-review-box {
+    background: linear-gradient(135deg, #fffdf5 0%, #fff0a8 100%);
+    border: 3px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 14px 16px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin: 12px 0 18px;
+  }
+
+  .shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .shelf-item { border: 2.5px solid var(--ink); background: #fff; display: flex; flex-direction: column; }
+  .shelf-item img { width: 100%; height: 160px; object-fit: cover; border-bottom: 2px solid var(--ink); background: #f6f6f6; }
+  .shelf-meta { padding: 9px 11px; font-size: 12px; }
+
+  @media (max-width: 860px) {
+    .studio-main-area { grid-template-columns: 1fr; overflow-y: auto; }
+    .canvas-paper-frame { height: auto; width: 100%; }
+    .manga-showcase-board.grid-4,
+    .manga-showcase-board.grid-6,
+    .manga-showcase-board.grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 背景サンバースト＆浮遊漫画オブジェクト ===== -->
+<div class="sunburst-stage-bg" id="sunburst-bg">
+  <div class="sunburst-rays"></div>
+  <div class="sunburst-dots"></div>
+</div>
+
+<div class="ambient-props-layer" id="ambient-props">
+  <div class="ambient-prop prop-comic-card" style="top:4%; left:34%; --rot:-26deg; --bgc:#bb463c; --dur:9.2s;"></div>
+  <div class="ambient-prop prop-comic-card" style="top:5%; right:23%; --rot:28deg; --bgc:#c2bb9f; width:125px; height:155px; --dur:10s; --delay:-2s;"></div>
+  <div class="ambient-prop prop-comic-card" style="top:18%; right:2%; --rot:32deg; --bgc:#bb463c; width:145px; height:180px; --dur:8.8s; --delay:-4s;"></div>
+  <div class="ambient-prop prop-comic-card" style="bottom:3%; left:16%; --rot:-24deg; --bgc:#b8b19c; width:125px; height:155px; --dur:9.5s; --delay:-1.5s;"></div>
+
+  <div class="ambient-prop prop-speech" style="top:23%; right:15%; --rot:4deg; --dur:7.5s;">連載決定!?</div>
+  <div class="ambient-prop prop-speech yellow" style="top:55%; right:4%; --rot:-4deg; --dur:8.1s; --delay:-1.8s;">神回!!</div>
+  <div class="ambient-prop prop-speech" style="bottom:8%; left:46%; --rot:2deg; --dur:8.4s; --delay:-3s;">脱稿!!</div>
+  <div class="ambient-prop prop-burst" style="bottom:30%; left:2%; --rot:-7deg; --dur:6.8s; --delay:-1s;">締め切り!!</div>
+  <div class="ambient-prop prop-sfx" style="top:25%; left:36%; --rot:-8deg; color:#e52521; --dur:6.5s;">ドン!!</div>
+</div>
+
+<!-- 画面斜めスピードワイプ ＆ 特大ラウンドカットイン -->
+<div id="screen-wipe-overlay"></div>
+<div id="big-banner-splash">
+  <div class="big-splash-strip">
+    <div id="splash-sub" style="font-size:15px; font-weight:900; color:var(--crimson); letter-spacing:0.1em;">WEEKLY PARTY COMIC</div>
+    <div id="splash-main" style="font-size:clamp(28px, 5vw, 52px); font-weight:900; color:var(--ink);">原稿執筆スタート!!</div>
+  </div>
+</div>
+
+<!-- 流れる黄色コメント弾幕 ＆ ふわふわ絵文字 ＆ バッジポップレイヤー -->
+<div id="live-fx-layer"></div>
+
+<!-- 右上固定コントロール -->
+<div class="floating-top-right" id="global-top-controls">
+  <button type="button" class="manga-btn accent" style="padding:6px 10px; font-size:12px;" onclick="openAssetCustomizerModal()">✂️ シート切り出し＆素材適用</button>
+  <button type="button" class="manga-btn" style="padding:6px 10px; font-size:12px;" onclick="openSoundMixerModal()">🎚️ 音バランス調整</button>
+  <button type="button" class="manga-btn" id="bgm-toggle-btn" style="padding:6px 10px; font-size:12px;" onclick="toggleBgmEnabled()">🎵 BGM ON</button>
+  <button type="button" class="manga-btn" id="global-mute-btn" style="padding:6px 10px; font-size:12px;" onclick="toggleSoundEnabled()">🔊 SE ON</button>
+  <button type="button" class="manga-btn" style="padding:6px 10px; font-size:12px;" onclick="toggleFullscreenMode()">⛶ 全画面</button>
+</div>
+
+<!-- ==================== 1. タイトル画面 ==================== -->
+<section id="screen-title" class="screen active">
+  <div class="title-card manga-box">
+    <span class="magazine-badge">個別パーツ自動切り出し ＆ アニメ音響ミキサー搭載</span>
+    <img id="custom-logo-img" alt="漫画家になろう ロゴ">
+    <h1 class="game-logo" id="default-logo-heading">漫画家になろう</h1>
+    <div style="font-size:13px; color:var(--muted); font-weight:800; margin-bottom:10px;">
+      共通テーマと「自分だけの秘密の指示」でコマを描き、ライブ上映会で盛り上がろう！
+    </div>
+
+    <p id="pages-playtest-note" style="margin:0 0 10px;padding:8px 10px;border:2px solid var(--ink);background:#fff4b8;font-size:13px;font-weight:800;">ブラウザ試遊版。1人＋CPUか1台で回し描きができます。別の端末とのオンライン対戦・作品共有には対応していません。</p>
+    <div class="demo-strip">
+      <div style="font-size:12.5px; font-weight:900;">
+        🎬 <strong>完成披露・流れるコメント弾幕・ふわふわ絵文字・アニメ音響デモ：</strong>
+      </div>
+      <button type="button" class="manga-btn accent" onclick="launchInstantFullDemo()">🎬 上映会デモをすぐ体験！</button>
+    </div>
+
+    <div style="text-align:left; font-size:12.5px; font-weight:900; margin-bottom:4px;">① 何人で始めますか？（ラウンド制）</div>
+    <div class="player-count-grid">
+      <div class="manga-box count-card" data-count="2" onclick="selectPlayerCount(2)">
+        <span class="count-num">2人</span>
+        <span class="count-meta">4コマ（2ラウンド）</span>
+      </div>
+      <div class="manga-box count-card" data-count="3" onclick="selectPlayerCount(3)">
+        <span class="count-num">3人</span>
+        <span class="count-meta">6コマ（2ラウンド）</span>
+      </div>
+      <div class="manga-box count-card selected" data-count="4" onclick="selectPlayerCount(4)">
+        <span class="count-num">4人</span>
+        <span class="count-meta">4コマ（1ラウンド）</span>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap:10px; text-align:left; margin-bottom:12px;">
+      <div>
+        <div style="font-size:12px; font-weight:900; margin-bottom:5px;">② 制限時間モード</div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="manga-btn active-choice" style="flex:1;" id="timer-90" onclick="selectTimerMode(90)">⚡ 90秒</button>
+          <button type="button" class="manga-btn" style="flex:1;" id="timer-180" onclick="selectTimerMode(180)">🖊️ 3分</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px; font-weight:900; margin-bottom:5px;">③ プレイモード</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="manga-btn active-choice" style="flex:1;" id="playmode-cpu" onclick="selectPlayStyle('cpu')">🤖 1人＋CPU</button>
+          <button type="button" class="manga-btn" style="flex:1;" id="playmode-pass" onclick="selectPlayStyle('pass')">📱 1台回し描き</button>
+          <button type="button" class="manga-btn" style="flex:1;" id="playmode-tab" onclick="selectPlayStyle('tabs')">💻 別タブ同期</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;">
+      <button type="button" class="manga-btn primary" style="font-size:18px; padding:13px 40px;" onclick="goToLobby()">🖊️ 名前入力・お題決めへ進む →</button>
+    </div>
+
+    <div style="margin-top:14px; padding-top:12px; border-top:2px dashed #d5cfc2; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      <button type="button" class="manga-btn" style="font-size:12px;" onclick="openAssetCustomizerModal()">✂️ 生成シート切り出し＆素材適用</button>
+      <button type="button" class="manga-btn" style="font-size:12px;" onclick="openSoundMixerModal()">🎚️ BGM・効果音ミキサー</button>
+      <button type="button" class="manga-btn" style="font-size:12px;" onclick="openBookshelf()">📚 マイ本棚</button>
+      <button type="button" class="manga-btn" style="font-size:12px;" onclick="downloadSelfHtmlFile()">💾 HTML本体をダウンロード</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2. ロビー＆共通お題決定画面 ==================== -->
+<section id="screen-lobby" class="screen">
+  <div class="lobby-shell">
+    <div class="lobby-black-header">
+      <div style="font-size:clamp(18px, 2.5vw, 24px); font-weight:900;">📝 名前入力 ＆ 共通お題を決めよう！</div>
+      <div id="lobby-config-badge" style="color:#fff; font-size:13.5px; font-weight:900;">全4コマ ／ 制限時間 90秒</div>
+    </div>
+
+    <div id="tab-sync-banner" style="display:none; background:#e8f1ff; border:3px solid var(--ink); padding:8px 12px; font-size:12.5px;">
+      <strong>💻 別タブ同時同期：</strong> 複数タブで同じルームコードを入れると同時接続できます。
+      <span style="margin-left:8px; font-weight:900;">ルーム:</span>
+      <input type="text" id="room-code-input" value="7777" maxlength="6" style="width:72px; padding:3px 6px; border:2px solid var(--ink); font-weight:900;">
+      <span style="margin-left:6px; font-weight:900;">担当枠:</span>
+      <select id="local-seat-select" style="padding:3px 6px; border:2px solid var(--ink); font-weight:800;" onchange="updateLocalSeat()"></select>
+      <button type="button" class="manga-btn" style="padding:3px 10px; font-size:11.5px; margin-left:4px;" onclick="connectTabRoom()">接続</button>
+    </div>
+
+    <div class="lobby-2col">
+      <!-- 左カード：参加メンバー（切り出しキャラ丸アイコン付き！） -->
+      <div class="lobby-panel-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #eee; padding-bottom:6px;">
+          <strong style="font-size:15px; font-weight:900;">👥 参加メンバー</strong>
+          <span id="lobby-mode-tag" style="font-size:12px; font-weight:900; color:var(--crimson);">CPU共作モード</span>
+        </div>
+
+        <div id="players-input-container" style="display:flex; flex-direction:column; gap:7px;"></div>
+
+        <div id="panel-count-variation" style="display:none; padding-top:4px;">
+          <span style="font-size:11.5px; font-weight:900; margin-right:6px;">総コマ数:</span>
+          <span id="panel-variation-buttons"></span>
+        </div>
+
+        <div id="lobby-helper-note" style="font-size:11.5px; color:var(--muted); font-weight:800; line-height:1.45; margin-top:auto; padding-top:6px; border-top:1.5px dashed #ddd;">
+          あなたは1コマ目を担当！残りのコマは個性派CPU漫画家たちが爆速で描き上げます。
+        </div>
+      </div>
+
+      <!-- 右カード：漫画の共通テーマ（サムネイルイラスト付き2×3カード！） -->
+      <div class="lobby-panel-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:2px solid #eee; padding-bottom:6px;">
+          <strong style="font-size:15px; font-weight:900;">🎯 漫画の共通テーマ</strong>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="manga-btn" style="padding:5px 10px; font-size:12px;" onclick="toggleAiPanel()">✨ 自由お題</button>
+            <button type="button" class="manga-btn accent" id="roulette-btn" style="padding:5px 12px; font-size:12px;" onclick="spinThemeRoulette()">🎰 お題ルーレット！</button>
+          </div>
+        </div>
+
+        <div id="ai-generator-panel" class="ai-panel">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+            <input type="text" id="ai-keyword-input" placeholder="好きなお題ワード（例：文化祭、寿司屋）" style="flex:1; min-width:150px; padding:6px 8px; border:2px solid var(--ink); font-weight:700; font-size:12.5px;">
+            <button type="button" class="manga-btn primary" id="ai-gen-btn" style="padding:5px 12px; font-size:12px;" onclick="generateDynamicTheme()">生成！</button>
+          </div>
+          <div id="ai-gen-status" style="font-size:11.5px; font-weight:800;"></div>
+        </div>
+
+        <div id="theme-cards-grid" class="theme-cards-grid"></div>
+      </div>
+    </div>
+
+    <div class="lobby-bottom-bar">
+      <button type="button" class="manga-btn" style="padding:10px 18px;" onclick="transitionToScreen('screen-title')">← タイトルへ戻る</button>
+      <div class="selected-theme-pill" id="selected-theme-pill">選択中：⚔️ 『遅刻寸前の勇者』</div>
+      <button type="button" class="manga-btn primary" style="font-size:17px; padding:11px 32px;" onclick="startGameSession()">🔥 執筆開始！</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2.5 回し描き用ブラインド確認画面 ==================== -->
+<section id="screen-blind" class="screen">
+  <div class="interstitial-card manga-box">
+    <div class="magazine-badge" id="blind-round-badge">第1ラウンド</div>
+    <h2 style="font-size:28px; margin:8px 0;" id="blind-player-title">〇〇 先生の番です！</h2>
+    <p style="font-size:14px; color:var(--muted); font-weight:800; line-height:1.6;">
+      次の画面には<strong>あなただけに見える「秘密のコマ指示」</strong>が表示されます。<br>
+      他の人に画面が見えない向きでボタンを押してください。
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px; align-items:center; margin-top:16px;">
+      <button type="button" class="manga-btn primary" style="font-size:18px; padding:13px 28px;" onclick="enterDrawingCanvas()">👁️ 秘密の指示を見て描き始める！</button>
+      <button type="button" class="manga-btn accent" style="font-size:12px;" onclick="skipRemainingWithCpuAndReveal()">⚡ 残りを自動作画して今すぐ上映会へ</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. フルスクリーン原稿執筆スタジオ ==================== -->
+<section id="screen-draw" class="screen">
+  <div id="finish-cutin-layer" class="finish-cutin-layer" aria-live="polite"></div>
+
+  <div class="studio-topbar">
+    <div class="studio-prompt-box">
+      <span class="role-red-badge" id="secret-panel-role">1コマ目【起】</span>
+      <span class="studio-prompt-text" id="secret-instruction-text">あなたへの秘密の指示がここに表示されます</span>
+      <button type="button" class="dock-btn" style="padding:4px 10px; white-space:nowrap;" onclick="togglePromptPeek()">🙈 隠す</button>
+    </div>
+
+    <div class="studio-timer-black" id="timer-display">01:30</div>
+
+    <div class="studio-players-strip" id="live-artist-badges"></div>
+
+    <button type="button" class="dock-btn" style="padding:0 9px; white-space:nowrap;" title="サウンドミキサー" onclick="openSoundMixerModal()">🎚️</button>
+    <button type="button" class="dock-btn" id="studio-bgm-btn" style="padding:0 9px; white-space:nowrap;" onclick="toggleBgmEnabled()">🎵 BGM</button>
+    <button type="button" class="dock-btn" id="studio-mute-btn" style="padding:0 9px; white-space:nowrap;" onclick="toggleSoundEnabled()">🔊 SE</button>
+    <button type="button" class="dock-btn" style="padding:0 9px; white-space:nowrap;" title="全画面切替" onclick="toggleFullscreenMode()">⛶</button>
+  </div>
+
+  <div class="studio-main-area">
+    <!-- 左ドック -->
+    <div class="studio-dock">
+      <div class="dock-black-header">🖊 ペン＆塗り</div>
+      <div class="dock-grid-2">
+        <button type="button" class="dock-btn active" data-tool="gpen" onclick="setDrawTool('gpen')">🖌 Gペン</button>
+        <button type="button" class="dock-btn" data-tool="marupen" onclick="setDrawTool('marupen')">✒️ 丸ペン</button>
+        <button type="button" class="dock-btn" data-tool="marker" onclick="setDrawTool('marker')">🖍 ベタ太</button>
+        <button type="button" class="dock-btn" data-tool="tone" onclick="setDrawTool('tone')">🏁 網点</button>
+        <button type="button" class="dock-btn" data-tool="bucket" onclick="setDrawTool('bucket')">🪣 バケツ</button>
+        <button type="button" class="dock-btn" data-tool="eraser" onclick="setDrawTool('eraser')">🧼 消しゴム</button>
+      </div>
+      <button type="button" class="dock-btn" data-tool="select" onclick="setDrawTool('select')">✋ パーツ移動 / 選択</button>
+
+      <div class="dock-black-header">🎨 インク色</div>
+      <div class="dock-grid-3">
+        <button type="button" class="ink-square-btn active" data-color="#111111" style="background:#1c1c1c; color:#fff;" onclick="setInkColor('#111111')">黒</button>
+        <button type="button" class="ink-square-btn" data-color="#ffffff" style="background:#ffffff; color:#111;" onclick="setInkColor('#ffffff')">白</button>
+        <button type="button" class="ink-square-btn" data-color="#e52521" style="background:#e52521; color:#fff;" onclick="setInkColor('#e52521')">赤</button>
+      </div>
+
+      <div class="dock-black-header">📐 ペンの太さ（<span id="size-readout">7</span>px）</div>
+      <div class="dock-grid-3">
+        <button type="button" class="dock-btn" id="size-preset-3" onclick="setBrushSize(3)">細</button>
+        <button type="button" class="dock-btn active" id="size-preset-7" onclick="setBrushSize(7)">中</button>
+        <button type="button" class="dock-btn" id="size-preset-16" onclick="setBrushSize(16)">太</button>
+      </div>
+      <input type="range" id="brush-size-slider" min="2" max="34" value="7" style="width:100%; margin:0;" oninput="setBrushSize(this.value)">
+
+      <div class="dock-black-header">↩ 操作</div>
+      <div class="dock-grid-2">
+        <button type="button" class="dock-btn" onclick="undoAction()">↩ 戻る</button>
+        <button type="button" class="dock-btn" onclick="redoAction()">↪ 進む</button>
+      </div>
+      <button type="button" class="dock-btn" style="color:var(--crimson);" onclick="clearCurrentCanvas()">🗑 全消し</button>
+    </div>
+
+    <!-- 中央作画デスク -->
+    <div class="studio-desk-mat" id="studio-desk-mat">
+      <svg class="desk-corner-art" style="bottom:8px; left:10px; width:120px; height:120px;" viewBox="0 0 120 120">
+        <rect x="8" y="68" width="44" height="28" rx="4" fill="#fff" stroke="#111" stroke-width="3" transform="rotate(-18 30 82)"></rect>
+        <rect x="8" y="68" width="16" height="28" rx="3" fill="#1d6fe8" stroke="#111" stroke-width="3" transform="rotate(-18 30 82)"></rect>
+        <line x1="18" y1="112" x2="96" y2="28" stroke="#7c4d2b" stroke-width="9" stroke-linecap="round"></line>
+        <polygon points="94,30 112,12 100,36" fill="#d8dde6" stroke="#111" stroke-width="2.5"></polygon>
+      </svg>
+      <svg class="desk-corner-art" style="top:12px; right:12px; width:110px; height:110px;" viewBox="0 0 110 110">
+        <circle cx="44" cy="44" r="24" fill="#222" stroke="#111" stroke-width="3.5"></circle>
+        <circle cx="44" cy="44" r="13" fill="#444" stroke="#111" stroke-width="2"></circle>
+        <circle cx="82" cy="72" r="20" fill="#e52521" stroke="#111" stroke-width="3.5"></circle>
+        <circle cx="82" cy="72" r="10" fill="#ff6b6b" stroke="#111" stroke-width="2"></circle>
+      </svg>
+
+      <div class="desk-demo-toolbar">
+        <button type="button" class="mini-demo-pill" onclick="previewFinishCutInDemo()">🎉 脱稿アニメ確認</button>
+        <button type="button" class="mini-demo-pill" onclick="fillCurrentCanvasWithSampleArt()">🎨 お手本自動作画</button>
+        <button type="button" class="mini-demo-pill" onclick="jumpTimerToUrgentDemo()">⏱ 残り5秒</button>
+        <button type="button" class="mini-demo-pill" style="background:var(--gold);" onclick="skipRemainingWithCpuAndReveal()">🎬 すぐ上映会へ！</button>
+      </div>
+
+      <div class="canvas-paper-frame" id="canvas-container">
+        <div class="manuscript-bleed-guide"></div>
+        <canvas id="ink-canvas" width="800" height="600"></canvas>
+        <canvas id="overlay-canvas" width="800" height="600"></canvas>
+        <div id="self-stamp-overlay" class="self-stamp-overlay">
+          <img id="self-stamp-custom-img" class="self-stamp-custom-img" alt="脱稿ハンコ">
+          <div id="self-stamp-default-circle" class="self-stamp-circle">
+            <span>祝・完成</span>
+            <strong>脱稿!!</strong>
+          </div>
+          <div class="self-stamp-sfx">ドォォン!!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右ドック -->
+    <div class="studio-dock">
+      <div class="dock-black-header">💬 漫画パーツ</div>
+      <div class="dock-grid-2">
+        <button type="button" class="dock-btn" onclick="addBubbleObject('normal')">💬 丸吹き出し</button>
+        <button type="button" class="dock-btn" onclick="addBubbleObject('shout')">💥 叫び吹き出し</button>
+        <button type="button" class="dock-btn" onclick="addBubbleObject('thought')">💭 心の声</button>
+        <button type="button" class="dock-btn" onclick="addBubbleObject('plain')">🔤 セリフ文字</button>
+      </div>
+
+      <div class="dock-black-header">⚡ 擬音スタンプ</div>
+      <div class="dock-grid-2">
+        <button type="button" class="dock-btn" onclick="addSfxStamp('ドン!!')">ドン!!</button>
+        <button type="button" class="dock-btn" onclick="addSfxStamp('ゴゴゴ…')">ゴゴゴ…</button>
+        <button type="button" class="dock-btn" onclick="addSfxStamp('！？')">！？</button>
+        <button type="button" class="dock-btn" onclick="addSfxStamp('ドカーン!!')">ドカーン!!</button>
+        <button type="button" class="dock-btn" onclick="addSfxStamp('シーン…')">シーン…</button>
+        <button type="button" class="dock-btn" onclick="addSfxStamp('ズコーッ!!')">ズコーッ!!</button>
+      </div>
+
+      <button type="button" class="dock-btn" id="effect-cycle-btn" onclick="cycleBgEffect()">✴ 集中線：OFF</button>
+
+      <div id="selected-object-controls" style="display:none; background:var(--yellow-banner); border:2px solid var(--ink); padding:6px;">
+        <div style="font-size:10.5px; font-weight:900; margin-bottom:4px; text-align:center;">選択中パーツの調整</div>
+        <div class="dock-grid-2">
+          <button type="button" class="dock-btn" onclick="openTextModalForSelected()">✏️ 文字編集</button>
+          <button type="button" class="dock-btn" onclick="toggleSelectedVertical()">縦/横切替</button>
+          <button type="button" class="dock-btn" onclick="cycleBubbleTailDirection()">💬 しっぽ向き</button>
+          <button type="button" class="dock-btn" style="color:var(--crimson);" onclick="deleteSelectedObject()">🗑 削除</button>
+        </div>
+      </div>
+
+      <div style="margin-top:auto; display:flex; flex-direction:column; gap:6px;">
+        <div id="waiting-cheer-box" style="display:none; flex-direction:column; gap:5px;">
+          <button type="button" class="dock-btn" style="background:#fff4b8;" onclick="sendCheerReaction()">👏 応援絵文字を飛ばす！</button>
+          <button type="button" class="dock-btn" style="background:var(--gold);" onclick="forceCompleteWaitingPanels()">⚡ 未完了枠を自動補完して次へ</button>
+        </div>
+
+        <button type="button" class="manga-btn primary" id="finish-panel-btn" style="width:100%; font-size:15px; padding:14px 8px;" onclick="submitCurrentPanel()">
+          ✅ 完成（脱稿！）
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4. フルスクリーン完成披露・ライブ上映会ステージ ==================== -->
+<section id="screen-reveal" class="screen">
+  <div class="reveal-top-strip">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="role-red-badge" style="font-size:13px; padding:4px 12px;">完成披露・上映会</span>
+      <strong style="font-size:clamp(16px, 2.2vw, 22px); font-weight:900;" id="reveal-manga-title">『遅刻寸前の勇者』</strong>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+      <button type="button" class="manga-btn primary" id="next-reveal-btn" onclick="revealNextPanel()">🎬 次のコマをめくる！（1コマ目）</button>
+      <button type="button" class="manga-btn teal" id="auto-play-reveal-btn" onclick="toggleAutoRevealShow()">▶️ オート上映</button>
+      <button type="button" class="manga-btn accent" id="spoiler-toggle-btn" onclick="toggleAllSpoilers()">🔍 秘密の指示を種明かし！</button>
+      <button type="button" class="manga-btn primary" id="open-finale-btn" onclick="openFinaleSaveModal()">💾 保存・リプレイへ進む →</button>
+      <button type="button" class="manga-btn" style="padding:7px 10px;" onclick="openSoundMixerModal()" title="音バランス調整">🎚️</button>
+      <button type="button" class="manga-btn" onclick="transitionToScreen('screen-title')">🏠 タイトル</button>
+    </div>
+  </div>
+
+  <div class="reveal-stage-center">
+    <div id="reveal-manga-grid" class="manga-showcase-board grid-4"></div>
+  </div>
+
+  <div class="live-reaction-dock">
+    <div class="live-reaction-row">
+      <span style="font-size:12px; font-weight:900; margin-right:2px;">🎉 ライブ反応：</span>
+      <button type="button" class="emoji-react-btn" onclick="triggerEmojiShower('😂', 'comedy')">😂 爆笑</button>
+      <button type="button" class="emoji-react-btn" onclick="triggerKamikaiBadgeReaction()">✨ 神回!!</button>
+      <button type="button" class="emoji-react-btn" onclick="triggerEmojiShower('🎨', 'boing')">🎨 画伯</button>
+      <button type="button" class="emoji-react-btn" onclick="triggerEmojiShower('💥', 'impact')">💥 カオス</button>
+      <button type="button" class="emoji-react-btn" onclick="triggerEmojiShower('👏', 'cheer')">👏 拍手</button>
+      <button type="button" class="emoji-react-btn" onclick="triggerEmojiShower('⁉️', 'tsukkomi')">⁉️ ツッコミ</button>
+
+      <button type="button" class="shout-preset-btn" onclick="fireDanmakuComment('展開がカオスすぎるwww')">展開がカオスすぎるwww</button>
+      <button type="button" class="shout-preset-btn" onclick="fireDanmakuComment('画力がプロ級!!')">画力がプロ級!!</button>
+      <button type="button" class="shout-preset-btn" onclick="fireDanmakuComment('オチ最高かよ!!')">オチ最高かよ!!</button>
+      <button type="button" class="shout-preset-btn" onclick="fireDanmakuComment('腹筋崩壊した😂')">腹筋崩壊した😂</button>
+    </div>
+
+    <form class="comment-send-row" onsubmit="submitCustomDanmaku(event)">
+      <input type="text" id="custom-danmaku-input" class="comment-input" maxlength="36" placeholder="コメントを飛ばす…（送信するとビシッ！と効果音付きで画面を横断します）">
+      <button type="submit" class="manga-btn" style="background:var(--ink); color:var(--gold); padding:7px 18px;">送信</button>
+      <button type="button" class="manga-btn" style="padding:7px 10px; font-size:12px;" onclick="togglePageLayout()">📐 並び切替</button>
+    </form>
+  </div>
+</section>
+
+<!-- ==================== ✂️ シート自動切り出し＆白背景透過・個別PNG保存モーダル ==================== -->
+<div class="modal-backdrop" id="asset-customizer-modal">
+  <div class="modal-card slicer-modal-card manga-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h3 style="margin:0; font-size:19px;">✂️ 生成シート自動切り出し ＆ 個別透過パーツ適用ツール</h3>
+      <button type="button" class="manga-btn" style="padding:4px 12px;" onclick="closeAssetCustomizerModal()">閉じる</button>
+    </div>
+    <p style="font-size:12px; color:var(--muted); font-weight:800; line-height:1.5; margin:0 0 12px;">
+      生成した「4キャラシート(2×2)」「お題サムネ6種シート(3×2)」「脱稿ハンコ＆バッジ4種シート(2×2)」「ロゴ」「背景2種」を読み込むと、<strong>自動で外周の白背景を透過＆個別パーツに分割</strong>してゲーム全画面へ反映します！切り出した個別PNGも下の一覧から1つずつ保存できます。
+    </p>
+
+    <div class="asset-upload-grid">
+      <div class="asset-upload-slot">
+        <span>① タイトルロゴ（自動白抜き透過）</span>
+        <input type="file" accept="image/*" style="font-size:11px;" onchange="handleSheetOrBgUpload('logo', this)">
+      </div>
+      <div class="asset-upload-slot">
+        <span>② サンバースト漫画背景（16:9）</span>
+        <input type="file" accept="image/*" style="font-size:11px;" onchange="handleSheetOrBgUpload('stageBg', this)">
+      </div>
+      <div class="asset-upload-slot">
+        <span>③ 漫画家の作画デスク俯瞰背景（16:9）</span>
+        <input type="file" accept="image/*" style="font-size:11px;" onchange="handleSheetOrBgUpload('deskBg', this)">
+      </div>
+      <div class="asset-upload-slot" style="background:#fff4cc;">
+        <span>④ 4キャラアイコンシート（2×2自動分割＆透過）</span>
+        <input type="file" accept="image/*" style="font-size:11px;" onchange="handleSheetOrBgUpload('charSheet', this)">
+      </div>
+      <div class="asset-upload-slot" style="background:#fff4cc;">
+        <span>⑤ お題サムネイル6種シート（3×2自動検出分割）</span>
+        <input type="file" accept="image/*" style="font-size:11px;" onchange="handleSheetOrBgUpload('themeSheet', this)">
+      </div>
+      <div class="asset-upload-slot" style="background:#fff4cc;">
+        <span>⑥ 脱稿ハンコ＆バッジ4種シート（2×2自動透過分割）</span>
+        <input type="file" accept="image/*" style="font-size:11px;" onchange="handleSheetOrBgUpload('badgeSheet', this)">
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="font-size:13px;" id="slicer-status-label">▼ 現在有効な個別パーツ一覧（市松模様＝透過済み ／ クリックで個別PNG保存）</strong>
+      <button type="button" class="manga-btn" style="font-size:11.5px; padding:5px 10px; color:var(--crimson);" onclick="resetCustomAssets()">すべて初期イラストに戻す</button>
+    </div>
+
+    <div id="sliced-parts-gallery" class="sliced-preview-grid"></div>
+  </div>
+</div>
+
+<!-- ==================== 🎚️ BGM・アニメ効果音バランス調整ミキサー＆試聴モーダル ==================== -->
+<div class="modal-backdrop" id="sound-mixer-modal">
+  <div class="modal-card manga-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0; font-size:19px;">🎚️ アニメBGM ＆ 漫画効果音バランス調整ミキサー</h3>
+      <button type="button" class="manga-btn" style="padding:4px 12px;" onclick="closeSoundMixerModal()">完了</button>
+    </div>
+    <p style="font-size:12px; color:var(--muted); font-weight:800; margin:0 0 14px;">
+      効果音が鳴る瞬間にBGMが自動で少し下がる「アニメTVミキシング（オートダッキング）」を搭載しています。好みに合わせて音量や曲調を微調整できます。
+    </p>
+
+    <div class="mixer-row">
+      <span>🎵 BGM 音量</span>
+      <input type="range" id="mix-bgm-slider" min="0" max="100" value="34" oninput="updateMixerVolume('bgm', this.value)">
+      <span id="mix-bgm-val">34%</span>
+    </div>
+    <div class="mixer-row">
+      <span>💥 漫画効果音 音量</span>
+      <input type="range" id="mix-se-slider" min="0" max="100" value="82" oninput="updateMixerVolume('se', this.value)">
+      <span id="mix-se-val">82%</span>
+    </div>
+    <div class="mixer-row">
+      <span>✒️ Gペン執筆音(カリカリ)</span>
+      <input type="range" id="mix-pen-slider" min="0" max="100" value="55" oninput="updateMixerVolume('pen', this.value)">
+      <span id="mix-pen-val">55%</span>
+    </div>
+
+    <div style="margin:12px 0;">
+      <div style="font-size:12.5px; font-weight:900; margin-bottom:6px;">🎼 BGM 曲調スタイル切替：</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="manga-btn active-choice" id="bgm-style-gag" style="flex:1; font-size:12px;" onclick="setBgmStyle('gag')">① 王道ギャグアニメ風</button>
+        <button type="button" class="manga-btn" id="bgm-style-shonen" style="flex:1; font-size:12px;" onclick="setBgmStyle('shonen')">② 熱血少年バトル風</button>
+        <button type="button" class="manga-btn" id="bgm-style-chill" style="flex:1; font-size:12px;" onclick="setBgmStyle('chill')">③ ゆるふわ日常風</button>
+      </div>
+    </div>
+
+    <div style="border-top:2px dashed #ddd; padding-top:10px; margin-top:10px;">
+      <div style="font-size:12px; font-weight:900; margin-bottom:6px;">🔊 漫画・アニメ効果音サウンドテスト（タップで試聴）：</div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button type="button" class="dock-btn" style="padding:5px 10px;" onclick="playMangaSE('doon')">ドォォン!!</button>
+        <button type="button" class="dock-btn" style="padding:5px 10px;" onclick="playMangaSE('shakiin')">シャキーン!!</button>
+        <button type="button" class="dock-btn" style="padding:5px 10px;" onclick="playMangaSE('boing')">ボヨン♪</button>
+        <button type="button" class="dock-btn" style="padding:5px 10px;" onclick="playMangaSE('bishi')">ビシィッ!!</button>
+        <button type="button" class="dock-btn" style="padding:5px 10px;" onclick="playMangaSE('zukoo')">ヒュ〜ン…ズコーッ</button>
+        <button type="button" class="dock-btn" style="padding:5px 10px;" onclick="playMangaSE('kirakira')">キラキラ✨</button>
+        <button type="button" class="dock-btn" style="padding:5px 10px;" onclick="playMangaSE('bell')">ジリリリ!!(締切)</button>
+        <button type="button" class="dock-btn" style="padding:5px 10px;" onclick="playMangaSE('fanfare')">ジャジャーン!!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 保存・編集長総評・リプレイモーダル ==================== -->
+<div class="modal-backdrop" id="finale-save-modal">
+  <div class="modal-card finale-modal-card manga-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="magazine-badge" style="margin:0;">祝・単行本収録決定！</span>
+      <button type="button" class="manga-btn" style="padding:4px 12px;" onclick="closeFinaleSaveModal()">← 上映画面へ戻る</button>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;">
+      <div>
+        <h3 style="font-size:24px; margin:0 0 4px;" id="finale-modal-title">『遅刻寸前の勇者』</h3>
+        <div style="font-size:12.5px; color:var(--muted); font-weight:800;" id="finale-modal-authors"></div>
+      </div>
+      <div id="finale-trophy-slot" style="width:74px; height:74px; flex-shrink:0;"></div>
+    </div>
+
+    <div id="editor-review-container"></div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-top:14px;">
+      <button type="button" class="manga-btn accent" style="font-size:15px; padding:13px;" onclick="downloadCompositePng()">📥 1枚の漫画画像（PNG）を保存</button>
+      <button type="button" class="manga-btn teal" style="font-size:15px; padding:13px;" onclick="shareCompositeManga()">📤 AirDrop / SNSへ画像共有</button>
+      <button type="button" class="manga-btn primary" style="font-size:15px; padding:13px;" onclick="playAgainSameMembers()">🔄 同じメンバーでもう1話描く！</button>
+      <button type="button" class="manga-btn" style="font-size:14px; padding:13px;" onclick="closeFinaleSaveModal(); openBookshelf();">📚 マイ本棚を見る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== セリフ入力モーダル ==================== -->
+<div class="modal-backdrop" id="text-edit-modal">
+  <div class="modal-card manga-box">
+    <h3 style="margin:0 0 10px; font-size:18px;">💬 セリフ・文字を編集</h3>
+    <textarea id="bubble-text-input" rows="3" placeholder="セリフを入力（改行で列を分けられます）" style="width:100%; padding:10px; border:2.5px solid var(--ink); font-size:16px; font-weight:800;"></textarea>
+    <div style="margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+      <label style="font-size:13px; font-weight:800; cursor:pointer;">
+        <input type="checkbox" id="bubble-vertical-check"> 縦書きにする
+      </label>
+      <div style="font-size:12px; font-weight:800;">
+        しっぽ向き:
+        <select id="bubble-tail-select" style="padding:4px 6px; border:2px solid var(--ink); font-weight:800;">
+          <option value="bl">↙ 左下</option>
+          <option value="br">↘ 右下</option>
+          <option value="tl">↖ 左上</option>
+          <option value="tr">↗ 右上</option>
+          <option value="none">なし</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+      <button type="button" class="manga-btn" onclick="closeTextModal()">キャンセル</button>
+      <button type="button" class="manga-btn primary" onclick="applyTextModal()">決定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== マイ本棚モーダル ==================== -->
+<div class="modal-backdrop" id="bookshelf-modal">
+  <div class="modal-card bookshelf-card manga-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0; font-size:20px;">📚 マイ単行本（保存された漫画コレクション）</h3>
+      <button type="button" class="manga-btn" style="padding:5px 12px;" onclick="closeBookshelf()">閉じる</button>
+    </div>
+    <div id="bookshelf-list" class="shelf-grid"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   0. デフォルト内蔵コミックSVGパーツ（シート未読込でも最初からリッチに個別表示！）
+      ＋ AI生成シート読み込み時は自動で透過切り出しPNGへ差し替わるハイブリッド構造
+   ========================================================================= */
+function svgToDataUrl(svgStr) {
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr.trim());
+}
+
+const DEFAULT_PART_SVGS = {
+  // 4キャラアイコン（あなた・熱血ゴリラ・ゆるふわ猫田・劇画影山・鬼編集長）
+  char_you: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ffd41d" stroke="#111" stroke-width="4"/><circle cx="50" cy="54" r="24" fill="#fff" stroke="#111" stroke-width="3.5"/><path d="M24 42 Q50 18 76 42 Z" fill="#e52521" stroke="#111" stroke-width="3.5"/><circle cx="42" cy="54" r="3.5" fill="#111"/><circle cx="58" cy="54" r="3.5" fill="#111"/><path d="M43 65 Q50 72 57 65" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg>`),
+  char_0: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ff5722" stroke="#111" stroke-width="4"/><path d="M18 75 L26 28 L42 44 L50 16 L60 44 L76 26 L82 75 Z" fill="#ffd41d"/><circle cx="50" cy="56" r="26" fill="#3b3734" stroke="#111" stroke-width="3.5"/><ellipse cx="50" cy="63" rx="16" ry="12" fill="#d7b89c" stroke="#111" stroke-width="3"/><path d="M25 38 Q50 16 75 36 Z" fill="#e52521" stroke="#111" stroke-width="3"/><circle cx="42" cy="49" r="4" fill="#ffd41d"/><circle cx="58" cy="49" r="4" fill="#ffd41d"/><rect x="41" y="61" width="18" height="9" rx="2" fill="#e52521" stroke="#111" stroke-width="2.5"/></svg>`),
+  char_1: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ffd41d" stroke="#111" stroke-width="4"/><polygon points="26,44 30,20 46,34" fill="#fff" stroke="#111" stroke-width="3.5"/><polygon points="74,44 70,20 54,34" fill="#fff" stroke="#111" stroke-width="3.5"/><circle cx="50" cy="58" r="26" fill="#fff" stroke="#111" stroke-width="3.5"/><ellipse cx="60" cy="32" rx="18" ry="8" fill="#e52521" stroke="#111" stroke-width="3" transform="rotate(14 60 32)"/><path d="M37 55 Q42 50 46 55" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/><path d="M54 55 Q58 50 63 55" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/><path d="M45 64 Q50 69 55 64" fill="none" stroke="#111" stroke-width="2.8"/></svg>`),
+  char_2: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e52521" stroke="#111" stroke-width="4"/><polygon points="26,45 24,16 44,34" fill="#9aa0a6" stroke="#111" stroke-width="3.5"/><polygon points="74,45 76,16 56,34" fill="#9aa0a6" stroke="#111" stroke-width="3.5"/><circle cx="50" cy="56" r="25" fill="#cfd4da" stroke="#111" stroke-width="3.5"/><rect x="28" y="45" width="19" height="11" fill="#111"/><rect x="53" y="45" width="19" height="11" fill="#111"/><line x1="47" y1="49" x2="53" y2="49" stroke="#111" stroke-width="3"/><path d="M28 74 Q50 86 72 74 L78 88 L22 88 Z" fill="#e52521" stroke="#111" stroke-width="3"/></svg>`),
+  char_3: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ffd41d" stroke="#111" stroke-width="4"/><circle cx="50" cy="54" r="26" fill="#f5ede0" stroke="#111" stroke-width="3.5"/><circle cx="39" cy="50" r="8" fill="#fff" stroke="#111" stroke-width="3"/><circle cx="61" cy="50" r="8" fill="#fff" stroke="#111" stroke-width="3"/><circle cx="39" cy="50" r="3" fill="#111"/><circle cx="61" cy="50" r="3" fill="#111"/><path d="M38 68 Q50 61 62 68" fill="none" stroke="#111" stroke-width="3.5"/><line x1="78" y1="32" x2="88" y2="72" stroke="#e52521" stroke-width="6" stroke-linecap="round"/></svg>`),
+
+  // お題6種サムネイル
+  theme_0: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff8dc"/><circle cx="65" cy="48" r="24" fill="#fff" stroke="#e52521" stroke-width="5"/><line x1="65" y1="48" x2="65" y2="33" stroke="#111" stroke-width="3.5"/><line x1="65" y1="48" x2="77" y2="48" stroke="#e52521" stroke-width="3.5"/><circle cx="32" cy="64" r="20" fill="#fff" stroke="#111" stroke-width="3.5"/><text x="50" y="92" text-anchor="middle" font-size="16" font-weight="900" fill="#e52521">8:59!!</text></svg>`),
+  theme_1: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff4b8"/><line x1="50" y1="26" x2="42" y2="8" stroke="#2ecc71" stroke-width="4"/><circle cx="41" cy="8" r="5" fill="#2ecc71" stroke="#111" stroke-width="2"/><circle cx="50" cy="54" r="25" fill="#a8e6cf" stroke="#111" stroke-width="3.5"/><rect x="30" y="46" width="17" height="11" fill="none" stroke="#111" stroke-width="3.5"/><rect x="53" y="46" width="17" height="11" fill="none" stroke="#111" stroke-width="3.5"/></svg>`),
+  theme_2: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffe6a7"/><path d="M18 56 Q50 94 82 56 Z" fill="#e52521" stroke="#111" stroke-width="3.5"/><ellipse cx="50" cy="56" rx="32" ry="10" fill="#fff" stroke="#111" stroke-width="3.5"/><circle cx="42" cy="55" r="6" fill="#ffd41d" stroke="#111" stroke-width="2"/><line x1="58" y1="24" x2="76" y2="54" stroke="#7c4d2b" stroke-width="3.5"/></svg>`),
+  theme_3: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff8dc"/><polygon points="34,32 40,12 50,24 60,12 66,32" fill="#ffd41d" stroke="#111" stroke-width="3"/><circle cx="50" cy="58" r="25" fill="#d9cbb8" stroke="#111" stroke-width="3.5"/><circle cx="42" cy="54" r="3" fill="#111"/><circle cx="58" cy="54" r="3" fill="#111"/></svg>`),
+  theme_4: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffe3e3"/><rect x="28" y="24" width="18" height="10" rx="2" fill="#fff" stroke="#111" stroke-width="3"/><rect x="54" y="24" width="18" height="10" rx="2" fill="#fff" stroke="#111" stroke-width="3"/><line x1="46" y1="28" x2="54" y2="28" stroke="#111" stroke-width="3"/><path d="M28 52 L42 46 L58 46 L72 52 L66 88 L34 88 Z" fill="#2c3034" stroke="#111" stroke-width="3.5"/></svg>`),
+  theme_5: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff4b8"/><path d="M30 34 L20 12 L40 26" fill="#7c4d2b" stroke="#111" stroke-width="3"/><path d="M70 34 L80 12 L60 26" fill="#7c4d2b" stroke="#111" stroke-width="3"/><circle cx="50" cy="48" r="22" fill="#e52521" stroke="#111" stroke-width="3.5"/><rect x="32" y="68" width="36" height="24" fill="#fff" stroke="#111" stroke-width="3"/></svg>`),
+
+  // バッジ4種（脱稿ハンコ・神回!!・締切!!・優勝トロフィー）
+  badge_0: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="rgba(255,255,255,0.92)" stroke="#e52521" stroke-width="7"/><circle cx="60" cy="60" r="43" fill="none" stroke="#e52521" stroke-width="2.5"/><text x="60" y="54" text-anchor="middle" font-size="34" font-weight="900" fill="#e52521">脱</text><text x="60" y="92" text-anchor="middle" font-size="34" font-weight="900" fill="#e52521">稿</text></svg>`),
+  badge_1: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 130"><polygon points="90,6 110,30 148,14 134,46 174,56 138,78 164,112 120,98 96,124 76,98 30,116 48,80 10,62 48,46 28,16 70,32" fill="#ffd41d" stroke="#111" stroke-width="4"/><text x="90" y="76" text-anchor="middle" font-size="34" font-weight="900" fill="#e52521" stroke="#111" stroke-width="1.5">神回!!</text></svg>`),
+  badge_2: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 130"><polygon points="90,8 112,32 152,16 136,48 174,60 138,82 162,114 118,98 92,124 72,98 26,114 46,80 10,60 48,46 30,16 70,32" fill="#e52521" stroke="#111" stroke-width="4"/><text x="90" y="76" text-anchor="middle" font-size="34" font-weight="900" fill="#ffd41d" stroke="#111" stroke-width="1.5">締切!!</text></svg>`),
+  badge_3: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M34 24 H86 V54 Q86 80 60 84 Q34 80 34 54 Z" fill="#ffd41d" stroke="#111" stroke-width="4"/><rect x="52" y="84" width="16" height="14" fill="#d4a017" stroke="#111" stroke-width="3"/><rect x="38" y="98" width="44" height="12" fill="#7c4d2b" stroke="#111" stroke-width="3"/><line x1="24" y1="96" x2="96" y2="20" stroke="#111" stroke-width="5"/></svg>`)
+};
+
+// 実行時に参照される個別パーツ辞書（シート切り出し後に上書き＆IndexedDB永続化）
+const activeParts = { ...DEFAULT_PART_SVGS, logo: null, stageBg: null, deskBg: null };
+
+/* =========================================================================
+   1. プリセットお題データ
+   ========================================================================= */
+const PRESET_THEMES = [
+  {
+    id: "hero_late",
+    thumbKey: "theme_0",
+    icon: "⚔️",
+    title: "遅刻寸前の勇者",
+    tagline: "魔王戦の集合時間に大寝坊！",
+    prompts4: [
+      "目覚まし時計を見て絶望しながらベッドから飛び起きる勇者を描いてください",
+      "伝説の装備ではなく『ありえない乗り物やパン咥えダッシュ』で爆走する勇者を描いてください",
+      "曲がり角で『まさかの魔王や宿敵』とぶつかりそうになる瞬間を描いてください",
+      "魔王城に着いたものの『魔王も寝坊でパジャマ姿／定休日』など力が抜けるオチを描いてください"
+    ],
+    prompts6: [
+      "朝寝坊して顔面蒼白で飛び起きる勇者を描いてください",
+      "慌てすぎて剣の代わりに変な日用品を持って家を出る勇者を描いてください",
+      "街中をとんでもない移動手段で爆走するシーンを描いてください",
+      "目の前に巨大なモンスターや障害物が立ちはだかるシーンを描いてください",
+      "無理やりすぎる方法でその障害を突破する瞬間を描いてください",
+      "ようやく魔王の前に着いたのに力が抜ける衝撃のオチを描いてください"
+    ],
+    prompts3: [
+      "大事な決戦の朝に大寝坊して飛び起きる勇者を描いてください",
+      "ありえない移動手段で街を爆走する勇者を描いてください",
+      "現場に着いたら既に予想外の事態になっていたオチを描いてください"
+    ]
+  },
+  {
+    id: "secret_alien",
+    thumbKey: "theme_1",
+    icon: "👽",
+    title: "絶対にバレてはいけない宇宙人",
+    tagline: "完璧な地球人になりきれ！",
+    prompts4: [
+      "学校や職場に『明らかに怪しい変装』で溶け込もうとしている宇宙人を描いてください",
+      "ランチ中にうっかり地球人ではありえない行動をしてしまう場面を描いてください",
+      "周りの人に決定的な瞬間を見られて苦しい言い訳でごまかすシーンを描いてください",
+      "実は周りも全員宇宙人だった（または意外な理由で許される）オチを描いてください"
+    ],
+    prompts6: [
+      "鏡の前で地球人への変装チェックをする宇宙人を描いてください",
+      "教室やオフィスで微妙に浮いている様子を描いてください",
+      "くしゃみの拍子に触角や宇宙アイテムが飛び出る瞬間を描いてください",
+      "苦しすぎる言い訳で必死にごまかすシーンを描いてください",
+      "窓の外から迎えのUFOが乱入してくる場面を描いてください",
+      "すべてが丸く収まる衝撃のラストを描いてください"
+    ],
+    prompts3: [
+      "完璧な地球人に変装したつもりで街を歩く宇宙人を描いてください",
+      "うっかり超能力や触角が出てしまい大慌てでごまかす場面を描いてください",
+      "見ていた地球人の予想外すぎるリアクションで締めてください"
+    ]
+  },
+  {
+    id: "ramen_master",
+    thumbKey: "theme_2",
+    icon: "🍜",
+    title: "注文の多すぎるラーメン屋",
+    tagline: "呪文のようなコールを乗り越えろ！",
+    prompts4: [
+      "ものすごく強面で迫力満点のラーメン店主がお客を迎える場面を描いてください",
+      "店内にとんでもなく細かくて謎な『独自ルール』の貼り紙がある場面を描いてください",
+      "緊張しながら注文した結果、想像とまったく違う超巨大ラーメンが出てくる瞬間を描いてください",
+      "一口食べた客（または店主）の予想外のリアクションでオチをつけてください"
+    ],
+    prompts6: [
+      "お腹を空かせた客が怪しげな名店ラーメンの暖簾をくぐる場面を描いてください",
+      "眼光鋭い店主から謎のルールを突きつけられる場面を描いてください",
+      "店主がラーメン作りとは思えない必殺技で湯切りするシーンを描いてください",
+      "器の中からとんでもない具材がそびえ立つラーメンが登場する場面を描いてください",
+      "恐る恐る一口食べた瞬間に脳内に稲妻が走るシーンを描いてください",
+      "会計時または退店時のまさかのオチを描いてください"
+    ],
+    prompts3: [
+      "気迫がすごすぎる店主のラーメン屋で注文に挑む客を描いてください",
+      "常識外れのトッピングが乗った一杯が『ドン！』と置かれる場面を描いてください",
+      "食べた直後のまさかの結末を描いてください"
+    ]
+  },
+  {
+    id: "cat_school",
+    thumbKey: "theme_3",
+    icon: "🐱",
+    title: "猫に支配された学校",
+    tagline: "校則第一条：ちゅーるを献上せよ",
+    prompts4: [
+      "朝の教室に入ったら教壇の上に王冠をかぶったボス猫が座っている場面を描いてください",
+      "授業の内容や校則がすべて『猫さま基準』になっていて生徒が振り回される場面を描いてください",
+      "うっかり猫校長を怒らせてしまい、肉球パンチや猫軍団に囲まれるピンチを描いてください",
+      "おやつ1本であっさり全員ゴロゴロ骨抜きになるオチを描いてください"
+    ],
+    prompts6: [
+      "校門で風紀委員の猫たちに持ち物検査される生徒を描いてください",
+      "校長先生の代わりに王冠猫が朝礼で「ニャー」と訓示する場面を描いてください",
+      "授業中に巨大ねこじゃらしタイムが始まるシーンを描いてください",
+      "生徒がうっかり猫のしっぽを踏んでしまい緊急事態になる場面を描いてください",
+      "伝説の高級おやつを取り出して起死回生の交渉をするシーンを描いてください",
+      "最後は人間も猫もみんなで丸くなって昼寝してしまう平和なオチを描いてください"
+    ],
+    prompts3: [
+      "学校の校長先生がボス猫になってしまった朝礼シーンを描いてください",
+      "猫ならではの無茶苦茶な授業に生徒が全力で付き合う場面を描いてください",
+      "おやつ1つで学校中が平和になるオチを描いてください"
+    ]
+  },
+  {
+    id: "invisible_day1",
+    thumbKey: "theme_4",
+    icon: "👻",
+    title: "透明人間になった初日",
+    tagline: "誰にも見えない！…はずだったのに",
+    prompts4: [
+      "朝起きて鏡を見たら自分が透明人間になっていて大喜び（または驚愕）する場面を描いてください",
+      "服やメガネだけ宙に浮いた状態で街に出てイタズラや潜入を試みるシーンを描いてください",
+      "犬に吠えられる・粉をかぶるなど『うっかり姿がバレかける』大ピンチを描いてください",
+      "まさかの理由で最初から普通にバレていたオチを描いてください"
+    ],
+    prompts6: [
+      "目覚めたら自分の体が消えていることに気づく朝を描いてください",
+      "学ランやメガネだけ宙に浮いた状態で登校する場面を描いてください",
+      "誰にも気づかれないと思って変なポーズで踊り出すシーンを描いてください",
+      "上から小麦粉や雨が降ってきてシルエットがくっきり浮き出る瞬間を描いてください",
+      "周りの人と目が合って気まずい沈黙が流れる場面を描いてください",
+      "予想外のオチで透明人間ライフが幕を閉じるラストを描いてください"
+    ],
+    prompts3: [
+      "朝起きたら透明人間になっていた衝撃の瞬間を描いてください",
+      "調子に乗って街を歩いていたらまさかの方法で姿が浮き出る場面を描いてください",
+      "周囲にバレた瞬間の気まずすぎるオチを描いてください"
+    ]
+  },
+  {
+    id: "boss_konbini",
+    thumbKey: "theme_5",
+    icon: "🤖",
+    title: "最強のラスボスがコンビニバイト",
+    tagline: "世界征服より先にレジ打ちマスター！",
+    prompts4: [
+      "ツノとマントの怖すぎるラスボスが、コンビニの制服エプロン姿でレジに立つ場面を描いてください",
+      "「袋はご利用か…？」を超重低音・威圧感MAXで聞いて客を震え上がらせるシーンを描いてください",
+      "温め注文で暗黒魔法を使ってしまい弁当や店内がとんでもないことになる場面を描いてください",
+      "実は接客が丁寧すぎて店長や常連のおばあちゃんから大人気になるオチを描いてください"
+    ],
+    prompts6: [
+      "コンビニの新人バイトとして面接にやってきた魔王を描いてください",
+      "小さすぎるエプロンを着けて真剣にバーコードスキャンを練習する姿を描いてください",
+      "深夜に柄の悪い客が来たもののラスボスのオーラで一瞬で礼儀正しくなる場面を描いてください",
+      "お弁当を魔法の炎で温めようとして暴走するシーンを描いてください",
+      "店長の厳しいチェックが入ってラスボスがタジタジになる瞬間を描いてください",
+      "今月の優秀バイト表彰に選ばれてドヤ顔する魔王のオチを描いてください"
+    ],
+    prompts3: [
+      "コンビニのエプロン姿でレジに立つ威圧感すごいラスボスを描いてください",
+      "魔法パワーで品出しや温めを超高速でこなす場面を描いてください",
+      "街一番の愛され店員になってしまうほっこりオチを描いてください"
+    ]
+  }
+];
+
+/* =========================================================================
+   2. 3バス＋オートダッキング＋コンプレッサー搭載 アニメ・漫画音響エンジン
+   ========================================================================= */
+let soundEnabled = true;
+let bgmEnabled = true;
+let bgmStyle = "gag"; // 'gag' | 'shonen' | 'chill'
+let mixerVol = { bgm: 0.34, se: 0.82, pen: 0.55 };
+
+let sharedAudioCtx = null;
+let masterComp = null;
+let bgmBus = null;
+let seBus = null;
+let penBus = null;
+let noiseBufferCache = null;
+
+let bgmTimerId = null;
+let bgmStep = 0;
+let currentBgmMode = "none";
+let lastScratchSoundMs = 0;
+
+function getAudioCtx() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new AudioCtx();
+    masterComp = sharedAudioCtx.createDynamicsCompressor();
+    masterComp.threshold.value = -14;
+    masterComp.knee.value = 18;
+    masterComp.ratio.value = 6;
+    masterComp.attack.value = 0.005;
+    masterComp.release.value = 0.18;
+    masterComp.connect(sharedAudioCtx.destination);
+
+    bgmBus = sharedAudioCtx.createGain();
+    seBus = sharedAudioCtx.createGain();
+    penBus = sharedAudioCtx.createGain();
+
+    bgmBus.gain.value = mixerVol.bgm;
+    seBus.gain.value = mixerVol.se;
+    penBus.gain.value = mixerVol.pen;
+
+    bgmBus.connect(masterComp);
+    seBus.connect(masterComp);
+    penBus.connect(masterComp);
+  }
+  if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume();
+  return sharedAudioCtx;
+}
+
+/* 重要な効果音が鳴る瞬間にBGMをスッと下げて効果音を際立たせるオートダッキング */
+function duckBgmBriefly(depth = 0.38, holdSec = 0.38) {
+  if (!bgmBus || !sharedAudioCtx || !bgmEnabled) return;
+  const now = sharedAudioCtx.currentTime;
+  const target = mixerVol.bgm * depth;
+  bgmBus.gain.cancelScheduledValues(now);
+  bgmBus.gain.setValueAtTime(bgmBus.gain.value, now);
+  bgmBus.gain.linearRampToValueAtTime(target, now + 0.025);
+  bgmBus.gain.linearRampToValueAtTime(mixerVol.bgm, now + holdSec);
+}
+
+function updateMixerVolume(channel, val0to100) {
+  const norm = Number(val0to100) / 100;
+  mixerVol[channel] = norm;
+  document.getElementById(`mix-${channel}-val`).textContent = `${val0to100}%`;
+  getAudioCtx();
+  if (channel === "bgm" && bgmBus) bgmBus.gain.value = norm;
+  if (channel === "se" && seBus) seBus.gain.value = norm;
+  if (channel === "pen" && penBus) penBus.gain.value = norm;
+}
+
+function setBgmStyle(style) {
+  bgmStyle = style;
+  ["gag", "shonen", "chill"].forEach(s => {
+    document.getElementById("bgm-style-" + s).classList.toggle("active-choice", s === style);
+  });
+  playMangaSE("boing");
+  if (bgmEnabled) {
+    startBgmLoop(currentBgmMode === "none" ? "lobby" : currentBgmMode);
+  }
+}
+
+function openSoundMixerModal() {
+  playMangaSE("tap");
+  document.getElementById("sound-mixer-modal").classList.add("open");
+}
+
+function closeSoundMixerModal() {
+  document.getElementById("sound-mixer-modal").classList.remove("open");
+}
+
+function getNoiseBuffer(ctx) {
+  if (noiseBufferCache) return noiseBufferCache;
+  const len = ctx.sampleRate * 1.5;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  noiseBufferCache = buf;
+  return buf;
+}
+
+function toggleSoundEnabled() {
+  soundEnabled = !soundEnabled;
+  document.getElementById("global-mute-btn").textContent = soundEnabled ? "🔊 SE ON" : "🔇 SE OFF";
+  const sb = document.getElementById("studio-mute-btn");
+  if (sb) sb.textContent = soundEnabled ? "🔊 SE" : "🔇 SE";
+  if (soundEnabled) playMangaSE("boing");
+}
+
+function toggleBgmEnabled() {
+  bgmEnabled = !bgmEnabled;
+  document.getElementById("bgm-toggle-btn").textContent = bgmEnabled ? "🎵 BGM ON" : "🎵 BGM OFF";
+  const sbgm = document.getElementById("studio-bgm-btn");
+  if (sbgm) sbgm.textContent = bgmEnabled ? "🎵 BGM" : "🔇 BGM";
+  if (bgmEnabled) {
+    startBgmLoop(currentBgmMode === "none" ? "lobby" : currentBgmMode);
+  } else {
+    stopBgmLoop();
+  }
+}
+
+/* 耳障りな高域をローパスフィルタで丸めた温かみのあるアニメBGMアレンジ */
+function getBgmPattern(mode, style) {
+  if (mode === "urgent") {
+    return {
+      tempoMs: 132,
+      wave: "sawtooth",
+      cutoff: 1950,
+      lead: [587.33, 659.25, 698.46, 659.25, 587.33, 880, 0, 880, 659.25, 783.99, 880, 783.99, 698.46, 659.25, 587.33, 523.25],
+      chord: [0, 440, 0, 440, 0, 440, 0, 440, 0, 493.88, 0, 493.88, 0, 440, 0, 392],
+      bass: [146.83, 0, 220, 0, 146.83, 0, 220, 0, 164.81, 0, 246.94, 0, 174.61, 164.81, 146.83, 130.81]
+    };
+  }
+  if (style === "shonen") {
+    return {
+      tempoMs: mode === "draw" ? 175 : 158,
+      wave: "sawtooth",
+      cutoff: 1850,
+      lead: [329.63, 0, 392.0, 440.0, 493.88, 0, 440.0, 392.0, 523.25, 0, 493.88, 440.0, 392.0, 440.0, 493.88, 0],
+      chord: [0, 329.63, 0, 329.63, 0, 392.0, 0, 392.0, 0, 440.0, 0, 440.0, 0, 392.0, 0, 392.0],
+      bass: [164.81, 0, 164.81, 0, 196.0, 0, 196.0, 0, 220.0, 0, 220.0, 0, 196.0, 0, 146.83, 0]
+    };
+  }
+  if (style === "chill") {
+    return {
+      tempoMs: 235,
+      wave: "triangle",
+      cutoff: 1500,
+      lead: [523.25, 0, 659.25, 0, 587.33, 0, 493.88, 0, 523.25, 0, 392.0, 0, 440.0, 0, 392.0, 0],
+      chord: [0, 329.63, 0, 0, 0, 293.66, 0, 0, 0, 329.63, 0, 0, 0, 261.63, 0, 0],
+      bass: [130.81, 0, 0, 0, 146.83, 0, 0, 0, 164.81, 0, 0, 0, 130.81, 0, 0, 0]
+    };
+  }
+  // デフォルト：王道ギャグアニメ風（裏打ちカッティング付き）
+  if (mode === "reveal") {
+    return {
+      tempoMs: 172,
+      wave: "square",
+      cutoff: 1750,
+      lead: [523.25, 659.25, 783.99, 1046.5, 0, 880, 783.99, 659.25, 698.46, 880, 1046.5, 0, 987.77, 880, 783.99, 0],
+      chord: [0, 392, 0, 392, 0, 392, 0, 392, 0, 440, 0, 440, 0, 392, 0, 392],
+      bass: [130.81, 0, 196.0, 0, 130.81, 0, 196.0, 0, 174.61, 0, 220, 0, 196.0, 0, 146.83, 0]
+    };
+  }
+  return {
+    tempoMs: mode === "draw" ? 205 : 184,
+    wave: "square",
+    cutoff: 1650,
+    lead: [523.25, 0, 659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25, 659.25, 783.99, 0, 698.46, 659.25, 587.33, 0],
+    chord: [0, 392, 0, 392, 0, 440, 0, 440, 0, 392, 0, 392, 0, 349.23, 0, 392],
+    bass: [130.81, 0, 196.0, 0, 146.83, 0, 196.0, 0, 130.81, 0, 196.0, 0, 174.61, 0, 196.0, 0]
+  };
+}
+
+function startBgmLoop(mode) {
+  currentBgmMode = mode;
+  if (bgmTimerId) {
+    clearInterval(bgmTimerId);
+    bgmTimerId = null;
+  }
+  if (!bgmEnabled) return;
+
+  const pat = getBgmPattern(mode, bgmStyle);
+  bgmStep = 0;
+
+  bgmTimerId = setInterval(() => {
+    if (!bgmEnabled) return;
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx || ctx.state !== "running") return;
+      const now = ctx.currentTime;
+      const idx = bgmStep % pat.lead.length;
+      const fLead = pat.lead[idx];
+      const fChord = pat.chord[idx];
+      const fBass = pat.bass[idx];
+      const noteLen = pat.tempoMs / 1150;
+
+      if (fLead > 0) {
+        const osc = ctx.createOscillator();
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = pat.cutoff;
+        const g = ctx.createGain();
+        osc.type = pat.wave;
+        osc.frequency.setValueAtTime(fLead, now);
+        g.gain.setValueAtTime(0.055, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + noteLen);
+        osc.connect(lp);
+        lp.connect(g);
+        g.connect(bgmBus);
+        osc.start(now);
+        osc.stop(now + noteLen + 0.01);
+      }
+
+      if (fChord > 0) {
+        const cOsc = ctx.createOscillator();
+        const cg = ctx.createGain();
+        cOsc.type = "triangle";
+        cOsc.frequency.setValueAtTime(fChord, now);
+        cg.gain.setValueAtTime(0.038, now);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        cOsc.connect(cg);
+        cg.connect(bgmBus);
+        cOsc.start(now);
+        cOsc.stop(now + 0.08);
+      }
+
+      if (fBass > 0) {
+        const bOsc = ctx.createOscillator();
+        const bg = ctx.createGain();
+        bOsc.type = "triangle";
+        bOsc.frequency.setValueAtTime(fBass, now);
+        bg.gain.setValueAtTime(0.095, now);
+        bg.gain.exponentialRampToValueAtTime(0.001, now + noteLen * 1.1);
+        bOsc.connect(bg);
+        bg.connect(bgmBus);
+        bOsc.start(now);
+        bOsc.stop(now + noteLen * 1.15);
+      }
+
+      if (idx % 2 === 1 && bgmStyle !== "chill") {
+        const src = ctx.createBufferSource();
+        src.buffer = getNoiseBuffer(ctx);
+        const hp = ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 7200;
+        const hg = ctx.createGain();
+        hg.gain.setValueAtTime(0.024, now);
+        hg.gain.exponentialRampToValueAtTime(0.0005, now + 0.028);
+        src.connect(hp);
+        hp.connect(hg);
+        hg.connect(bgmBus);
+        src.start(now);
+        src.stop(now + 0.032);
+      }
+      bgmStep++;
+    } catch (e) {}
+  }, pat.tempoMs);
+}
+
+function stopBgmLoop() {
+  if (bgmTimerId) {
+    clearInterval(bgmTimerId);
+    bgmTimerId = null;
+  }
+}
+
+function playMangaSE(kind, velocityHint = 1) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (kind === "pen_scratch") {
+      const nowMs = performance.now();
+      if (nowMs - lastScratchSoundMs < 52) return;
+      lastScratchSoundMs = nowMs;
+
+      const nSrc = ctx.createBufferSource();
+      nSrc.buffer = getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      const speedFreq = Math.min(4200, 2100 + velocityHint * 700 + Math.random() * 500);
+      bp.frequency.setValueAtTime(speedFreq, now);
+      bp.Q.value = 3.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.085, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+      nSrc.connect(bp);
+      bp.connect(g);
+      g.connect(penBus);
+      nSrc.start(now);
+      nSrc.stop(now + 0.04);
+      return;
+    }
+
+    if (["doon", "fanfare", "zukoo", "shakiin", "bell"].includes(kind)) {
+      duckBgmBriefly(0.32, 0.45);
+    }
+
+    if (kind === "doon") {
+      const sub = ctx.createOscillator();
+      const sg = ctx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(160, now);
+      sub.frequency.exponentialRampToValueAtTime(34, now + 0.44);
+      sg.gain.setValueAtTime(0.45, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+      sub.connect(sg);
+      sg.connect(seBus);
+      sub.start(now);
+      sub.stop(now + 0.47);
+
+      const nSrc = ctx.createBufferSource();
+      nSrc.buffer = getNoiseBuffer(ctx);
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(920, now);
+      lp.frequency.exponentialRampToValueAtTime(130, now + 0.36);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.28, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      nSrc.connect(lp);
+      lp.connect(ng);
+      ng.connect(seBus);
+      nSrc.start(now);
+      nSrc.stop(now + 0.4);
+    } else if (kind === "shakiin") {
+      [1174.66, 1567.98, 2349.32, 3135.96].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = i % 2 === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq * 0.84, now);
+        osc.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+        g.gain.setValueAtTime(0.095 / (i + 1), now);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.3);
+        osc.connect(g);
+        g.connect(seBus);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      });
+
+      const sw = ctx.createBufferSource();
+      sw.buffer = getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(900, now);
+      bp.frequency.exponentialRampToValueAtTime(4200, now + 0.14);
+      const wg = ctx.createGain();
+      wg.gain.setValueAtTime(0.15, now);
+      wg.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      sw.connect(bp);
+      bp.connect(wg);
+      wg.connect(seBus);
+      sw.start(now);
+      sw.stop(now + 0.18);
+    } else if (kind === "boing") {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.085);
+      osc.frequency.exponentialRampToValueAtTime(450, now + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(700, now + 0.2);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(g);
+      g.connect(seBus);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    } else if (kind === "zukoo") {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(940, now);
+      osc.frequency.exponentialRampToValueAtTime(155, now + 0.42);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+      osc.connect(g);
+      g.connect(seBus);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    } else if (kind === "bishi") {
+      const nSrc = ctx.createBufferSource();
+      nSrc.buffer = getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1750, now);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.26, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      nSrc.connect(bp);
+      bp.connect(ng);
+      ng.connect(seBus);
+      nSrc.start(now);
+      nSrc.stop(now + 0.11);
+
+      const punch = ctx.createOscillator();
+      const pg = ctx.createGain();
+      punch.type = "triangle";
+      punch.frequency.setValueAtTime(310, now);
+      punch.frequency.exponentialRampToValueAtTime(72, now + 0.085);
+      pg.gain.setValueAtTime(0.24, now);
+      pg.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+      punch.connect(pg);
+      pg.connect(seBus);
+      punch.start(now);
+      punch.stop(now + 0.1);
+    } else if (kind === "kirakira") {
+      [1046.5, 1318.5, 1567.98, 2093, 2637].forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        const t = now + idx * 0.045;
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.095, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(g);
+        g.connect(seBus);
+        osc.start(t);
+        osc.stop(t + 0.26);
+      });
+    } else if (kind === "bell") {
+      for (let i = 0; i < 6; i++) {
+        const osc = ctx.createOscillator();
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 2800;
+        const g = ctx.createGain();
+        osc.type = "square";
+        const t = now + i * 0.055;
+        osc.frequency.setValueAtTime(i % 2 === 0 ? 1480 : 1820, t);
+        g.gain.setValueAtTime(0.085, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
+        osc.connect(lp);
+        lp.connect(g);
+        g.connect(seBus);
+        osc.start(t);
+        osc.stop(t + 0.05);
+      }
+    } else if (kind === "fanfare") {
+      [[523.25, 0, 0.12], [659.25, 0.09, 0.12], [783.99, 0.18, 0.12], [1046.5, 0.28, 0.42]].forEach(([f, delay, dur]) => {
+        const osc = ctx.createOscillator();
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 2200;
+        const g = ctx.createGain();
+        osc.type = "sawtooth";
+        const t = now + delay;
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(lp);
+        lp.connect(g);
+        g.connect(seBus);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      });
+    } else if (kind === "cheer") {
+      for (let i = 0; i < 4; i++) {
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = getNoiseBuffer(ctx);
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1300 + i * 300;
+        const g = ctx.createGain();
+        const t = now + i * 0.05;
+        g.gain.setValueAtTime(0.13, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        nSrc.connect(bp);
+        bp.connect(g);
+        g.connect(seBus);
+        nSrc.start(t);
+        nSrc.stop(t + 0.1);
+      }
+    } else {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(670, now + 0.05);
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(g);
+      g.connect(seBus);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+  } catch (e) {}
+}
+
+/* =========================================================================
+   3. ✂️ スプライトシート自動分割 ＆ 外周白抜き透過エンジン
+   ========================================================================= */
+function removeOuterWhiteAndAutoCrop(sourceCanvas, sx, sy, sw, sh) {
+  const c = document.createElement("canvas");
+  c.width = sw;
+  c.height = sh;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+  const img = ctx.getImageData(0, 0, sw, sh);
+  const d = img.data;
+  const total = sw * sh;
+  const visited = new Uint8Array(total);
+  const q = new Int32Array(total);
+  let head = 0, tail = 0;
+
+  const isBgWhite = (idx) => d[idx] > 236 && d[idx + 1] > 236 && d[idx + 2] > 236;
+
+  // 外周4辺の白ピクセルからBFSで外側背景だけを完全透過（イラスト内部の白目は残る！）
+  const enqueueIfWhite = (x, y) => {
+    const p = y * sw + x;
+    if (visited[p]) return;
+    const idx = p * 4;
+    if (isBgWhite(idx)) {
+      visited[p] = 1;
+      q[tail++] = p;
+    }
+  };
+
+  for (let x = 0; x < sw; x++) {
+    enqueueIfWhite(x, 0);
+    enqueueIfWhite(x, sh - 1);
+  }
+  for (let y = 0; y < sh; y++) {
+    enqueueIfWhite(0, y);
+    enqueueIfWhite(sw - 1, y);
+  }
+
+  while (head < tail) {
+    const p = q[head++];
+    const idx = p * 4;
+    d[idx + 3] = 0;
+
+    const x = p % sw;
+    const y = (p / sw) | 0;
+    if (x > 0) enqueueIfWhite(x - 1, y);
+    if (x < sw - 1) enqueueIfWhite(x + 1, y);
+    if (y > 0) enqueueIfWhite(x, y - 1);
+    if (y < sh - 1) enqueueIfWhite(x, y + 1);
+  }
+
+  ctx.putImageData(img, 0, 0);
+
+  // 非透明領域のタイトなバウンディングボックスで自動トリミング
+  let minX = sw, minY = sh, maxX = 0, maxY = 0;
+  let foundAny = false;
+  for (let y = 0; y < sh; y++) {
+    for (let x = 0; x < sw; x++) {
+      if (d[(y * sw + x) * 4 + 3] > 16) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        foundAny = true;
+      }
+    }
+  }
+  if (!foundAny) return c.toDataURL("image/png");
+
+  const pad = 4;
+  minX = Math.max(0, minX - pad);
+  minY = Math.max(0, minY - pad);
+  maxX = Math.min(sw - 1, maxX + pad);
+  maxY = Math.min(sh - 1, maxY + pad);
+
+  const cw = Math.max(1, maxX - minX + 1);
+  const ch = Math.max(1, maxY - minY + 1);
+  const cropped = document.createElement("canvas");
+  cropped.width = cw;
+  cropped.height = ch;
+  cropped.getContext("2d").drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+  return cropped.toDataURL("image/png");
+}
+
+/* 射影プロファイルでグリッド内の各イラストの位置を自動検出して分割（16:9内の3×2お題シートでもズレゼロ！） */
+function detectGridIntervals(axisDensity, expectedCount, totalLen) {
+  const threshold = 4;
+  const rawSegments = [];
+  let inSeg = false, start = 0;
+  for (let i = 0; i < totalLen; i++) {
+    if (axisDensity[i] > threshold && !inSeg) {
+      inSeg = true;
+      start = i;
+    } else if (axisDensity[i] <= threshold && inSeg) {
+      inSeg = false;
+      if (i - start > totalLen * 0.06) rawSegments.push([start, i - 1]);
+    }
+  }
+  if (inSeg && totalLen - start > totalLen * 0.06) rawSegments.push([start, totalLen - 1]);
+
+  if (rawSegments.length === expectedCount) return rawSegments;
+
+  // フォールバック：均等分割
+  const step = Math.floor(totalLen / expectedCount);
+  const fallback = [];
+  for (let k = 0; k < expectedCount; k++) {
+    fallback.push([k * step, k === expectedCount - 1 ? totalLen - 1 : (k + 1) * step - 1]);
+  }
+  return fallback;
+}
+
+function sliceSpriteSheetAuto(imgEl, cols, rows) {
+  const maxDim = 1280;
+  const scale = Math.min(1, maxDim / Math.max(imgEl.width, imgEl.height));
+  const w = Math.round(imgEl.width * scale);
+  const h = Math.round(imgEl.height * scale);
+
+  const srcCanvas = document.createElement("canvas");
+  srcCanvas.width = w;
+  srcCanvas.height = h;
+  const sctx = srcCanvas.getContext("2d");
+  sctx.drawImage(imgEl, 0, 0, w, h);
+
+  const data = sctx.getImageData(0, 0, w, h).data;
+  const colDensity = new Int32Array(w);
+  const rowDensity = new Int32Array(h);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      if (data[idx + 3] > 20 && !(data[idx] > 240 && data[idx + 1] > 240 && data[idx + 2] > 240)) {
+        colDensity[x]++;
+        rowDensity[y]++;
+      }
+    }
+  }
+
+  const xRanges = detectGridIntervals(colDensity, cols, w);
+  const yRanges = detectGridIntervals(rowDensity, rows, h);
+
+  const results = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const [x0, x1] = xRanges[c];
+      const [y0, y1] = yRanges[r];
+      const padX = Math.min(8, x0);
+      const padY = Math.min(8, y0);
+      const sx = x0 - padX;
+      const sy = y0 - padY;
+      const sw = Math.min(w - sx, (x1 - x0 + 1) + padX * 2);
+      const sh = Math.min(h - sy, (y1 - y0 + 1) + padY * 2);
+      results.push(removeOuterWhiteAndAutoCrop(srcCanvas, sx, sy, sw, sh));
+    }
+  }
+  return results;
+}
+
+async function handleSheetOrBgUpload(slotType, inputEl) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+  const statusEl = document.getElementById("slicer-status-label");
+  statusEl.textContent = "⏳ 画像を自動透過＆パーツ切り出し中…";
+
+  const dataUrl = await new Promise((res) => {
+    const r = new FileReader();
+    r.onload = (e) => res(e.target.result);
+    r.readAsDataURL(file);
+  });
+
+  const imgEl = await new Promise((res) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.src = dataUrl;
+  });
+
+  if (slotType === "stageBg" || slotType === "deskBg") {
+    activeParts[slotType] = dataUrl;
+    await persistPartToDB(slotType, dataUrl);
+  } else if (slotType === "logo") {
+    const maxW = 1100;
+    const sc = Math.min(1, maxW / imgEl.width);
+    const c = document.createElement("canvas");
+    c.width = Math.round(imgEl.width * sc);
+    c.height = Math.round(imgEl.height * sc);
+    c.getContext("2d").drawImage(imgEl, 0, 0, c.width, c.height);
+    const cleanLogo = removeOuterWhiteAndAutoCrop(c, 0, 0, c.width, c.height);
+    activeParts.logo = cleanLogo;
+    await persistPartToDB("logo", cleanLogo);
+  } else if (slotType === "charSheet") {
+    const sliced4 = sliceSpriteSheetAuto(imgEl, 2, 2);
+    for (let i = 0; i < 4; i++) {
+      activeParts[`char_${i}`] = sliced4[i];
+      await persistPartToDB(`char_${i}`, sliced4[i]);
+    }
+  } else if (slotType === "themeSheet") {
+    const sliced6 = sliceSpriteSheetAuto(imgEl, 3, 2);
+    for (let i = 0; i < 6; i++) {
+      activeParts[`theme_${i}`] = sliced6[i];
+      await persistPartToDB(`theme_${i}`, sliced6[i]);
+    }
+  } else if (slotType === "badgeSheet") {
+    const sliced4 = sliceSpriteSheetAuto(imgEl, 2, 2);
+    for (let i = 0; i < 4; i++) {
+      activeParts[`badge_${i}`] = sliced4[i];
+      await persistPartToDB(`badge_${i}`, sliced4[i]);
+    }
+  }
+
+  applyAllActivePartsToUI();
+  renderSlicedPartsGallery();
+  playMangaSE("kirakira");
+  statusEl.textContent = "✨ 自動透過＆個別パーツ反映が完了しました！（各パーツの個別PNG保存も可能）";
+}
+
+function applyAllActivePartsToUI() {
+  // ロゴ
+  if (activeParts.logo) {
+    const img = document.getElementById("custom-logo-img");
+    img.src = activeParts.logo;
+    img.style.display = "block";
+    document.getElementById("default-logo-heading").style.display = "none";
+  } else {
+    document.getElementById("custom-logo-img").style.display = "none";
+    document.getElementById("default-logo-heading").style.display = "block";
+  }
+
+  // サンバースト背景
+  const bg = document.getElementById("sunburst-bg");
+  if (activeParts.stageBg) {
+    bg.style.backgroundImage = `url("${activeParts.stageBg}")`;
+    bg.classList.add("has-custom-bg");
+  } else {
+    bg.style.backgroundImage = "";
+    bg.classList.remove("has-custom-bg");
+  }
+
+  // 作画デスク背景
+  const desk = document.getElementById("studio-desk-mat");
+  if (activeParts.deskBg) {
+    desk.style.backgroundImage = `url("${activeParts.deskBg}")`;
+    desk.classList.add("has-custom-desk");
+  } else {
+    desk.style.backgroundImage = "";
+    desk.classList.remove("has-custom-desk");
+  }
+
+  // 自キャンバスの脱稿ハンコ画像（切り出し済み badge_0 がカスタムPNGならそれを使う）
+  const selfCustomStamp = document.getElementById("self-stamp-custom-img");
+  const selfDefaultCircle = document.getElementById("self-stamp-default-circle");
+  if (activeParts.badge_0 && activeParts.badge_0.startsWith("data:image/png")) {
+    selfCustomStamp.src = activeParts.badge_0;
+    selfCustomStamp.style.display = "block";
+    selfDefaultCircle.style.display = "none";
+  } else {
+    selfCustomStamp.style.display = "none";
+    selfDefaultCircle.style.display = "flex";
+  }
+
+  // ロビー画面が開いていれば再描画して最新アイコン＆サムネを反映
+  if (document.getElementById("screen-lobby").classList.contains("active")) {
+    renderLobbyInputs();
+    renderThemeCardsGrid();
+  }
+}
+
+function renderSlicedPartsGallery() {
+  const gal = document.getElementById("sliced-parts-gallery");
+  if (!gal) return;
+  const catalog = [
+    ["logo", "タイトルロゴ"],
+    ["char_0", "熱血ゴリラ先生"],
+    ["char_1", "ゆるふわ猫田先生"],
+    ["char_2", "劇画の影山先生"],
+    ["char_3", "鬼編集長"],
+    ["badge_0", "脱稿ハンコ"],
+    ["badge_1", "神回!!バッジ"],
+    ["badge_2", "締切!!バッジ"],
+    ["badge_3", "表彰トロフィー"],
+    ["theme_0", "お題① 遅刻勇者"],
+    ["theme_1", "お題② 宇宙人"],
+    ["theme_2", "お題③ ラーメン"],
+    ["theme_3", "お題④ 猫の学校"],
+    ["theme_4", "お題⑤ 透明人間"],
+    ["theme_5", "お題⑥ 魔王バイト"]
+  ];
+
+  gal.innerHTML = "";
+  catalog.forEach(([key, label]) => {
+    const src = activeParts[key];
+    if (!src) return;
+    const div = document.createElement("div");
+    div.className = "sliced-part-card";
+    div.innerHTML = `
+      <img src="${src}" alt="${escapeHtml(label)}">
+      <div style="font-size:10.5px; font-weight:900;">${escapeHtml(label)}</div>
+      <a class="dock-btn" style="font-size:10px; padding:3px 7px; text-decoration:none; width:100%;" href="${src}" download="${key}.png">📥 PNG保存</a>
+    `;
+    gal.appendChild(div);
+  });
+}
+
+function getAvatarSrcForPlayerIndex(seatIdx) {
+  if (state.playStyle === "cpu") {
+    if (seatIdx === 0) return activeParts.char_you;
+    return activeParts[`char_${seatIdx - 1}`] || activeParts.char_you;
+  }
+  const cycleKeys = ["char_you", "char_0", "char_1", "char_2"];
+  return activeParts[cycleKeys[seatIdx % cycleKeys.length]];
+}
+
+/* 切り出した「神回!!」「締切!!」バッジを画面上にドカンとポップさせる演出 */
+function spawnBadgeSplash(badgeKey, posX = null, posY = null) {
+  const src = activeParts[badgeKey];
+  if (!src) return;
+  const el = document.createElement("div");
+  el.className = "badge-pop-splash";
+  const x = posX !== null ? posX : (window.innerWidth / 2 - 105);
+  const y = posY !== null ? posY : (window.innerHeight * 0.28);
+  el.style.left = x + "px";
+  el.style.top = y + "px";
+  el.innerHTML = `<img src="${src}" alt="badge">`;
+  document.body.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1900);
+}
+
+function triggerKamikaiBadgeReaction() {
+  triggerEmojiShower("✨", "sparkle");
+  spawnBadgeSplash("badge_1", window.innerWidth * (0.25 + Math.random() * 0.45), window.innerHeight * 0.32);
+}
+
+/* =========================================================================
+   4. 画面演出・弾幕・ふわふわ絵文字・ゲーム進行状態
+   ========================================================================= */
+function spawnOnomatopoeiaText(word, x, y) {
+  const el = document.createElement("div");
+  el.className = "onomatopoeia-pop";
+  el.textContent = word;
+  el.style.left = (x - 40) + "px";
+  el.style.top = (y - 24) + "px";
+  document.body.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 750);
+}
+
+function toggleFullscreenMode() {
+  try {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  } catch (e) {}
+}
+
+function triggerScreenShake() {
+  document.body.classList.remove("impact-shake");
+  void document.body.offsetWidth;
+  document.body.classList.add("impact-shake");
+}
+
+function spawnConfettiBurst(originX = window.innerWidth / 2, originY = window.innerHeight / 2, count = 26) {
+  const layer = document.getElementById("live-fx-layer");
+  const colors = ["#e52521", "#ffd41d", "#109888", "#1d6fe8", "#ffffff"];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement("div");
+    p.className = "confetti-piece";
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const dist = 90 + Math.random() * 220;
+    p.style.left = originX + "px";
+    p.style.top = originY + "px";
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty("--cx", Math.cos(angle) * dist + "px");
+    p.style.setProperty("--cy", (Math.sin(angle) * dist + 60) + "px");
+    p.style.setProperty("--cdur", (1.1 + Math.random() * 0.8) + "s");
+    layer.appendChild(p);
+    setTimeout(() => { if (p.parentNode) p.parentNode.removeChild(p); }, 2000);
+  }
+}
+
+function spawnFluffyEmojiCluster(emoji, count = 6, baseX = null) {
+  const layer = document.getElementById("live-fx-layer");
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const el = document.createElement("div");
+      el.className = "fluffy-emoji";
+      el.textContent = emoji;
+      const x = baseX !== null
+        ? (baseX + (Math.random() - 0.5) * 180)
+        : (window.innerWidth * (0.12 + Math.random() * 0.76));
+      const y = window.innerHeight - 60 - Math.random() * 50;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      el.style.setProperty("--sz", (28 + Math.floor(Math.random() * 20)) + "px");
+      el.style.setProperty("--sway", ((Math.random() > 0.5 ? 1 : -1) * (20 + Math.random() * 35)) + "px");
+      el.style.setProperty("--edur", (2.3 + Math.random() * 1.1) + "s");
+      layer.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 3500);
+    }, i * 90);
+  }
+}
+
+function triggerEmojiShower(emoji, soundStyle = "boing") {
+  if (soundStyle === "sparkle") playMangaSE("kirakira");
+  else if (soundStyle === "impact") playMangaSE("doon");
+  else if (soundStyle === "tsukkomi") playMangaSE("bishi");
+  else if (soundStyle === "cheer" || soundStyle === "comedy") playMangaSE("cheer");
+  else playMangaSE("boing");
+
+  spawnFluffyEmojiCluster(emoji, 7);
+  broadcastSyncState("live_emoji", { emoji });
+}
+
+function fireDanmakuComment(text, shouldBroadcast = true) {
+  if (!text) return;
+  playMangaSE("bishi");
+  const layer = document.getElementById("live-fx-layer");
+  const el = document.createElement("div");
+  el.className = "danmaku-comment";
+  el.textContent = text;
+  const topPct = 14 + Math.random() * 64;
+  const dur = 5.2 + Math.random() * 2.2;
+  const tilt = (Math.random() - 0.5) * 3.5;
+  el.style.top = topPct + "vh";
+  el.style.setProperty("--fly-dur", dur + "s");
+  el.style.setProperty("--tilt", tilt + "deg");
+  layer.appendChild(el);
+
+  const accentEmojis = ["😂", "✨", "🔥", "👏"];
+  spawnFluffyEmojiCluster(accentEmojis[Math.floor(Math.random() * accentEmojis.length)], 2);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, (dur + 0.3) * 1000);
+
+  if (shouldBroadcast) broadcastSyncState("live_danmaku", { text });
+}
+
+function submitCustomDanmaku(e) {
+  e.preventDefault();
+  const inp = document.getElementById("custom-danmaku-input");
+  const val = inp.value.trim();
+  if (!val) return;
+  fireDanmakuComment(val, true);
+  inp.value = "";
+}
+
+function showBigSplashBanner(subText, mainText) {
+  const wrap = document.getElementById("big-banner-splash");
+  document.getElementById("splash-sub").textContent = subText;
+  document.getElementById("splash-main").textContent = mainText;
+  wrap.classList.remove("active");
+  void wrap.offsetWidth;
+  wrap.classList.add("active");
+  playMangaSE("doon");
+  setTimeout(() => wrap.classList.remove("active"), 1180);
+}
+
+function transitionToScreen(targetId, afterSwitchFn = null) {
+  const wipe = document.getElementById("screen-wipe-overlay");
+  wipe.classList.remove("run-wipe");
+  void wipe.offsetWidth;
+  wipe.classList.add("run-wipe");
+  playMangaSE("shakiin");
+
+  setTimeout(() => {
+    showScreenImmediate(targetId);
+    if (afterSwitchFn) afterSwitchFn();
+  }, 250);
+}
+
+function showScreenImmediate(id) {
+  stopRoundTimer();
+  stopAutoRevealShow();
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+
+  const isStudio = id === "screen-draw";
+  const isReveal = id === "screen-reveal";
+  document.getElementById("ambient-props").style.display = isStudio ? "none" : "block";
+  document.getElementById("sunburst-bg").style.display = isStudio ? "none" : "block";
+  document.getElementById("global-top-controls").style.display = (isStudio || isReveal) ? "none" : "flex";
+
+  if (id === "screen-title" || id === "screen-lobby") startBgmLoop("lobby");
+  else if (id === "screen-draw") startBgmLoop("draw");
+  else if (id === "screen-reveal") startBgmLoop("reveal");
+}
+
+const CPU_PROFILES = [
+  { badge: "あなた", name: "あなた（先生）", trait: "" },
+  { badge: "CPU", name: "熱血のゴリラ先生", trait: "（超熱血）" },
+  { badge: "CPU", name: "ゆるふわ猫田先生", trait: "（脱力系）" },
+  { badge: "CPU", name: "劇画の影山先生", trait: "（シリアス）" }
+];
+
+const state = {
+  playerCount: 4,
+  totalPanels: 4,
+  timerSeconds: 90,
+  playStyle: "cpu",
+  roomCode: "7777",
+  localSeatIndex: 0,
+  players: CPU_PROFILES.map(p => p.name),
+  currentTheme: PRESET_THEMES[0],
+  currentRound: 0,
+  totalRounds: 1,
+  passSubTurnIndex: 0,
+  panelsData: [],
+  timerDeadlineMs: 0,
+  timerRemaining: 90,
+  urgentSplashTriggered: false,
+  timerInterval: null,
+  cpuTimers: [],
+  revealCursor: 0,
+  autoRevealInterval: null,
+  spoilersVisible: false,
+  pageLayout: "grid",
+  savedToShelfThisGame: false
+};
+
+let syncChannel = null;
+
+function selectPlayerCount(count) {
+  playMangaSE("boing");
+  state.playerCount = count;
+  document.querySelectorAll(".count-card").forEach(el => {
+    el.classList.toggle("selected", Number(el.dataset.count) === count);
+  });
+  if (count === 2) state.totalPanels = 4;
+  else if (count === 3) state.totalPanels = 6;
+  else state.totalPanels = 4;
+}
+
+function selectTimerMode(sec) {
+  playMangaSE("tap");
+  state.timerSeconds = sec;
+  document.getElementById("timer-90").classList.toggle("active-choice", sec === 90);
+  document.getElementById("timer-180").classList.toggle("active-choice", sec === 180);
+}
+
+function selectPlayStyle(style) {
+  playMangaSE("tap");
+  state.playStyle = style;
+  document.getElementById("playmode-cpu").classList.toggle("active-choice", style === "cpu");
+  document.getElementById("playmode-pass").classList.toggle("active-choice", style === "pass");
+  document.getElementById("playmode-tab").classList.toggle("active-choice", style === "tabs");
+}
+
+/* =========================================================================
+   5. CPU漫画ジェネレーター
+   ========================================================================= */
+function drawSampleMangaSceneToCanvas(targetInkCtx, targetObjectsArr, panelIdx) {
+  const w = 800, h = 600;
+  targetInkCtx.save();
+  targetInkCtx.fillStyle = "#ffffff";
+  targetInkCtx.fillRect(0, 0, w, h);
+
+  const pat = createTonePattern("#111111");
+  const stageType = panelIdx % 4;
+
+  if (stageType === 0) {
+    targetInkCtx.fillStyle = pat;
+    targetInkCtx.fillRect(0, 0, w, 135);
+
+    targetInkCtx.strokeStyle = "#111111";
+    targetInkCtx.lineWidth = 4.5;
+    targetInkCtx.fillStyle = "#ffffff";
+    targetInkCtx.fillRect(60, 80, 165, 145);
+    targetInkCtx.strokeRect(60, 80, 165, 145);
+    targetInkCtx.beginPath();
+    targetInkCtx.moveTo(142, 80); targetInkCtx.lineTo(142, 225);
+    targetInkCtx.moveTo(60, 152); targetInkCtx.lineTo(225, 152);
+    targetInkCtx.stroke();
+
+    targetInkCtx.fillStyle = "#ffffff";
+    targetInkCtx.strokeStyle = "#e52521";
+    targetInkCtx.lineWidth = 5;
+    targetInkCtx.beginPath();
+    targetInkCtx.arc(165, 385, 58, 0, Math.PI * 2);
+    targetInkCtx.fill();
+    targetInkCtx.stroke();
+    targetInkCtx.fillStyle = "#e52521";
+    targetInkCtx.font = '900 28px "Hiragino Kaku Gothic ProN", sans-serif';
+    targetInkCtx.textAlign = "center";
+    targetInkCtx.fillText("8:59", 165, 395);
+
+    drawMangaCharacter(targetInkCtx, 420, 350, "panic");
+
+    targetObjectsArr.push(
+      { id: "d1", kind: "bubble", subType: "shout", x: 615, y: 165, w: 230, h: 135, text: "ヤバい!! 今日が\n決戦の日じゃん!!", vertical: false, tailDir: "bl", scale: 1 },
+      { id: "d2", kind: "sfx", text: "ガバァ!!", x: 350, y: 120, w: 165, h: 70, scale: 1 }
+    );
+  } else if (stageType === 1) {
+    drawHorizontalSpeedLines(targetInkCtx, w, h);
+    drawMangaCharacter(targetInkCtx, 455, 315, "bread_dash");
+
+    targetInkCtx.save();
+    targetInkCtx.translate(410, 495);
+    targetInkCtx.rotate(0.24);
+    targetInkCtx.fillStyle = "#ffffff";
+    targetInkCtx.strokeStyle = "#111111";
+    targetInkCtx.lineWidth = 4;
+    targetInkCtx.fillRect(-65, -75, 130, 150);
+    targetInkCtx.strokeRect(-65, -75, 130, 150);
+    targetInkCtx.restore();
+
+    targetObjectsArr.push(
+      { id: "d3", kind: "bubble", subType: "normal", x: 255, y: 140, w: 255, h: 120, text: "遅刻する〜!! 剣と\n食パンOK!!", vertical: false, tailDir: "br", scale: 1 },
+      { id: "d4", kind: "sfx", text: "ダダダダ!!", x: 615, y: 490, w: 190, h: 72, scale: 1 }
+    );
+  } else if (stageType === 2) {
+    drawSpeedLines(targetInkCtx, w, h);
+
+    targetInkCtx.save();
+    targetInkCtx.translate(390, 355);
+    targetInkCtx.fillStyle = "#e52521";
+    targetInkCtx.strokeStyle = "#111111";
+    targetInkCtx.lineWidth = 4;
+    targetInkCtx.beginPath();
+    const sp = 14;
+    for (let i = 0; i < sp * 2; i++) {
+      const a = (i / (sp * 2)) * Math.PI * 2;
+      const r = i % 2 === 0 ? 185 : 88;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) targetInkCtx.moveTo(px, py);
+      else targetInkCtx.lineTo(px, py);
+    }
+    targetInkCtx.closePath();
+    targetInkCtx.fill();
+    targetInkCtx.stroke();
+    targetInkCtx.restore();
+
+    drawMangaCharacter(targetInkCtx, 275, 360, "shock");
+    drawDemonFace(targetInkCtx, 515, 355);
+
+    targetObjectsArr.push(
+      { id: "d5", kind: "bubble", subType: "shout", x: 235, y: 135, w: 255, h: 125, text: "ぶっ!! まさかのお\n前かよ!!", vertical: false, tailDir: "br", scale: 1 },
+      { id: "d7", kind: "sfx", text: "ドゴォン!!", x: 625, y: 500, w: 190, h: 72, scale: 1 }
+    );
+  } else {
+    drawSpeedLines(targetInkCtx, w, h);
+    targetInkCtx.fillStyle = pat;
+    targetInkCtx.fillRect(0, 445, w, 155);
+
+    drawMangaCharacter(targetInkCtx, 400, 365, "happy_slump");
+
+    targetObjectsArr.push(
+      { id: "d8", kind: "bubble", subType: "shout", x: 245, y: 135, w: 265, h: 135, text: "えっ!? 魔王も今起\nきたの!? パジャマ\nじゃん!!", vertical: false, tailDir: "br", scale: 1 },
+      { id: "d9", kind: "sfx", text: "ズコーッ!!", x: 625, y: 500, w: 190, h: 72, scale: 1 }
+    );
+  }
+
+  targetInkCtx.restore();
+}
+
+function drawMangaCharacter(ctx, cx, cy, pose) {
+  ctx.save();
+  ctx.strokeStyle = "#111111";
+  ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  ctx.beginPath();
+  ctx.arc(cx, cy - 55, 62, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#111111";
+  ctx.beginPath();
+  ctx.moveTo(cx - 56, cy - 82);
+  ctx.lineTo(cx - 64, cy - 134);
+  ctx.lineTo(cx - 26, cy - 110);
+  ctx.lineTo(cx - 2, cy - 146);
+  ctx.lineTo(cx + 22, cy - 110);
+  ctx.lineTo(cx + 60, cy - 134);
+  ctx.lineTo(cx + 54, cy - 82);
+  ctx.closePath();
+  ctx.fill();
+
+  if (pose === "happy_slump") {
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.arc(cx - 20, cy - 60, 10, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + 20, cy - 60, 10, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy - 34, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(cx - 20, cy - 58, 15, 0, Math.PI * 2);
+    ctx.arc(cx + 20, cy - 58, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#111111";
+    ctx.beginPath();
+    ctx.arc(cx - 18, cy - 58, 5, 0, Math.PI * 2);
+    ctx.arc(cx + 18, cy - 58, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#e52521";
+    ctx.beginPath();
+    ctx.arc(cx, cy - 30, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (pose === "bread_dash") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(cx + 8, cy - 36, 56, 46);
+      ctx.strokeRect(cx + 8, cy - 36, 56, 46);
+    }
+  }
+  ctx.restore();
+}
+
+function drawDemonFace(ctx, cx, cy) {
+  ctx.save();
+  ctx.strokeStyle = "#111111";
+  ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = 4.5;
+
+  ctx.fillStyle = "#e52521";
+  ctx.beginPath();
+  ctx.moveTo(cx - 48, cy - 95); ctx.lineTo(cx - 66, cy - 145); ctx.lineTo(cx - 22, cy - 110);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx + 48, cy - 95); ctx.lineTo(cx + 66, cy - 145); ctx.lineTo(cx + 22, cy - 110);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(cx, cy - 52, 64, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx - 38, cy - 78); ctx.lineTo(cx - 12, cy - 64);
+  ctx.moveTo(cx + 38, cy - 78); ctx.lineTo(cx + 12, cy - 64);
+  ctx.stroke();
+
+  ctx.fillStyle = "#e52521";
+  ctx.beginPath();
+  ctx.arc(cx - 22, cy - 56, 6, 0, Math.PI * 2);
+  ctx.arc(cx + 22, cy - 56, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(cx - 24, cy - 30, 48, 16);
+  ctx.strokeRect(cx - 24, cy - 30, 48, 16);
+  for (let x = cx - 12; x <= cx + 12; x += 12) {
+    ctx.beginPath();
+    ctx.moveTo(x, cy - 30); ctx.lineTo(x, cy - 14);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function generateCpuPanelDataUrl(panelIdx) {
+  const tempInk = document.createElement("canvas");
+  tempInk.width = 800;
+  tempInk.height = 600;
+  const tCtx = tempInk.getContext("2d");
+  const tempObjs = [];
+  drawSampleMangaSceneToCanvas(tCtx, tempObjs, panelIdx);
+
+  tempObjs.forEach(obj => {
+    tCtx.save();
+    tCtx.translate(obj.x, obj.y);
+    tCtx.scale(obj.scale || 1, obj.scale || 1);
+    if (obj.kind === "sfx") drawSfxStamp(tCtx, obj);
+    else {
+      drawBubbleShape(tCtx, obj);
+      drawBubbleText(tCtx, obj);
+    }
+    tCtx.restore();
+  });
+  return tempInk.toDataURL("image/png");
+}
+
+function fillCurrentCanvasWithSampleArt() {
+  playMangaSE("kirakira");
+  mangaObjects = [];
+  selectedObjId = null;
+  bgEffectType = "none";
+  updateBgEffectButtonLabel();
+  const panelIdx = getActivePanelIndex();
+  drawSampleMangaSceneToCanvas(inkCtx, mangaObjects, panelIdx);
+  updateSelectedObjectUI();
+  renderOverlayCanvas();
+  redoStack = [];
+  pushHistorySnapshot();
+}
+
+function launchInstantFullDemo() {
+  state.playerCount = 4;
+  state.totalPanels = 4;
+  state.players = CPU_PROFILES.map(p => p.name);
+  state.currentTheme = PRESET_THEMES[0];
+  initPanelsArray();
+  state.panelsData.forEach((p, idx) => {
+    p.imageDataUrl = generateCpuPanelDataUrl(idx);
+    p.finished = true;
+  });
+  transitionToScreen("screen-reveal", () => {
+    setupRevealStage();
+    showBigSplashBanner("祝・全コマ脱稿!!", `『${state.currentTheme.title}』上映開始!!`);
+  });
+}
+
+function skipRemainingWithCpuAndReveal() {
+  if (document.getElementById("screen-draw").classList.contains("active")) {
+    const activeIdx = getActivePanelIndex();
+    if (state.panelsData[activeIdx] && !state.panelsData[activeIdx].finished) {
+      if (historyStack.length > 1 || mangaObjects.length > 0) {
+        selectedObjId = null;
+        renderOverlayCanvas();
+        state.panelsData[activeIdx].imageDataUrl = exportSinglePanelDataUrl();
+        state.panelsData[activeIdx].finished = true;
+      }
+    }
+  }
+  state.panelsData.forEach((p, idx) => {
+    if (!p.finished || !p.imageDataUrl) {
+      p.imageDataUrl = generateCpuPanelDataUrl(idx);
+      p.finished = true;
+    }
+  });
+  enterRevealScreen();
+}
+
+/* =========================================================================
+   6. ロビー（個別キャラアイコン ＆ お題サムネイル6種カード描画）
+   ========================================================================= */
+function goToLobby() {
+  const humanDefault = ["アカネ先生", "カイト先生", "ミナト先生", "ユズ先生"];
+  const baseNames = state.playStyle === "cpu" ? CPU_PROFILES.map(p => p.name) : humanDefault;
+  state.players = baseNames.slice(0, state.playerCount);
+
+  renderLobbyInputs();
+  renderPanelVariationButtons();
+  renderThemeCardsGrid();
+  updateLobbyBadge();
+
+  document.getElementById("tab-sync-banner").style.display = state.playStyle === "tabs" ? "block" : "none";
+  if (state.playStyle === "tabs") {
+    populateLocalSeatSelect();
+    connectTabRoom();
+  } else if (syncChannel) {
+    syncChannel.close();
+    syncChannel = null;
+  }
+
+  transitionToScreen("screen-lobby");
+}
+
+function updateLobbyBadge() {
+  state.totalRounds = state.totalPanels / state.playerCount;
+  document.getElementById("lobby-config-badge").textContent =
+    `全${state.totalPanels}コマ（${state.totalRounds}R） ／ 制限時間 ${state.timerSeconds}秒`;
+
+  const modeLabels = { cpu: "CPU共作モード", pass: "1台回し描きモード", tabs: "別タブ同時同期モード" };
+  document.getElementById("lobby-mode-tag").textContent = modeLabels[state.playStyle];
+
+  const helperNotes = {
+    cpu: "あなたは1人目の担当コマを描きます！残りのコマは個性派CPU漫画家たちがリアルタイムに脱稿しながら描き上げます。",
+    pass: "1台のiPadやPCを順番に回して、他の人に秘密の指示が見えないよう1コマずつ描いていきます。",
+    tabs: "複数タブを開いて同じルームコードで入室すると、リアルタイムに同時作画・脱稿カットインが連動します。"
+  };
+  document.getElementById("lobby-helper-note").textContent = helperNotes[state.playStyle];
+  updateSelectedThemePill();
+}
+
+function updateSelectedThemePill() {
+  const icon = state.currentTheme.icon || "🎬";
+  document.getElementById("selected-theme-pill").textContent =
+    `選択中：${icon} 『${state.currentTheme.title}』`;
+}
+
+function renderLobbyInputs() {
+  const container = document.getElementById("players-input-container");
+  container.innerHTML = "";
+  for (let i = 0; i < state.playerCount; i++) {
+    const isCpu = state.playStyle === "cpu" && i > 0;
+    const avatarSrc = getAvatarSrcForPlayerIndex(i);
+    const row = document.createElement("div");
+    row.className = "member-row";
+
+    if (isCpu) {
+      const prof = CPU_PROFILES[i] || { badge: `CPU`, name: state.players[i], trait: "" };
+      row.innerHTML = `
+        <div class="char-avatar-circle"><img src="${avatarSrc}" alt="avatar"></div>
+        <span class="member-badge">${prof.badge}</span>
+        <div style="font-size:13px; font-weight:900; min-width:0;">
+          ${escapeHtml(state.players[i])} <span style="font-size:11px; color:var(--muted); font-weight:700;">${prof.trait}</span>
+        </div>
+      `;
+    } else {
+      row.innerHTML = `
+        <div class="char-avatar-circle"><img src="${avatarSrc}" alt="avatar"></div>
+        <span class="member-badge ${i === 0 ? 'you' : ''}">${i === 0 && state.playStyle === 'cpu' ? 'あなた' : (i + 1) + 'P'}</span>
+        <input type="text" class="member-input" value="${escapeHtml(state.players[i])}" maxlength="14"
+          oninput="onPlayerNameInput(${i}, this.value)">
+      `;
+    }
+    container.appendChild(row);
+  }
+}
+
+function onPlayerNameInput(idx, val) {
+  state.players[idx] = val.trim() || `${idx + 1}P先生`;
+  broadcastSyncState("lobby_update");
+}
+
+function renderPanelVariationButtons() {
+  const wrap = document.getElementById("panel-count-variation");
+  const btns = document.getElementById("panel-variation-buttons");
+  if (state.playerCount === 2) {
+    wrap.style.display = "block";
+    btns.innerHTML = `
+      <button type="button" class="manga-btn ${state.totalPanels === 4 ? 'active-choice' : ''}" style="padding:4px 10px; font-size:11.5px;" onclick="setTotalPanels(4)">4コマ（2R）</button>
+      <button type="button" class="manga-btn ${state.totalPanels === 6 ? 'active-choice' : ''}" style="padding:4px 10px; font-size:11.5px;" onclick="setTotalPanels(6)">6コマ（3R）</button>
+    `;
+  } else if (state.playerCount === 3) {
+    wrap.style.display = "block";
+    btns.innerHTML = `
+      <button type="button" class="manga-btn ${state.totalPanels === 6 ? 'active-choice' : ''}" style="padding:4px 10px; font-size:11.5px;" onclick="setTotalPanels(6)">6コマ（2R）</button>
+      <button type="button" class="manga-btn ${state.totalPanels === 3 ? 'active-choice' : ''}" style="padding:4px 10px; font-size:11.5px;" onclick="setTotalPanels(3)">3コマ（1R）</button>
+    `;
+  } else {
+    wrap.style.display = "none";
+    state.totalPanels = 4;
+  }
+}
+
+function setTotalPanels(n) {
+  playMangaSE("tap");
+  state.totalPanels = n;
+  renderPanelVariationButtons();
+  updateLobbyBadge();
+  broadcastSyncState("lobby_update");
+}
+
+function renderThemeCardsGrid(highlightId = null) {
+  const grid = document.getElementById("theme-cards-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  const visibleThemes = PRESET_THEMES.slice(0, 6);
+
+  visibleThemes.forEach((t, idx) => {
+    const card = document.createElement("div");
+    const isSel = t.id === state.currentTheme.id;
+    const isSpin = highlightId === t.id;
+    const thumbSrc = activeParts[t.thumbKey || `theme_${idx % 6}`] || DEFAULT_PART_SVGS.theme_0;
+    card.className = "theme-visual-card" + (isSel ? " selected" : "") + (isSpin ? " spinning-highlight" : "");
+    card.onclick = () => selectThemeCard(t.id);
+    card.innerHTML = `
+      <div class="theme-thumb-box"><img src="${thumbSrc}" alt="thumb"></div>
+      <div style="min-width:0;">
+        <div class="theme-card-title">${escapeHtml(t.title)}</div>
+        <div class="theme-card-sub">${escapeHtml(t.tagline || "秘密の指示でリレー漫画を描こう！")}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+  updateSelectedThemePill();
+}
+
+function selectThemeCard(id) {
+  const found = PRESET_THEMES.find(t => t.id === id);
+  if (found) {
+    playMangaSE("boing");
+    state.currentTheme = found;
+    renderThemeCardsGrid();
+    broadcastSyncState("lobby_update");
+  }
+}
+
+function spinThemeRoulette() {
+  const btn = document.getElementById("roulette-btn");
+  btn.disabled = true;
+  const pool = PRESET_THEMES.slice(0, 6);
+  let step = 0;
+  const totalSteps = 18;
+
+  const tick = () => {
+    const pick = pool[step % pool.length];
+    state.currentTheme = pick;
+    renderThemeCardsGrid(pick.id);
+    playMangaSE("tap");
+    step++;
+
+    if (step < totalSteps) {
+      setTimeout(tick, 55 + Math.pow(step, 1.72) * 2.1);
+    } else {
+      const finalPick = pool[Math.floor(Math.random() * pool.length)];
+      state.currentTheme = finalPick;
+      renderThemeCardsGrid();
+      playMangaSE("fanfare");
+      spawnConfettiBurst(window.innerWidth * 0.62, window.innerHeight * 0.48, 26);
+      btn.disabled = false;
+      broadcastSyncState("lobby_update");
+    }
+  };
+  tick();
+}
+
+function toggleAiPanel() {
+  document.getElementById("ai-generator-panel").classList.toggle("open");
+}
+
+async function generateDynamicTheme() {
+  const keyword = document.getElementById("ai-keyword-input").value.trim();
+  const statusEl = document.getElementById("ai-gen-status");
+  const btn = document.getElementById("ai-gen-btn");
+
+  btn.disabled = true;
+  statusEl.textContent = "お題を考案中…";
+
+  const subjects = keyword ? [keyword] : ["文化祭のお化け屋敷", "忍者だらけのコンビニ", "重力ゼロの卒業式", "ドラゴンを拾った小学生", "回転寿司の最終決戦"];
+  const chosenTopic = subjects[Math.floor(Math.random() * subjects.length)];
+  applyCustomGeneratedTheme({
+    id: "custom_" + Date.now(),
+    thumbKey: "theme_0",
+    icon: "✨",
+    title: keyword ? `${chosenTopic}の大波乱` : `波乱の『${chosenTopic}』`,
+    tagline: `${chosenTopic}でまさかの超展開！`,
+    prompts3: [
+      `『${chosenTopic}』が始まり、主人公が張り切っている場面を描いてください`,
+      `突然とんでもないハプニングが発生して現場が大混乱になる瞬間を描いてください`,
+      `まさかの方法で解決（または予想外のオチ）になるラストを描いてください`
+    ],
+    prompts4: [
+      `『${chosenTopic}』のスタート場面を描いてください`,
+      `誰かが絶対にやってはいけない行動をしてしまう場面を描いてください`,
+      `想像を超える巨大な何かが登場して全員が驚くクライマックスを描いてください`,
+      `すべてが終わったあとのシュールすぎるオチを描いてください`
+    ],
+    prompts6: [
+      `『${chosenTopic}』の舞台に主人公が登場するシーンを描いてください`,
+      `何かがおかしい前触れ・怪しい影に気づく場面を描いてください`,
+      `予想外のトラブルが爆発する瞬間を描いてください`,
+      `ありえない道具や必殺技で立ち向かうシーンを描いてください`,
+      `まさかの助っ人や偶然で形勢逆転する場面を描いてください`,
+      `思わずツッコミたくなる結末を描いてください`
+    ]
+  });
+  statusEl.textContent = "✨ オリジナルお題を追加しました！";
+  playMangaSE("fanfare");
+  btn.disabled = false;
+}
+
+function applyCustomGeneratedTheme(themeObj) {
+  themeObj.id = themeObj.id || ("custom_" + Date.now());
+  PRESET_THEMES.unshift(themeObj);
+  state.currentTheme = themeObj;
+  renderThemeCardsGrid();
+  broadcastSyncState("lobby_update");
+}
+
+function populateLocalSeatSelect() {
+  const sel = document.getElementById("local-seat-select");
+  sel.innerHTML = "";
+  for (let i = 0; i < state.playerCount; i++) {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = `${i + 1}P（${state.players[i]}）`;
+    if (i === state.localSeatIndex) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+function updateLocalSeat() {
+  state.localSeatIndex = Number(document.getElementById("local-seat-select").value);
+}
+
+function connectTabRoom() {
+  state.roomCode = document.getElementById("room-code-input").value.trim() || "7777";
+  try {
+    if (syncChannel) syncChannel.close();
+    syncChannel = new BroadcastChannel("mangaka_room_" + state.roomCode);
+    syncChannel.onmessage = (ev) => handleSyncMessage(ev.data);
+  } catch (e) {}
+}
+
+function broadcastSyncState(type, extra = {}) {
+  if (state.playStyle !== "tabs" || !syncChannel) return;
+  try {
+    syncChannel.postMessage({
+      type,
+      playerCount: state.playerCount,
+      totalPanels: state.totalPanels,
+      timerSeconds: state.timerSeconds,
+      players: state.players,
+      currentTheme: state.currentTheme,
+      ...extra
+    });
+  } catch (e) {}
+}
+
+function handleSyncMessage(msg) {
+  if (!msg || state.playStyle !== "tabs") return;
+  if (msg.type === "lobby_update") {
+    state.playerCount = msg.playerCount;
+    state.totalPanels = msg.totalPanels;
+    state.players = msg.players;
+    state.currentTheme = msg.currentTheme;
+    if (!PRESET_THEMES.find(t => t.id === msg.currentTheme.id)) PRESET_THEMES.unshift(msg.currentTheme);
+    renderLobbyInputs();
+    renderPanelVariationButtons();
+    renderThemeCardsGrid();
+    populateLocalSeatSelect();
+    updateLobbyBadge();
+  } else if (msg.type === "game_start") {
+    state.playerCount = msg.playerCount;
+    state.totalPanels = msg.totalPanels;
+    state.timerSeconds = msg.timerSeconds;
+    state.players = msg.players;
+    state.currentTheme = msg.currentTheme;
+    initPanelsArray();
+    state.currentRound = 0;
+    enterDrawingCanvas();
+  } else if (msg.type === "panel_submitted") {
+    const target = state.panelsData[msg.panelIndex];
+    if (target) {
+      const wasFinished = target.finished;
+      target.imageDataUrl = msg.imageDataUrl;
+      target.finished = true;
+      if (!wasFinished) triggerPlayerFinishAnimation(target.ownerIndex, target.authorName, target.roleLabel);
+      else renderLiveArtistBadges();
+      checkIfRoundComplete();
+    }
+  } else if (msg.type === "live_emoji") {
+    spawnFluffyEmojiCluster(msg.emoji || "👏", 5);
+  } else if (msg.type === "live_danmaku") {
+    fireDanmakuComment(msg.text, false);
+  } else if (msg.type === "reveal_step") {
+    if (document.getElementById("screen-reveal").classList.contains("active")) {
+      revealPanelAtIndex(msg.revealIndex, false);
+    }
+  }
+}
+
+/* =========================================================================
+   7. ラウンド進行・実時間タイマー・切り出しパーツ連動カットイン演出
+   ========================================================================= */
+function getPromptsForTotalPanels(theme, total) {
+  if (total === 3 && theme.prompts3) return theme.prompts3;
+  if (total === 6 && theme.prompts6) return theme.prompts6;
+  return theme.prompts4;
+}
+
+function getRoleLabel(panelIdx, total) {
+  if (total === 4) return ["1コマ目【起】", "2コマ目【承】", "3コマ目【転】", "4コマ目【結】"][panelIdx];
+  if (total === 3) return ["1コマ目【序】", "2コマ目【破】", "3コマ目【急】"][panelIdx];
+  return `${panelIdx + 1}コマ目`;
+}
+
+function getShortRoleTag(panelIdx, total) {
+  if (total === 4) return ["1 【起】", "2 【承】", "3 【転】", "4 【結】"][panelIdx];
+  if (total === 3) return ["1 【序】", "2 【破】", "3 【急】"][panelIdx];
+  return `${panelIdx + 1}コマ`;
+}
+
+function initPanelsArray() {
+  state.totalRounds = state.totalPanels / state.playerCount;
+  const prompts = getPromptsForTotalPanels(state.currentTheme, state.totalPanels);
+  state.panelsData = [];
+  for (let i = 0; i < state.totalPanels; i++) {
+    const ownerIdx = i % state.playerCount;
+    state.panelsData.push({
+      panelIndex: i,
+      ownerIndex: ownerIdx,
+      authorName: state.players[ownerIdx],
+      roleLabel: getRoleLabel(i, state.totalPanels),
+      shortTag: getShortRoleTag(i, state.totalPanels),
+      prompt: prompts[i] || `${i + 1}コマ目を描いてください`,
+      imageDataUrl: null,
+      finished: false
+    });
+  }
+  state.savedToShelfThisGame = false;
+}
+
+function startGameSession() {
+  initPanelsArray();
+  state.currentRound = 0;
+  state.passSubTurnIndex = 0;
+
+  if (state.playStyle === "tabs") {
+    broadcastSyncState("game_start");
+    transitionToScreen("screen-draw", () => {
+      setupDrawingCanvasForActivePlayer();
+      showBigSplashBanner(`テーマ：『${state.currentTheme.title}』`, `第1ラウンド 作画開始!!`);
+    });
+  } else if (state.playStyle === "cpu") {
+    transitionToScreen("screen-draw", () => {
+      setupDrawingCanvasForActivePlayer();
+      showBigSplashBanner(`テーマ：『${state.currentTheme.title}』`, `原稿執筆スタート!!`);
+    });
+  } else {
+    preparePassBlindScreen();
+  }
+}
+
+function getActiveSeatIndex() {
+  if (state.playStyle === "tabs") return state.localSeatIndex;
+  if (state.playStyle === "cpu") return 0;
+  return state.passSubTurnIndex;
+}
+
+function getActivePanelIndex() {
+  return state.currentRound * state.playerCount + getActiveSeatIndex();
+}
+
+function preparePassBlindScreen() {
+  const seatIdx = state.passSubTurnIndex;
+  const panelIdx = getActivePanelIndex();
+  document.getElementById("blind-round-badge").textContent =
+    `第${state.currentRound + 1}ラウンド（全${state.totalRounds}ラウンド） ／ ${panelIdx + 1}コマ目担当`;
+  document.getElementById("blind-player-title").textContent =
+    `${state.players[seatIdx]} の番です！`;
+  transitionToScreen("screen-blind");
+}
+
+function enterDrawingCanvas() {
+  showScreenImmediate("screen-draw");
+  setupDrawingCanvasForActivePlayer();
+}
+
+function setupDrawingCanvasForActivePlayer() {
+  const panelIdx = getActivePanelIndex();
+  const panelInfo = state.panelsData[panelIdx];
+
+  document.getElementById("secret-panel-role").textContent = panelInfo.roleLabel;
+  const secretTextEl = document.getElementById("secret-instruction-text");
+  secretTextEl.textContent = `${panelInfo.authorName}へ：${panelInfo.prompt}`;
+  secretTextEl.classList.remove("hidden-prompt");
+
+  const finishBtn = document.getElementById("finish-panel-btn");
+  finishBtn.disabled = false;
+  finishBtn.textContent = "✅ 完成（脱稿！）";
+  document.getElementById("waiting-cheer-box").style.display = "none";
+
+  resetDrawingWorkspace();
+  renderLiveArtistBadges();
+  startRoundTimer();
+
+  if (state.playStyle === "cpu") {
+    scheduleCpuArtistsForCurrentRound();
+  }
+}
+
+function scheduleCpuArtistsForCurrentRound() {
+  clearCpuTimers();
+  const roundStart = state.currentRound * state.playerCount;
+  for (let p = 1; p < state.playerCount; p++) {
+    const pIdx = roundStart + p;
+    const delayMs = 3800 + p * 3600;
+    const tid = setTimeout(() => {
+      const target = state.panelsData[pIdx];
+      if (target && !target.finished) {
+        target.imageDataUrl = generateCpuPanelDataUrl(pIdx);
+        target.finished = true;
+        triggerPlayerFinishAnimation(p, target.authorName, target.roleLabel);
+        checkIfRoundComplete();
+      }
+    }, delayMs);
+    state.cpuTimers.push(tid);
+  }
+}
+
+function clearCpuTimers() {
+  state.cpuTimers.forEach(t => clearTimeout(t));
+  state.cpuTimers = [];
+}
+
+function togglePromptPeek() {
+  playMangaSE("tap");
+  document.getElementById("secret-instruction-text").classList.toggle("hidden-prompt");
+}
+
+function renderLiveArtistBadges(justFinishedSeatIdx = -1) {
+  const wrap = document.getElementById("live-artist-badges");
+  wrap.innerHTML = "";
+  const roundStart = state.currentRound * state.playerCount;
+  for (let p = 0; p < state.playerCount; p++) {
+    const pData = state.panelsData[roundStart + p];
+    const chip = document.createElement("div");
+    const isCurrent = p === getActiveSeatIndex();
+    const isJustDone = p === justFinishedSeatIdx;
+    const avatarSrc = getAvatarSrcForPlayerIndex(p);
+    chip.className = "p-status-box"
+      + (pData?.finished ? " done" : "")
+      + (isCurrent && !pData?.finished ? " current" : "")
+      + (isJustDone ? " just-finished" : "");
+    chip.innerHTML = `<img src="${avatarSrc}" alt="" style="width:18px;height:18px;border-radius:50%;border:1px solid #111;object-fit:cover;"> ${p + 1}P ${escapeHtml(state.players[p])}：${pData?.finished ? "脱稿！" : "執筆中…"}`;
+    wrap.appendChild(chip);
+  }
+}
+
+function countRemainingInCurrentRound() {
+  const roundStart = state.currentRound * state.playerCount;
+  let rem = 0;
+  for (let p = 0; p < state.playerCount; p++) {
+    if (!state.panelsData[roundStart + p]?.finished) rem++;
+  }
+  return rem;
+}
+
+function triggerPlayerFinishAnimation(seatIdx, authorName, roleLabel, overrideRemaining = null) {
+  renderLiveArtistBadges(seatIdx);
+  const remaining = overrideRemaining !== null ? overrideRemaining : countRemainingInCurrentRound();
+  playMangaSE(remaining === 0 ? "fanfare" : "shakiin");
+  setTimeout(() => playMangaSE("doon"), 90);
+
+  spawnConfettiBurst(window.innerWidth - 260, 110, 18);
+  spawnFluffyEmojiCluster("🎉", 3, window.innerWidth - 260);
+
+  const layer = document.getElementById("finish-cutin-layer");
+  if (!layer) return;
+
+  while (layer.children.length >= 2) {
+    layer.removeChild(layer.firstChild);
+  }
+
+  let subMessage = `${escapeHtml(roleLabel)} 完了！（残り ${remaining} 人）`;
+  let sfxWord = "バァン!! 編集部速報";
+  if (remaining === 1) {
+    subMessage = "🔥 あと1人で全原稿そろいます！ラストスパート！";
+    sfxWord = "ゴゴゴ… 締切直前!!";
+  } else if (remaining === 0) {
+    subMessage = "🎊 全員脱稿完了！！完成披露上映会へ！";
+    sfxWord = "祝・全員脱稿!!";
+  }
+
+  const avatarSrc = getAvatarSrcForPlayerIndex(seatIdx);
+  const stampSrc = activeParts.badge_0;
+
+  const card = document.createElement("div");
+  card.className = "finish-cutin-card";
+  card.innerHTML = `
+    <span class="cutin-sfx-tag">${sfxWord}</span>
+    <div class="char-avatar-circle" style="width:48px;height:48px;"><img src="${avatarSrc}" alt=""></div>
+    <div style="flex:1; min-width:0;">
+      <div style="font-size:14px; font-weight:900; color:var(--ink); line-height:1.25;">
+        🎉 ${escapeHtml(authorName)} が完成！！
+      </div>
+      <div style="font-size:11.5px; font-weight:900; color:${remaining === 1 ? 'var(--crimson)' : 'var(--muted)'}; margin-top:3px;">
+        ${subMessage}
+      </div>
+    </div>
+    <div class="hanko-seal custom-img-seal">
+      <img src="${stampSrc}" alt="脱稿">
+    </div>
+  `;
+  layer.appendChild(card);
+
+  setTimeout(() => {
+    card.classList.add("leaving");
+    setTimeout(() => {
+      if (card.parentNode === layer) layer.removeChild(card);
+    }, 340);
+  }, 3100);
+}
+
+function previewFinishCutInDemo() {
+  const sampleSeat = Math.min(1, state.playerCount - 1);
+  const sampleName = state.players[sampleSeat] || "熱血のゴリラ先生";
+  const roundStart = state.currentRound * state.playerCount;
+  const sampleRole = state.panelsData[roundStart + sampleSeat]?.roleLabel || "2コマ目【承】";
+  triggerPlayerFinishAnimation(sampleSeat, sampleName, sampleRole, 1);
+}
+
+function playSelfStampAnimation(onDone) {
+  triggerScreenShake();
+  playMangaSE("doon");
+  const rect = document.getElementById("canvas-container").getBoundingClientRect();
+  spawnConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
+
+  const overlay = document.getElementById("self-stamp-overlay");
+  if (!overlay) {
+    onDone();
+    return;
+  }
+  overlay.classList.remove("active");
+  void overlay.offsetWidth;
+  overlay.classList.add("active");
+  setTimeout(() => {
+    overlay.classList.remove("active");
+    onDone();
+  }, 760);
+}
+
+function sendCheerReaction() {
+  const cheers = ["👏", "🔥", "✨", "🎨"];
+  const pick = cheers[Math.floor(Math.random() * cheers.length)];
+  triggerEmojiShower(pick, "cheer");
+}
+
+function startRoundTimer() {
+  stopRoundTimer();
+  state.timerRemaining = state.timerSeconds;
+  state.timerDeadlineMs = Date.now() + state.timerSeconds * 1000;
+  state.urgentSplashTriggered = false;
+  updateTimerUI();
+
+  state.timerInterval = setInterval(() => {
+    const diffMs = Math.max(0, state.timerDeadlineMs - Date.now());
+    state.timerRemaining = Math.ceil(diffMs / 1000);
+    updateTimerUI();
+
+    if (state.timerRemaining <= 30 && !state.urgentSplashTriggered && state.timerSeconds > 30) {
+      state.urgentSplashTriggered = true;
+      playMangaSE("bell");
+      startBgmLoop("urgent");
+      spawnBadgeSplash("badge_2", window.innerWidth / 2 - 105, 86);
+      fireDanmakuComment("🚨 残り30秒！原稿修羅場モード突入！！", false);
+    }
+
+    if (state.timerRemaining <= 0) {
+      stopRoundTimer();
+      handleRoundTimeout();
+    }
+  }, 200);
+}
+
+function jumpTimerToUrgentDemo() {
+  state.timerDeadlineMs = Date.now() + 5000;
+  state.timerRemaining = 5;
+  state.urgentSplashTriggered = true;
+  playMangaSE("bell");
+  startBgmLoop("urgent");
+  spawnBadgeSplash("badge_2", window.innerWidth / 2 - 105, 86);
+  fireDanmakuComment("🚨 締め切り5秒前！！編集長が後ろに立っています！！", false);
+  updateTimerUI();
+}
+
+function stopRoundTimer() {
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+  clearCpuTimers();
+}
+
+function updateTimerUI() {
+  const el = document.getElementById("timer-display");
+  const m = String(Math.floor(Math.max(0, state.timerRemaining) / 60)).padStart(2, "0");
+  const s = String(Math.max(0, state.timerRemaining) % 60).padStart(2, "0");
+  el.textContent = `${m}:${s}`;
+  el.classList.toggle("urgent", state.timerRemaining <= 30);
+}
+
+function handleRoundTimeout() {
+  playMangaSE("bell");
+  const myPanel = state.panelsData[getActivePanelIndex()];
+  if (myPanel && !myPanel.finished) {
+    selectedObjId = null;
+    renderOverlayCanvas();
+    myPanel.imageDataUrl = exportSinglePanelDataUrl();
+    myPanel.finished = true;
+    broadcastSyncState("panel_submitted", {
+      panelIndex: myPanel.panelIndex,
+      imageDataUrl: myPanel.imageDataUrl
+    });
+  }
+
+  if (state.playStyle === "pass") {
+    if (state.passSubTurnIndex + 1 < state.playerCount) {
+      state.passSubTurnIndex++;
+      preparePassBlindScreen();
+      return;
+    }
+  }
+  forceCompleteWaitingPanels();
+}
+
+function submitCurrentPanel() {
+  const finishBtn = document.getElementById("finish-panel-btn");
+  if (finishBtn.disabled) return;
+  finishBtn.disabled = true;
+
+  selectedObjId = null;
+  renderOverlayCanvas();
+  const compositeUrl = exportSinglePanelDataUrl();
+  const panelIdx = getActivePanelIndex();
+  const seatIdx = getActiveSeatIndex();
+  const panel = state.panelsData[panelIdx];
+  panel.imageDataUrl = compositeUrl;
+  panel.finished = true;
+
+  triggerPlayerFinishAnimation(seatIdx, panel.authorName, panel.roleLabel);
+
+  if (state.playStyle === "tabs") {
+    finishBtn.textContent = "🎉 脱稿済（待機中）";
+    document.getElementById("waiting-cheer-box").style.display = "flex";
+    broadcastSyncState("panel_submitted", {
+      panelIndex: panelIdx,
+      imageDataUrl: compositeUrl
+    });
+    playSelfStampAnimation(() => checkIfRoundComplete());
+    return;
+  }
+
+  stopRoundTimer();
+  playSelfStampAnimation(() => {
+    if (state.playStyle === "cpu") forceCompleteWaitingPanels();
+    else if (state.passSubTurnIndex + 1 < state.playerCount) {
+      state.passSubTurnIndex++;
+      preparePassBlindScreen();
+    } else advanceRoundOrReveal();
+  });
+}
+
+function forceCompleteWaitingPanels() {
+  const roundStart = state.currentRound * state.playerCount;
+  for (let p = 0; p < state.playerCount; p++) {
+    const target = state.panelsData[roundStart + p];
+    if (target && !target.finished) {
+      target.imageDataUrl = generateCpuPanelDataUrl(roundStart + p);
+      target.finished = true;
+    }
+  }
+  renderLiveArtistBadges();
+  stopRoundTimer();
+  advanceRoundOrReveal();
+}
+
+function checkIfRoundComplete() {
+  const roundStart = state.currentRound * state.playerCount;
+  for (let p = 0; p < state.playerCount; p++) {
+    if (!state.panelsData[roundStart + p].finished) return;
+  }
+  stopRoundTimer();
+  setTimeout(() => advanceRoundOrReveal(), 380);
+}
+
+function advanceRoundOrReveal() {
+  if (state.currentRound + 1 < state.totalRounds) {
+    state.currentRound++;
+    state.passSubTurnIndex = 0;
+    if (state.playStyle === "pass") {
+      preparePassBlindScreen();
+    } else {
+      startBgmLoop("draw");
+      setupDrawingCanvasForActivePlayer();
+      showBigSplashBanner(`全${state.totalRounds}ラウンド`, `第${state.currentRound + 1}ラウンド 作画開始!!`);
+    }
+  } else {
+    enterRevealScreen();
+  }
+}
+
+/* =========================================================================
+   8. 漫画お絵描きエンジン（速度連動Gペン執筆音付き）
+   ========================================================================= */
+const inkCanvas = document.getElementById("ink-canvas");
+const inkCtx = inkCanvas.getContext("2d", { willReadFrequently: true });
+const overlayCanvas = document.getElementById("overlay-canvas");
+const overlayCtx = overlayCanvas.getContext("2d");
+
+let drawTool = "gpen";
+let inkColor = "#111111";
+let brushSize = 7;
+let isDrawingStroke = false;
+let strokePts = [];
+let lastTime = 0;
+let lastWidth = 7;
+
+let mangaObjects = [];
+let selectedObjId = null;
+let draggingObj = null;
+let resizingObj = null;
+let resizeStartDist = 1;
+let resizeStartScale = 1;
+let dragOffset = { x: 0, y: 0 };
+let bgEffectType = "none";
+
+let historyStack = [];
+let redoStack = [];
+let tonePatternCache = {};
+
+function createTonePattern(color) {
+  if (tonePatternCache[color]) return tonePatternCache[color];
+  const patCanvas = document.createElement("canvas");
+  patCanvas.width = 9;
+  patCanvas.height = 9;
+  const pctx = patCanvas.getContext("2d");
+  pctx.fillStyle = color === "#ffffff" ? "#ffffff" : color;
+  pctx.beginPath();
+  pctx.arc(2.5, 2.5, 1.55, 0, Math.PI * 2);
+  pctx.arc(7, 7, 1.35, 0, Math.PI * 2);
+  pctx.fill();
+  const pat = inkCtx.createPattern(patCanvas, "repeat");
+  tonePatternCache[color] = pat;
+  return pat;
+}
+
+function resetDrawingWorkspace() {
+  inkCtx.fillStyle = "#ffffff";
+  inkCtx.fillRect(0, 0, inkCanvas.width, inkCanvas.height);
+  mangaObjects = [];
+  selectedObjId = null;
+  bgEffectType = "none";
+  updateBgEffectButtonLabel();
+  updateSelectedObjectUI();
+  renderOverlayCanvas();
+  historyStack = [];
+  redoStack = [];
+  pushHistorySnapshot();
+}
+
+function pushHistorySnapshot() {
+  if (historyStack.length >= 25) historyStack.shift();
+  historyStack.push({
+    inkImage: inkCtx.getImageData(0, 0, inkCanvas.width, inkCanvas.height),
+    objects: JSON.parse(JSON.stringify(mangaObjects)),
+    bgEffect: bgEffectType
+  });
+}
+
+function undoAction() {
+  if (historyStack.length <= 1) return;
+  playMangaSE("tap");
+  const current = historyStack.pop();
+  redoStack.push(current);
+  restoreSnapshot(historyStack[historyStack.length - 1]);
+}
+
+function redoAction() {
+  if (redoStack.length === 0) return;
+  playMangaSE("tap");
+  const next = redoStack.pop();
+  historyStack.push(next);
+  restoreSnapshot(next);
+}
+
+function restoreSnapshot(snap) {
+  inkCtx.putImageData(snap.inkImage, 0, 0);
+  mangaObjects = JSON.parse(JSON.stringify(snap.objects));
+  bgEffectType = snap.bgEffect || "none";
+  updateBgEffectButtonLabel();
+  selectedObjId = null;
+  updateSelectedObjectUI();
+  renderOverlayCanvas();
+}
+
+window.addEventListener("keydown", (e) => {
+  if (!document.getElementById("screen-draw").classList.contains("active")) return;
+  if (document.getElementById("text-edit-modal").classList.contains("open")) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    if (e.shiftKey) redoAction();
+    else undoAction();
+  } else if ((e.key === "Backspace" || e.key === "Delete") && selectedObjId) {
+    e.preventDefault();
+    deleteSelectedObject();
+  }
+});
+
+function clearCurrentCanvas() {
+  playMangaSE("zukoo");
+  inkCtx.fillStyle = "#ffffff";
+  inkCtx.fillRect(0, 0, inkCanvas.width, inkCanvas.height);
+  mangaObjects = [];
+  bgEffectType = "none";
+  selectedObjId = null;
+  updateBgEffectButtonLabel();
+  updateSelectedObjectUI();
+  renderOverlayCanvas();
+  redoStack = [];
+  pushHistorySnapshot();
+}
+
+function setDrawTool(tool) {
+  playMangaSE("tap");
+  drawTool = tool;
+  document.querySelectorAll(".studio-dock [data-tool]").forEach(b => {
+    b.classList.toggle("active", b.dataset.tool === tool);
+  });
+  overlayCanvas.classList.toggle("move-cursor", tool === "select");
+  if (tool === "marker") setBrushSize(16);
+  else if (tool === "tone") setBrushSize(22);
+  else if (tool === "eraser") setBrushSize(18);
+  else if (tool === "marupen") setBrushSize(3);
+  else if (tool === "gpen") setBrushSize(7);
+}
+
+function setInkColor(color) {
+  playMangaSE("tap");
+  inkColor = color;
+  document.querySelectorAll(".ink-square-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.color === color);
+  });
+  if (drawTool === "eraser" || drawTool === "select") setDrawTool("gpen");
+}
+
+function setBrushSize(val) {
+  brushSize = Number(val);
+  document.getElementById("brush-size-slider").value = val;
+  document.getElementById("size-readout").textContent = val;
+  document.getElementById("size-preset-3").classList.toggle("active", brushSize <= 4);
+  document.getElementById("size-preset-7").classList.toggle("active", brushSize > 4 && brushSize <= 11);
+  document.getElementById("size-preset-16").classList.toggle("active", brushSize > 11);
+}
+
+function cycleBgEffect() {
+  const order = ["none", "focus", "speed", "flash"];
+  const next = order[(order.indexOf(bgEffectType) + 1) % order.length];
+  bgEffectType = next;
+  playMangaSE(next === "none" ? "tap" : "shakiin");
+  updateBgEffectButtonLabel();
+  renderOverlayCanvas();
+  redoStack = [];
+  pushHistorySnapshot();
+}
+
+function updateBgEffectButtonLabel() {
+  const labels = {
+    none: "✴ 集中線：OFF",
+    focus: "✴ 集中線：ON",
+    speed: "💨 スピード線：ON",
+    flash: "💥 フラッシュ：ON"
+  };
+  const btn = document.getElementById("effect-cycle-btn");
+  btn.textContent = labels[bgEffectType] || labels.none;
+  btn.classList.toggle("active", bgEffectType !== "none");
+}
+
+function getCanvasCoords(e) {
+  const rect = overlayCanvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (overlayCanvas.width / rect.width),
+    y: (e.clientY - rect.top) * (overlayCanvas.height / rect.height),
+    pressure: e.pressure && e.pressure > 0 ? e.pressure : 0.5
+  };
+}
+
+let lastTapTime = 0;
+let lastTappedObjId = null;
+
+overlayCanvas.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  try { overlayCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+  const pt = getCanvasCoords(e);
+
+  const curSel = getSelectedObject();
+  if (curSel && hitTestResizeHandle(curSel, pt.x, pt.y)) {
+    resizingObj = curSel;
+    resizeStartDist = Math.max(20, Math.hypot(pt.x - curSel.x, pt.y - curSel.y));
+    resizeStartScale = curSel.scale;
+    return;
+  }
+
+  const hitObj = hitTestObject(pt.x, pt.y);
+  if (hitObj) {
+    const now = Date.now();
+    selectedObjId = hitObj.id;
+    updateSelectedObjectUI();
+    renderOverlayCanvas();
+
+    if (now - lastTapTime < 340 && lastTappedObjId === hitObj.id) {
+      openTextModalForSelected();
+      lastTapTime = 0;
+      return;
+    }
+    lastTapTime = now;
+    lastTappedObjId = hitObj.id;
+
+    draggingObj = hitObj;
+    dragOffset.x = pt.x - hitObj.x;
+    dragOffset.y = pt.y - hitObj.y;
+    return;
+  }
+
+  if (selectedObjId !== null) {
+    selectedObjId = null;
+    updateSelectedObjectUI();
+    renderOverlayCanvas();
+  }
+
+  if (drawTool === "select") return;
+
+  if (drawTool === "bucket") {
+    playMangaSE("boing");
+    spawnOnomatopoeiaText("ベタッ!!", e.clientX, e.clientY);
+    floodFillCanvas(Math.round(pt.x), Math.round(pt.y), inkColor);
+    redoStack = [];
+    pushHistorySnapshot();
+    return;
+  }
+
+  isDrawingStroke = true;
+  strokePts = [pt];
+  lastTime = performance.now();
+  lastWidth = brushSize;
+  drawDab(pt);
+});
+
+overlayCanvas.addEventListener("pointermove", (e) => {
+  if (resizingObj) {
+    e.preventDefault();
+    const pt = getCanvasCoords(e);
+    const dist = Math.hypot(pt.x - resizingObj.x, pt.y - resizingObj.y);
+    resizingObj.scale = Math.max(0.45, Math.min(2.5, resizeStartScale * (dist / resizeStartDist)));
+    renderOverlayCanvas();
+    return;
+  }
+  if (draggingObj) {
+    e.preventDefault();
+    const pt = getCanvasCoords(e);
+    draggingObj.x = Math.max(24, Math.min(overlayCanvas.width - 24, pt.x - dragOffset.x));
+    draggingObj.y = Math.max(24, Math.min(overlayCanvas.height - 24, pt.y - dragOffset.y));
+    renderOverlayCanvas();
+    return;
+  }
+  if (!isDrawingStroke) return;
+  e.preventDefault();
+  const pt = getCanvasCoords(e);
+  const prev = strokePts[strokePts.length - 1];
+  const moveDist = prev ? Math.hypot(pt.x - prev.x, pt.y - prev.y) : 0;
+  strokePts.push(pt);
+  const vel = drawSmoothSegment();
+  if (moveDist > 3.5) {
+    playMangaSE("pen_scratch", vel);
+  }
+});
+
+function finishPointerInteraction() {
+  if (resizingObj) {
+    resizingObj = null;
+    redoStack = [];
+    pushHistorySnapshot();
+  }
+  if (draggingObj) {
+    draggingObj = null;
+    redoStack = [];
+    pushHistorySnapshot();
+  }
+  if (isDrawingStroke) {
+    isDrawingStroke = false;
+    strokePts = [];
+    redoStack = [];
+    pushHistorySnapshot();
+  }
+}
+
+overlayCanvas.addEventListener("pointerup", finishPointerInteraction);
+overlayCanvas.addEventListener("pointercancel", finishPointerInteraction);
+
+function getActiveFillStyle() {
+  if (drawTool === "eraser") return "#ffffff";
+  if (drawTool === "tone") return createTonePattern(inkColor);
+  return inkColor;
+}
+
+function drawDab(pt) {
+  inkCtx.save();
+  inkCtx.beginPath();
+  const r = drawTool === "marupen" ? Math.max(1.1, brushSize * 0.42) : brushSize * 0.48;
+  inkCtx.fillStyle = getActiveFillStyle();
+  inkCtx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+  inkCtx.fill();
+  inkCtx.restore();
+}
+
+function drawSmoothSegment() {
+  const n = strokePts.length;
+  if (n < 2) return 1;
+  const pPrev = strokePts[n - 2];
+  const pCurr = strokePts[n - 1];
+
+  const now = performance.now();
+  const dt = Math.max(1, now - lastTime);
+  const dist = Math.hypot(pCurr.x - pPrev.x, pCurr.y - pPrev.y);
+  const velocity = dist / dt;
+  lastTime = now;
+
+  let targetWidth = brushSize;
+  if (drawTool === "gpen") {
+    const pressureFactor = pCurr.pressure !== 0.5
+      ? (0.4 + pCurr.pressure * 1.45)
+      : Math.max(0.35, 1.28 - velocity * 0.36);
+    targetWidth = Math.max(1.3, brushSize * pressureFactor);
+    targetWidth = lastWidth * 0.58 + targetWidth * 0.42;
+  } else if (drawTool === "marupen") {
+    targetWidth = Math.max(1.4, brushSize * 0.62);
+  }
+  lastWidth = targetWidth;
+
+  inkCtx.save();
+  inkCtx.lineCap = "round";
+  inkCtx.lineJoin = "round";
+  inkCtx.lineWidth = targetWidth;
+  inkCtx.strokeStyle = getActiveFillStyle();
+  inkCtx.beginPath();
+
+  if (n === 2) {
+    inkCtx.moveTo(pPrev.x, pPrev.y);
+    inkCtx.lineTo(pCurr.x, pCurr.y);
+  } else {
+    const pOld = strokePts[n - 3];
+    const mid1 = { x: (pOld.x + pPrev.x) / 2, y: (pOld.y + pPrev.y) / 2 };
+    const mid2 = { x: (pPrev.x + pCurr.x) / 2, y: (pPrev.y + pCurr.y) / 2 };
+    inkCtx.moveTo(mid1.x, mid1.y);
+    inkCtx.quadraticCurveTo(pPrev.x, pPrev.y, mid2.x, mid2.y);
+  }
+  inkCtx.stroke();
+  inkCtx.restore();
+  return velocity;
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function floodFillCanvas(startX, startY, fillHex) {
+  const w = inkCanvas.width;
+  const h = inkCanvas.height;
+  if (startX < 0 || startX >= w || startY < 0 || startY >= h) return;
+
+  const img = inkCtx.getImageData(0, 0, w, h);
+  const data = img.data;
+  const startPos = (startY * w + startX) * 4;
+  const sr = data[startPos], sg = data[startPos + 1], sb = data[startPos + 2];
+  const [fr, fg, fb] = hexToRgb(fillHex);
+
+  if (Math.abs(sr - fr) < 12 && Math.abs(sg - fg) < 12 && Math.abs(sb - fb) < 12) return;
+
+  const visited = new Uint8Array(w * h);
+  const qx = new Int16Array(w * h);
+  const qy = new Int16Array(w * h);
+  let head = 0, tail = 0;
+
+  qx[tail] = startX;
+  qy[tail] = startY;
+  tail++;
+  visited[startY * w + startX] = 1;
+
+  const tol = 38;
+  while (head < tail) {
+    const x = qx[head];
+    const y = qy[head];
+    head++;
+
+    const idx = (y * w + x) * 4;
+    data[idx] = fr;
+    data[idx + 1] = fg;
+    data[idx + 2] = fb;
+    data[idx + 3] = 255;
+
+    const neighbors = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
+    for (let i = 0; i < 4; i++) {
+      const nx = neighbors[i][0];
+      const ny = neighbors[i][1];
+      if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+      const np = ny * w + nx;
+      if (visited[np]) continue;
+      const nIdx = np * 4;
+      if (
+        Math.abs(data[nIdx] - sr) <= tol &&
+        Math.abs(data[nIdx + 1] - sg) <= tol &&
+        Math.abs(data[nIdx + 2] - sb) <= tol
+      ) {
+        visited[np] = 1;
+        qx[tail] = nx;
+        qy[tail] = ny;
+        tail++;
+      }
+    }
+  }
+  inkCtx.putImageData(img, 0, 0);
+}
+
+function addBubbleObject(subType) {
+  playMangaSE(subType === "shout" ? "bishi" : "boing");
+  const id = "obj_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+  const offset = (mangaObjects.length % 4) * 24;
+  const defaultTexts = {
+    normal: "まさか…！",
+    shout: "なんだってー!?",
+    thought: "（ヤバいぞ…）",
+    plain: "ドーン！"
+  };
+  mangaObjects.push({
+    id,
+    kind: "bubble",
+    subType,
+    x: 540 - offset,
+    y: 155 + offset,
+    w: 220,
+    h: 125,
+    text: defaultTexts[subType] || "セリフ",
+    vertical: false,
+    tailDir: (subType === "normal" || subType === "thought") ? "bl" : "none",
+    scale: 1
+  });
+  selectedObjId = id;
+  updateSelectedObjectUI();
+  renderOverlayCanvas();
+  redoStack = [];
+  pushHistorySnapshot();
+  openTextModalForSelected();
+}
+
+function addSfxStamp(label) {
+  if (label.includes("ズコー") || label.includes("シーン")) playMangaSE("zukoo");
+  else if (label.includes("ドン") || label.includes("ドカーン")) playMangaSE("doon");
+  else playMangaSE("bishi");
+
+  const id = "sfx_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+  const offset = (mangaObjects.length % 5) * 20;
+  mangaObjects.push({
+    id,
+    kind: "sfx",
+    text: label,
+    x: 240 + offset,
+    y: 145 + offset,
+    w: 175,
+    h: 72,
+    scale: 1
+  });
+  selectedObjId = id;
+  updateSelectedObjectUI();
+  renderOverlayCanvas();
+  redoStack = [];
+  pushHistorySnapshot();
+}
+
+function hitTestResizeHandle(obj, x, y) {
+  const hx = obj.x + (obj.w * obj.scale) / 2 + 6;
+  const hy = obj.y + (obj.h * obj.scale) / 2 + 6;
+  return Math.hypot(x - hx, y - hy) <= 18;
+}
+
+function hitTestObject(x, y) {
+  for (let i = mangaObjects.length - 1; i >= 0; i--) {
+    const o = mangaObjects[i];
+    const hw = (o.w * o.scale) / 2;
+    const hh = (o.h * o.scale) / 2;
+    if (x >= o.x - hw && x <= o.x + hw && y >= o.y - hh && y <= o.y + hh) return o;
+  }
+  return null;
+}
+
+function getSelectedObject() {
+  return mangaObjects.find(o => o.id === selectedObjId) || null;
+}
+
+function updateSelectedObjectUI() {
+  document.getElementById("selected-object-controls").style.display = getSelectedObject() ? "block" : "none";
+}
+
+function toggleSelectedVertical() {
+  const obj = getSelectedObject();
+  if (!obj || obj.kind !== "bubble") return;
+  playMangaSE("tap");
+  obj.vertical = !obj.vertical;
+  const tmp = obj.w;
+  obj.w = obj.h;
+  obj.h = tmp;
+  renderOverlayCanvas();
+  redoStack = [];
+  pushHistorySnapshot();
+}
+
+function cycleBubbleTailDirection() {
+  const obj = getSelectedObject();
+  if (!obj || obj.kind !== "bubble") return;
+  const dirs = ["bl", "br", "tl", "tr", "none"];
+  obj.tailDir = dirs[(dirs.indexOf(obj.tailDir || "bl") + 1) % dirs.length];
+  playMangaSE("boing");
+  renderOverlayCanvas();
+  redoStack = [];
+  pushHistorySnapshot();
+}
+
+function deleteSelectedObject() {
+  if (!selectedObjId) return;
+  playMangaSE("bishi");
+  mangaObjects = mangaObjects.filter(o => o.id !== selectedObjId);
+  selectedObjId = null;
+  updateSelectedObjectUI();
+  renderOverlayCanvas();
+  redoStack = [];
+  pushHistorySnapshot();
+}
+
+function openTextModalForSelected() {
+  const obj = getSelectedObject();
+  if (!obj) return;
+  document.getElementById("bubble-text-input").value = obj.text;
+  document.getElementById("bubble-vertical-check").checked = Boolean(obj.vertical);
+  document.getElementById("bubble-tail-select").value = obj.tailDir || "bl";
+  document.getElementById("text-edit-modal").classList.add("open");
+  setTimeout(() => document.getElementById("bubble-text-input").focus(), 50);
+}
+
+function closeTextModal() {
+  document.getElementById("text-edit-modal").classList.remove("open");
+}
+
+function applyTextModal() {
+  const obj = getSelectedObject();
+  if (obj) {
+    playMangaSE("boing");
+    obj.text = document.getElementById("bubble-text-input").value || "…";
+    if (obj.kind === "bubble") {
+      const wantVert = document.getElementById("bubble-vertical-check").checked;
+      if (wantVert !== Boolean(obj.vertical)) {
+        obj.vertical = wantVert;
+        obj.w = wantVert ? 150 : 225;
+        obj.h = wantVert ? 190 : 125;
+      }
+      obj.tailDir = document.getElementById("bubble-tail-select").value;
+    }
+    renderOverlayCanvas();
+    redoStack = [];
+    pushHistorySnapshot();
+  }
+  closeTextModal();
+}
+
+function renderOverlayCanvas(targetCtx = overlayCtx, includeSelectionFrame = true) {
+  if (targetCtx === overlayCtx) {
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+  }
+
+  if (bgEffectType === "focus") drawSpeedLines(targetCtx, overlayCanvas.width, overlayCanvas.height);
+  else if (bgEffectType === "speed") drawHorizontalSpeedLines(targetCtx, overlayCanvas.width, overlayCanvas.height);
+  else if (bgEffectType === "flash") drawFlashBurstEffect(targetCtx, overlayCanvas.width, overlayCanvas.height);
+
+  mangaObjects.forEach(obj => {
+    targetCtx.save();
+    targetCtx.translate(obj.x, obj.y);
+    targetCtx.scale(obj.scale, obj.scale);
+
+    if (obj.kind === "sfx") drawSfxStamp(targetCtx, obj);
+    else {
+      drawBubbleShape(targetCtx, obj);
+      drawBubbleText(targetCtx, obj);
+    }
+
+    if (includeSelectionFrame && obj.id === selectedObjId) {
+      targetCtx.strokeStyle = "#1d6fe8";
+      targetCtx.lineWidth = 2.4 / obj.scale;
+      targetCtx.setLineDash([6, 4]);
+      targetCtx.strokeRect(-obj.w / 2 - 6, -obj.h / 2 - 6, obj.w + 12, obj.h + 12);
+      targetCtx.setLineDash([]);
+      targetCtx.fillStyle = "#1d6fe8";
+      targetCtx.strokeStyle = "#ffffff";
+      targetCtx.lineWidth = 2 / obj.scale;
+      targetCtx.beginPath();
+      targetCtx.arc(obj.w / 2 + 6, obj.h / 2 + 6, 8 / obj.scale, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  });
+}
+
+function drawSpeedLines(ctx, w, h) {
+  ctx.save();
+  const cx = w / 2, cy = h / 2;
+  const count = 84;
+  ctx.fillStyle = "#111111";
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2;
+    const innerR = 175 + ((i * 37) % 68);
+    const outerR = 560;
+    const spread = 0.011 + ((i * 13) % 7) * 0.0022;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
+    ctx.lineTo(cx + Math.cos(angle - spread) * outerR, cy + Math.sin(angle - spread) * outerR);
+    ctx.lineTo(cx + Math.cos(angle + spread) * outerR, cy + Math.sin(angle + spread) * outerR);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawHorizontalSpeedLines(ctx, w, h) {
+  ctx.save();
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 2.4;
+  for (let y = 18; y < h; y += 16) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  const grad = ctx.createRadialGradient(w * 0.52, h * 0.52, 95, w * 0.52, h * 0.52, 270);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.7, "rgba(255,255,255,0.85)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
+function drawFlashBurstEffect(ctx, w, h) {
+  ctx.save();
+  const cx = w / 2, cy = h / 2;
+  const spikes = 56;
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 2.2;
+  for (let i = 0; i < spikes; i++) {
+    const a = (i / spikes) * Math.PI * 2;
+    const r1 = 210 + (i % 2) * 32;
+    const r2 = 285 + ((i * 19) % 40);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSfxStamp(ctx, obj) {
+  ctx.save();
+  ctx.rotate(-0.1);
+  ctx.font = '900 44px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = "#ffffff";
+  ctx.strokeText(obj.text, 0, 0);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#111111";
+  ctx.strokeText(obj.text, 2, 2);
+  ctx.fillStyle = "#e52521";
+  ctx.fillText(obj.text, 0, 0);
+  ctx.restore();
+}
+
+function drawBubbleShape(ctx, obj) {
+  const rx = obj.w / 2;
+  const ry = obj.h / 2;
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 3.2;
+
+  if (obj.subType === "plain") return;
+
+  if (obj.subType === "shout") {
+    const spikes = 18;
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const ang = (i / (spikes * 2)) * Math.PI * 2;
+      const radScale = i % 2 === 0 ? 1.13 : 0.84;
+      const px = Math.cos(ang) * rx * radScale;
+      const py = Math.sin(ang) * ry * radScale;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    return;
+  }
+
+  const dir = obj.tailDir || "bl";
+  const sx = (dir === "br" || dir === "tr") ? 1 : -1;
+  const sy = (dir === "tl" || dir === "tr") ? -1 : 1;
+
+  if (obj.subType === "thought") {
+    ctx.beginPath();
+    const bumps = 12;
+    for (let i = 0; i <= bumps * 8; i++) {
+      const t = (i / (bumps * 8)) * Math.PI * 2;
+      const bump = 1 + 0.08 * Math.abs(Math.sin(t * (bumps / 2)));
+      const px = Math.cos(t) * rx * bump;
+      const py = Math.sin(t) * ry * bump;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (dir !== "none") {
+      [[sx * rx * 0.5, sy * (ry + 10), 7], [sx * rx * 0.7, sy * (ry + 23), 4.5]].forEach(([bx, by, br]) => {
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+    return;
+  }
+
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (dir !== "none") {
+    ctx.beginPath();
+    ctx.moveTo(sx * 16, sy * (ry - 4));
+    ctx.lineTo(sx * 44, sy * (ry + 28));
+    ctx.lineTo(sx * -6, sy * (ry - 2));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx - 1.7, ry - 1.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBubbleText(ctx, obj) {
+  const lines = (obj.text || "").split("\n");
+  const fontSize = obj.subType === "plain" ? 26 : 17;
+  ctx.font = `900 ${fontSize}px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif`;
+  ctx.fillStyle = "#111111";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  if (obj.subType === "plain") {
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#ffffff";
+  }
+
+  if (!obj.vertical) {
+    const lh = fontSize * 1.3;
+    const startY = -((lines.length - 1) * lh) / 2;
+    lines.forEach((line, idx) => {
+      const y = startY + idx * lh;
+      if (obj.subType === "plain") ctx.strokeText(line, 0, y);
+      ctx.fillText(line, 0, y);
+    });
+    return;
+  }
+
+  const colGap = fontSize * 1.25;
+  const charGap = fontSize * 1.08;
+  const startX = ((lines.length - 1) * colGap) / 2;
+
+  lines.forEach((line, colIdx) => {
+    const chars = Array.from(line);
+    const x = startX - colIdx * colGap;
+    const startY = -((chars.length - 1) * charGap) / 2;
+    chars.forEach((ch, rowIdx) => {
+      const y = startY + rowIdx * charGap;
+      ctx.save();
+      ctx.translate(x, y);
+      if ("ー〜…（）「」『』【】".includes(ch)) ctx.rotate(Math.PI / 2);
+      if (obj.subType === "plain") ctx.strokeText(ch, 0, 0);
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+    });
+  });
+}
+
+function exportSinglePanelDataUrl() {
+  const out = document.createElement("canvas");
+  out.width = inkCanvas.width;
+  out.height = inkCanvas.height;
+  const octx = out.getContext("2d");
+  octx.drawImage(inkCanvas, 0, 0);
+  renderOverlayCanvas(octx, false);
+  return out.toDataURL("image/png");
+}
+
+/* =========================================================================
+   9. 完成披露・ライブ上映会ステージ（個別キャラアイコン・鬼編集長・トロフィー連動！）
+   ========================================================================= */
+function enterRevealScreen() {
+  transitionToScreen("screen-reveal", () => {
+    setupRevealStage();
+    showBigSplashBanner("全原稿・脱稿完了!!", `『${state.currentTheme.title}』完成披露会!!`);
+  });
+}
+
+function setupRevealStage() {
+  stopRoundTimer();
+  stopAutoRevealShow();
+  state.revealCursor = 0;
+  state.spoilersVisible = false;
+  state.pageLayout = "grid";
+
+  document.getElementById("reveal-manga-title").textContent = `『${state.currentTheme.title}』`;
+
+  const nextBtn = document.getElementById("next-reveal-btn");
+  nextBtn.style.display = "inline-flex";
+  nextBtn.textContent = "🎬 最初のコマをめくる！（1コマ目）";
+
+  const autoBtn = document.getElementById("auto-play-reveal-btn");
+  autoBtn.style.display = "inline-flex";
+  autoBtn.textContent = "▶️ オート上映";
+
+  renderRevealGrid();
+}
+
+function getGridClassForBoard() {
+  if (state.pageLayout === "vertical") return "manga-showcase-board grid-vertical";
+  if (state.totalPanels === 6) return "manga-showcase-board grid-6";
+  if (state.totalPanels === 3) return "manga-showcase-board grid-3";
+  return "manga-showcase-board grid-4";
+}
+
+function renderRevealGrid() {
+  const grid = document.getElementById("reveal-manga-grid");
+  grid.className = getGridClassForBoard();
+  grid.innerHTML = "";
+
+  state.panelsData.forEach((panel, idx) => {
+    const cell = document.createElement("div");
+    cell.className = "showcase-panel-cell";
+    cell.id = `reveal-slot-${idx}`;
+    const isRevealed = idx < state.revealCursor;
+    const avatarSrc = getAvatarSrcForPlayerIndex(panel.ownerIndex);
+
+    const headerOverlay = `
+      <div class="panel-overlay-header">
+        <span class="panel-num-tag">${escapeHtml(panel.shortTag)}</span>
+        <span class="panel-author-tag">
+          <img src="${avatarSrc}" alt="" style="width:18px;height:18px;border-radius:50%;border:1px solid #111;object-fit:cover;">
+          作画：${escapeHtml(panel.authorName)}
+        </span>
+      </div>
+    `;
+
+    if (!isRevealed) {
+      cell.innerHTML = `
+        ${headerOverlay}
+        <div class="unrevealed-card-face" onclick="revealPanelAtIndex(${idx}, true)">
+          <div style="font-size:20px; font-weight:900;">${escapeHtml(panel.roleLabel)}</div>
+          <div style="margin-top:10px; font-size:12px; font-weight:900; background:#fff; border:2.5px solid var(--ink); box-shadow:3px 3px 0 var(--ink); padding:5px 14px;">
+            🎬 クリックで原稿オープン！
+          </div>
+        </div>
+      `;
+    } else {
+      const sfxWords = ["ドン!!", "急展開!!", "まさかの!?", "ズコーッ!!", "ゴゴゴ…", "大完結!!"];
+      const sfx = sfxWords[idx % sfxWords.length];
+      cell.innerHTML = `
+        ${headerOverlay}
+        <div class="revealed-panel-art">
+          <img src="${panel.imageDataUrl}" alt="${escapeHtml(panel.roleLabel)}">
+          ${idx === state.revealCursor - 1 ? `<div class="panel-pop-sfx">${sfx}</div>` : ""}
+        </div>
+        ${state.spoilersVisible ? `<div class="panel-spoiler-ribbon">🕵️ 指示：${escapeHtml(panel.prompt)}</div>` : ""}
+      `;
+    }
+    grid.appendChild(cell);
+  });
+}
+
+function revealNextPanel() {
+  if (state.revealCursor < state.totalPanels) {
+    revealPanelAtIndex(state.revealCursor, true);
+  }
+}
+
+function revealPanelAtIndex(idx, shouldBroadcast) {
+  if (idx !== state.revealCursor) return;
+  state.revealCursor++;
+  const isFinal = state.revealCursor >= state.totalPanels;
+
+  if (isFinal) {
+    playMangaSE("zukoo");
+    setTimeout(() => playMangaSE("fanfare"), 320);
+  } else if (idx === 2) {
+    playMangaSE("shakiin");
+    setTimeout(() => playMangaSE("doon"), 80);
+  } else {
+    playMangaSE("doon");
+  }
+
+  triggerScreenShake();
+  renderRevealGrid();
+
+  const revealedEl = document.getElementById(`reveal-slot-${idx}`);
+  if (revealedEl) {
+    const r = revealedEl.getBoundingClientRect();
+    spawnConfettiBurst(r.left + r.width / 2, r.top + r.height / 2, isFinal ? 40 : 18);
+  }
+
+  const liveEmojis = [["✨", "🎨"], ["😂", "👏"], ["💥", "⁉️"], ["😂", "✨", "👏"]][idx % 4];
+  liveEmojis.forEach(em => spawnFluffyEmojiCluster(em, isFinal ? 6 : 3));
+
+  if (idx === 2) {
+    setTimeout(() => fireDanmakuComment("展開がカオスすぎるwww", false), 350);
+  }
+  if (isFinal) {
+    spawnBadgeSplash("badge_1", window.innerWidth * 0.68, window.innerHeight * 0.22);
+    setTimeout(() => fireDanmakuComment("オチ最高かよ!!", false), 300);
+    setTimeout(() => fireDanmakuComment("連載決定www 👏✨", false), 950);
+  }
+
+  if (shouldBroadcast) broadcastSyncState("reveal_step", { revealIndex: idx });
+
+  const nextBtn = document.getElementById("next-reveal-btn");
+  if (!isFinal) {
+    nextBtn.textContent = `🎬 次のコマをめくる！（${state.revealCursor + 1}コマ目）`;
+  } else {
+    stopAutoRevealShow();
+    nextBtn.style.display = "none";
+    document.getElementById("auto-play-reveal-btn").style.display = "none";
+    if (!state.savedToShelfThisGame) {
+      state.savedToShelfThisGame = true;
+      autoSaveCurrentMangaToShelf();
+    }
+  }
+}
+
+function toggleAutoRevealShow() {
+  if (state.autoRevealInterval) {
+    stopAutoRevealShow();
+    return;
+  }
+  const autoBtn = document.getElementById("auto-play-reveal-btn");
+  autoBtn.textContent = "⏸️ 停止";
+  if (state.revealCursor < state.totalPanels) revealNextPanel();
+  state.autoRevealInterval = setInterval(() => {
+    if (state.revealCursor < state.totalPanels) revealNextPanel();
+    else stopAutoRevealShow();
+  }, 1950);
+}
+
+function stopAutoRevealShow() {
+  if (state.autoRevealInterval) {
+    clearInterval(state.autoRevealInterval);
+    state.autoRevealInterval = null;
+  }
+  const autoBtn = document.getElementById("auto-play-reveal-btn");
+  if (autoBtn && state.revealCursor < state.totalPanels) {
+    autoBtn.textContent = "▶️ オート上映";
+  }
+}
+
+function toggleAllSpoilers() {
+  while (state.revealCursor < state.totalPanels) state.revealCursor++;
+  document.getElementById("next-reveal-btn").style.display = "none";
+  document.getElementById("auto-play-reveal-btn").style.display = "none";
+  if (!state.savedToShelfThisGame) {
+    state.savedToShelfThisGame = true;
+    autoSaveCurrentMangaToShelf();
+  }
+
+  playMangaSE("shakiin");
+  state.spoilersVisible = !state.spoilersVisible;
+  renderRevealGrid();
+}
+
+function togglePageLayout() {
+  playMangaSE("tap");
+  state.pageLayout = state.pageLayout === "vertical" ? "grid" : "vertical";
+  renderRevealGrid();
+}
+
+function openFinaleSaveModal() {
+  while (state.revealCursor < state.totalPanels) state.revealCursor++;
+  renderRevealGrid();
+  if (!state.savedToShelfThisGame) {
+    state.savedToShelfThisGame = true;
+    autoSaveCurrentMangaToShelf();
+  }
+
+  document.getElementById("finale-modal-title").textContent = `『${state.currentTheme.title}』`;
+  document.getElementById("finale-modal-authors").textContent = `共同作画：${state.players.join(" ／ ")}`;
+  document.getElementById("finale-trophy-slot").innerHTML = `<img src="${activeParts.badge_3}" alt="trophy" style="width:100%;height:100%;object-fit:contain;">`;
+  renderEditorChiefReview();
+  document.getElementById("finale-save-modal").classList.add("open");
+  playMangaSE("fanfare");
+}
+
+function closeFinaleSaveModal() {
+  document.getElementById("finale-save-modal").classList.remove("open");
+}
+
+function renderEditorChiefReview() {
+  const awards = [
+    { badge: "🏆 今週の巻頭カラー賞", text: "お互いの秘密の指示を知らないとは思えない奇跡のグルーヴ感！特に中盤からの急展開とオチの緩急が最高です！" },
+    { badge: "💥 予想外の超展開で賞", text: "導入からラストのオチへの跳躍力が天才的！編集部全員が声を出して笑いました。即連載決定です！" },
+    { badge: "✨ 息ぴったり神リレー賞", text: "別々に描いたはずなのにキャラクターの勢いと世界観が見事に噛み合っています！単行本第1巻の表紙にしたい名作！" }
+  ];
+  const pick = awards[(state.currentTheme.title.length + state.players.length) % awards.length];
+  const editorAvatar = activeParts.char_3;
+  document.getElementById("editor-review-container").innerHTML = `
+    <div class="editor-review-box">
+      <div class="char-avatar-circle" style="width:62px;height:62px;border-width:3px;">
+        <img src="${editorAvatar}" alt="鬼編集長">
+      </div>
+      <div>
+        <div style="font-size:13px; font-weight:900; color:var(--crimson);">${pick.badge} ｜ 鬼編集長の総評</div>
+        <div style="font-size:13.5px; font-weight:800; margin-top:4px; line-height:1.5;">
+          「『${escapeHtml(state.currentTheme.title)}』、見事な脱稿だ！${pick.text}」
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   10. IndexedDB 永続化（切り出しパーツ ＋ 本棚）＆ PNG・HTML保存
+   ========================================================================= */
+const DB_NAME = "MangakaNiNarouDB";
+const STORE_NAME = "works";
+const ASSET_STORE = "custom_assets";
+let memoryShelfFallback = [];
+
+function openMangaDB() {
+  return new Promise((resolve, reject) => {
+    try {
+      const req = indexedDB.open(DB_NAME, 3);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(ASSET_STORE)) {
+          db.createObjectStore(ASSET_STORE, { keyPath: "key" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+async function persistPartToDB(key, dataUrl) {
+  try {
+    const db = await openMangaDB();
+    const tx = db.transaction(ASSET_STORE, "readwrite");
+    tx.objectStore(ASSET_STORE).put({ key, dataUrl });
+  } catch (e) {}
+}
+
+function openAssetCustomizerModal() {
+  playMangaSE("tap");
+  renderSlicedPartsGallery();
+  document.getElementById("asset-customizer-modal").classList.add("open");
+}
+
+function closeAssetCustomizerModal() {
+  document.getElementById("asset-customizer-modal").classList.remove("open");
+}
+
+async function loadSavedCustomAssets() {
+  try {
+    const db = await openMangaDB();
+    const tx = db.transaction(ASSET_STORE, "readonly");
+    const req = tx.objectStore(ASSET_STORE).getAll();
+    req.onsuccess = () => {
+      (req.result || []).forEach(item => {
+        if (item.key && item.dataUrl) activeParts[item.key] = item.dataUrl;
+      });
+      applyAllActivePartsToUI();
+    };
+  } catch (e) {}
+}
+
+async function resetCustomAssets() {
+  playMangaSE("zukoo");
+  Object.keys(DEFAULT_PART_SVGS).forEach(k => { activeParts[k] = DEFAULT_PART_SVGS[k]; });
+  activeParts.logo = null;
+  activeParts.stageBg = null;
+  activeParts.deskBg = null;
+  applyAllActivePartsToUI();
+  renderSlicedPartsGallery();
+  document.getElementById("slicer-status-label").textContent = "初期イラストに戻しました。";
+  try {
+    const db = await openMangaDB();
+    const tx = db.transaction(ASSET_STORE, "readwrite");
+    tx.objectStore(ASSET_STORE).clear();
+  } catch (e) {}
+}
+
+async function buildCompositeMangaDataUrl() {
+  const cols = state.pageLayout === "vertical" ? 1 : 2;
+  const rows = Math.ceil(state.totalPanels / cols);
+  const panelW = 640;
+  const panelH = 480;
+  const gap = 28;
+  const pad = 42;
+  const headerH = 124;
+  const captionH = 36;
+
+  const canvasW = pad * 2 + cols * panelW + (cols - 1) * gap;
+  const canvasH = pad * 2 + headerH + rows * (panelH + captionH) + (rows - 1) * gap;
+
+  const out = document.createElement("canvas");
+  out.width = canvasW;
+  out.height = canvasH;
+  const ctx = out.getContext("2d");
+
+  ctx.fillStyle = "#fdf6e2";
+  ctx.fillRect(0, 0, canvasW, canvasH);
+
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, canvasW - 28, canvasH - 28);
+
+  ctx.fillStyle = "#e52521";
+  ctx.fillRect(canvasW / 2 - 110, pad - 10, 220, 24);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.font = '900 13px "Hiragino Kaku Gothic ProN", sans-serif';
+  ctx.fillText("漫画家になろう 特別読切", canvasW / 2, pad + 7);
+
+  ctx.fillStyle = "#111111";
+  ctx.font = '900 34px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+  ctx.fillText(`『${state.currentTheme.title}』`, canvasW / 2, pad + 52);
+
+  ctx.font = '700 17px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+  ctx.fillStyle = "#555555";
+  ctx.fillText(`作画チーム：${state.players.join("・")}`, canvasW / 2, pad + 86);
+
+  const loadImg = (src) => new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+
+  for (let i = 0; i < state.panelsData.length; i++) {
+    const p = state.panelsData[i];
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = pad + col * (panelW + gap);
+    const y = pad + headerH + row * (panelH + captionH + gap);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x, y, panelW, panelH);
+
+    if (p.imageDataUrl) {
+      const im = await loadImg(p.imageDataUrl);
+      if (im) ctx.drawImage(im, x, y, panelW, panelH);
+    }
+
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(x, y, panelW, panelH);
+
+    ctx.fillStyle = "#111111";
+    ctx.fillRect(x, y + panelH, panelW, captionH);
+    ctx.fillStyle = "#ffd41d";
+    ctx.font = '900 15px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+    ctx.textAlign = "left";
+    ctx.fillText(p.roleLabel, x + 12, y + panelH + 23);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "right";
+    ctx.fillText(`作画: ${p.authorName}`, x + panelW - 12, y + panelH + 23);
+  }
+
+  return out.toDataURL("image/png");
+}
+
+async function downloadCompositePng() {
+  playMangaSE("kirakira");
+  const url = await buildCompositeMangaDataUrl();
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `漫画家になろう_${state.currentTheme.title}.png`;
+  a.click();
+}
+
+async function shareCompositeManga() {
+  const url = await buildCompositeMangaDataUrl();
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const file = new File([blob], `漫画家になろう_${state.currentTheme.title}.png`, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: `『${state.currentTheme.title}』 - 漫画家になろう`,
+        text: `みんなでリレー漫画『${state.currentTheme.title}』を描きました！`,
+        files: [file]
+      });
+      return;
+    }
+  } catch (e) {}
+  downloadCompositePng();
+}
+
+function playAgainSameMembers() {
+  closeFinaleSaveModal();
+  transitionToScreen("screen-lobby", () => spinThemeRoulette());
+}
+
+async function autoSaveCurrentMangaToShelf() {
+  const compositeUrl = await buildCompositeMangaDataUrl();
+  const record = {
+    id: "work_" + Date.now(),
+    title: state.currentTheme.title,
+    authors: state.players.join("・"),
+    createdAt: new Date().toLocaleString("ja-JP"),
+    compositeUrl
+  };
+  try {
+    const db = await openMangaDB();
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(record);
+  } catch (e) {
+    memoryShelfFallback.unshift(record);
+  }
+}
+
+async function openBookshelf() {
+  playMangaSE("tap");
+  document.getElementById("bookshelf-modal").classList.add("open");
+  const listEl = document.getElementById("bookshelf-list");
+  listEl.innerHTML = "<div style='font-size:13px; font-weight:700;'>読み込み中…</div>";
+  try {
+    const db = await openMangaDB();
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => renderShelfItems((req.result || []).reverse());
+  } catch (e) {
+    renderShelfItems(memoryShelfFallback);
+  }
+}
+
+function renderShelfItems(items) {
+  const listEl = document.getElementById("bookshelf-list");
+  if (!items || items.length === 0) {
+    listEl.innerHTML = "<div style='grid-column:1/-1; padding:24px; text-align:center; font-weight:800; color:var(--muted);'>まだ保存された漫画がありません。「🎬 上映会デモをすぐ体験！」から最後までめくると自動でここに保存されます！</div>";
+    return;
+  }
+  listEl.innerHTML = "";
+  items.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "shelf-item";
+    card.innerHTML = `
+      <img src="${item.compositeUrl}" alt="${escapeHtml(item.title)}">
+      <div class="shelf-meta">
+        <div style="font-weight:900; font-size:14px;">『${escapeHtml(item.title)}』</div>
+        <div style="color:var(--muted); margin:3px 0;">作画: ${escapeHtml(item.authors)}</div>
+        <div style="color:var(--muted); font-size:11px;">${escapeHtml(item.createdAt)}</div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <a class="manga-btn" style="flex:1; padding:5px 8px; font-size:11px; text-decoration:none;" href="${item.compositeUrl}" download="漫画_${escapeHtml(item.title)}.png">📥 画像保存</a>
+          <button type="button" class="manga-btn" style="padding:5px 8px; font-size:11px; color:var(--crimson);" onclick="deleteShelfItem('${item.id}')">削除</button>
+        </div>
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+
+async function deleteShelfItem(id) {
+  try {
+    const db = await openMangaDB();
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).delete(id);
+    tx.oncomplete = () => openBookshelf();
+  } catch (e) {
+    memoryShelfFallback = memoryShelfFallback.filter(x => x.id !== id);
+    openBookshelf();
+  }
+}
+
+function closeBookshelf() {
+  document.getElementById("bookshelf-modal").classList.remove("open");
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+window.addEventListener("pointerdown", function initFirstAudio() {
+  if (bgmEnabled && !bgmTimerId) startBgmLoop("lobby");
+  window.removeEventListener("pointerdown", initFirstAudio);
+}, { once: true });
+
+const INITIAL_HTML_SNAPSHOT = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+loadSavedCustomAssets();
+
+function downloadSelfHtmlFile() {
+  playMangaSE("kirakira");
+  const blob = new Blob([INITIAL_HTML_SNAPSHOT], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "mangaka_ni_narou.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+</script></body></html>
