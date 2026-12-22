@@ -1,0 +1,14 @@
+{
+  "name": "mangaka-room",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.19.0" },
+  "scripts": {
+    "preflight": "node scripts/preflight.mjs",
+    "test": "node --test test/expiry.test.mjs test/panel-plan.test.mjs && node scripts/check-local.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0",
+    "wrangler": "4.173.0"
+  }
+}
