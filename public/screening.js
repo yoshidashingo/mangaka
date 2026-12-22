@@ -209,10 +209,10 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
       const image = new Image()
       image.alt = card.caption
       image.src = card.url = URL.createObjectURL(blob)
-      await image.decode()
+      // Refetching cannot repair a corrupt panel. Show it as missing so the rest can be saved.
+      const valid = await image.decode().then(() => image.naturalWidth === 800 && image.naturalHeight === 600, () => false)
       if (cards[index] !== card) return
-      if (image.naturalWidth !== 800 || image.naturalHeight !== 600) throw Error('size')
-      card.image = image
+      if (valid) card.image = image
       present(card,index)
     } catch {
       if (cards[index] !== card) return

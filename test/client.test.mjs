@@ -1,0 +1,136 @@
+// Client logic that needs neither a browser nor a port. The DOM is a minimal stub.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import vm from 'node:vm'
+
+const source = name => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8')
+
+function element() {
+  const node = {
+    children:[], dataset:{}, style:{}, hidden:false, disabled:false, textContent:'', value:'',
+    classList:{add() {}, remove() {}, toggle() {}},
+    setAttribute() {}, scrollIntoView() {}, getAnimations:() => [], animate() {}, remove() {},
+    append(...items) { node.children.push(...items) },
+    replaceChildren(...items) { node.children = items; node.textContent = '' },
+    querySelector:() => null
+  }
+  return node
+}
+
+function documentStub(extra = {}) {
+  const nodes = {}
+  return {
+    hidden:false, createElement:element, addEventListener() {}, querySelectorAll:() => [],
+    getElementById:id => nodes[id] ??= element(), ...extra
+  }
+}
+
+const flush = async () => { for (let i = 0; i < 20; i++) await null }
+
+function openScreening(load, decode) {
+  const context = vm.createContext({
+    window:{}, document:documentStub(), Error, setTimeout, clearTimeout,
+    URL:{createObjectURL:() => 'blob:test', revokeObjectURL() {}},
+    Image:class {
+      constructor() { Object.assign(this, element(), {naturalWidth:800, naturalHeight:600}) }
+      decode() { return decode() }
+    }
+  })
+  vm.runInContext(source('screening.js'), context)
+  const container = element()
+  const screening = context.window.createScreening(container, {
+    load, reveal() {}, resume() {}, notice() {}, now:() => 0
+  })
+  screening.render({
+    game:1, theme:{title:'題'}, panelCount:3, players:['A','B','C'], seat:1, revealed:3,
+    panels:[{},{},{}], showAt:1, panelMs:3600, showDone:true, prompts:['1','2','3']
+  })
+  const controls = container.children[2].children
+  return {
+    save:controls.find(node => node.id === 'save'),
+    art:i => container.children[4].children[i].children[1]
+  }
+}
+
+test('T07 壊れた原稿が1枚あっても、残りをPNGで保存できる', async () => {
+  let decoded = 0
+  const view = openScreening(async () => ({}), async () => {
+    if (++decoded === 2) throw Error('EncodingError')
+  })
+  await flush()
+  assert.equal(view.art(1).textContent, '原稿を受信できませんでした')
+  assert.equal(view.save.disabled, false)
+})
+
+test('T07 原稿の通信に失敗したら、再読込が成功するまで保存を待つ', async () => {
+  let failed = false
+  const view = openScreening(async index => {
+    if (index === 1 && !failed) { failed = true; throw Error('offline') }
+    return {}
+  }, async () => {})
+  await flush()
+  assert.equal(view.save.disabled, true)
+  const [retry] = view.art(1).children
+  assert.equal(retry.textContent, '原稿を再読込')
+  await retry.onclick()
+  assert.equal(view.save.disabled, false)
+})
+
+function openApp(fetch) {
+  const timeouts = []
+  const context = vm.createContext({
+    window:{
+      createStudio:() => ({reset() {}, lock() {}, png:() => 'data:image/png;base64,AA', revision:1}),
+      createScreening:() => ({busy() {}, clear() {}, render() {}}), scrollTo() {}
+    },
+    document:documentStub(), location:{search:'?room=r', hash:'', origin:'http://localhost'},
+    sessionStorage:{getItem:() => null, setItem() {}, removeItem() {}},
+    history:{replaceState() {}}, performance:{now:() => 0},
+    AbortSignal:{timeout(ms) { assert.ok(ms >= 0); timeouts.push(ms); return {} }},
+    setInterval() {}, clearInterval() {}, setTimeout() {}, clearTimeout() {},
+    URL, URLSearchParams, Error, fetch
+  })
+  vm.runInContext(source('app.js'), context)
+  const run = code => vm.runInContext(code, context)
+  run("auth = {token:'t'}; serverOffset = 0")
+  return {run, timeouts}
+}
+
+// Server time is 0. `deadline` is therefore the number of milliseconds left.
+function draw(app, deadline) {
+  app.run(`state = {phase:'draw', game:1, round:1, version:1, seat:0, submitted:[false],
+    deadline:${deadline}, autoUntil:${deadline} + 5000}
+    sheet = {game:1, round:1, seq:0, saved:0}`)
+}
+
+test('T05 自動提出は猶予の終わりまで、下書きは締切まで送信を待つ', async () => {
+  const app = openApp(async () => ({ok:true}))
+  app.run('poll = async () => {}')
+  draw(app, -500)
+  await app.run('submitAtDeadline(sheet)')
+  assert.equal(app.timeouts.at(-1), 4500)
+  draw(app, 60000)
+  await app.run('saveDraft(sheet)')
+  assert.equal(app.timeouts.at(-1), 10000)
+  draw(app, 1500)
+  await app.run('saveDraft(sheet)')
+  assert.equal(app.timeouts.at(-1), 1500)
+})
+
+test('状態取得の失敗表示は復旧後に消え、操作の失敗表示は残る', async () => {
+  let status = 500
+  const app = openApp(async () => ({
+    ok:status === 200, status, headers:new Map([['X-Server-Time','0']]), json:async () => ({version:1})
+  }))
+  app.run("state = {phase:'lobby', version:1}")
+  const shown = () => app.run("$('notice').textContent")
+  await app.run('poll()')
+  assert.match(shown(), /通信できません/)
+  status = 200
+  await app.run('poll()')
+  assert.equal(shown(), '')
+  app.run("notice('名前を入力してください。')")
+  await app.run('poll()')
+  assert.equal(shown(), '名前を入力してください。')
+})

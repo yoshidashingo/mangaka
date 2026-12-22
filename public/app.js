@@ -119,7 +119,8 @@ async function saveDraft(page) {
       text('draftStatus', '1 MiB超過・線を減らしてください')
       return
     }
-    await api(path()+'/draft',{game:page.game,round:page.round,seq,png},4000)
+    await api(path()+'/draft',{game:page.game,round:page.round,seq,png},
+      Math.min(10000, Math.max(0, state.deadline - serverNow())))
     if (pending(page) && !page.frozen) {
       page.saved = revision
       text('draftStatus', revision === studio.revision ? '下書き保存済み' : '変更あり・自動保存待ち')
@@ -140,7 +141,9 @@ async function submitAtDeadline(page) {
       text('draftStatus', '容量超過・保存済みの原稿を使用')
       return
     }
-    await api(path()+'/auto',{game:page.game,round:page.round,png:page.png,untouched:studio.revision === 0},2000)
+    // Restarting a slow upload would discard its progress. Allow it the whole grace period.
+    await api(path()+'/auto',{game:page.game,round:page.round,png:page.png,untouched:studio.revision === 0},
+      Math.max(0, state.autoUntil - serverNow()))
     page.done = true
     if (pending(page)) {
       text('draftStatus', '自動提出済み')
@@ -292,14 +295,18 @@ async function refresh() {
 }
 
 const retry = '再接続中です。提出状況を確認してください。'
+let pollNotice
 async function poll() {
   if (closed || polling || document.hidden) return
   lastPoll = Date.now()
   polling = true
   try {
     await refresh()
-    if ($('notice').textContent === retry) notice('')
-  } catch (err) { if (!closed) notice(err.name === 'Error' ? err.message : retry) }
+    if (pollNotice && $('notice').textContent === pollNotice) notice('')
+    pollNotice = null
+  } catch (err) {
+    if (!closed) notice(pollNotice = err.name === 'Error' ? err.message : retry)
+  }
   finally { polling = false }
 }
 
