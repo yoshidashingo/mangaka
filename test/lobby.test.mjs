@@ -63,8 +63,22 @@ async function draw(page, seat, round) {
   for (const dx of [-0.09,0.09]) await stroke([[cx+dx,0.38],[cx+dx,0.48]])
   await stroke([[cx-0.11,0.62],[cx,[0, 0.71, 0.55, 0.62][round]],[cx+0.11,0.62]])
   if (touch) await touch.detach()
+  const handDrawn = await pixels(paper)
+  assert.notDeepEqual(handDrawn, blank)
+  // Keep editable parts selected when submitting. Screens and downloads
+  // must match the flattened paper even for auto-submit and restored drafts.
+  if (seat === 0) {
+    await page.locator('[data-part=normal]').click()
+    await page.locator('#dialogue').fill('第' + round + '話！')
+    await page.locator('#vertical').check()
+    await page.locator('[data-op=apply]').click()
+  } else {
+    await page.locator('[data-op=effect]').click()
+    await page.locator('[data-sfx]').nth(seat).tap()
+  }
+  assert.ok(await page.locator('.ink-selection').isVisible())
   const result = await pixels(paper)
-  assert.notDeepEqual(result, blank)
+  assert.notDeepEqual(result, handDrawn)
   return result
 }
 

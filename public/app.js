@@ -239,6 +239,7 @@ function showPrompt(visible) {
 function render(s) {
   if (closed || (state && s.version <= state.version)) return
   const prev = state
+  if (prev?.phase === 'draw' && s.phase !== 'draw') studio.lock(true)
   lastChange = Date.now()
   state = s
   const waiting = s.phase === 'lobby' || s.phase === 'show' && s.continuing[s.seat]
@@ -385,7 +386,7 @@ $('roll').onclick = () => act('/roll')
 $('start').onclick = () => act('/start')
 $('hidePrompt').onclick = () => showPrompt($('prompt').hidden)
 $('submit').onclick = () => {
-  const png = studio.png()
+  const png = studio.finishPng()
   if (png.length > maxPngLength) return notice('原稿が1 MiBを超えました。線やトーンを減らしてください。')
   act('/submit',{round:state.round,png})
 }
