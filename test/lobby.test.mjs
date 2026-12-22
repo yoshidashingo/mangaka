@@ -82,7 +82,7 @@ async function draw(page, seat, round) {
   return result
 }
 
-async function save(page, panels) {
+async function save(page, panels, missingIndex = -1) {
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()])
   const bytes = await readFile(await download.path())
   assert.match(download.suggestedFilename(), /\.png$/i)
@@ -112,7 +112,10 @@ async function save(page, panels) {
     }
     return {checks, labels}
   }, {encoded:bytes.toString('base64'), count:panels.length})
-  assert.deepEqual(result.checks,panels)
+  for (const [i, expected] of panels.entries()) {
+    if (i === missingIndex) assert.notDeepEqual(result.checks[i], expected)
+    else assert.deepEqual(result.checks[i], expected)
+  }
   assert.deepEqual(result.labels, Array(panels.length+1).fill(true))
   return {width, height, checkedPanels:result.checks.length}
 }
@@ -125,10 +128,12 @@ async function trackSubmissions(pages) {
     manual:0, automatic:0, attempts:0, drafts:0, blocked:0
   })))
   for (const [i, page] of pages.entries()) {
-    await page.route('**/auto', route => {
+    await page.route('**/auto', async route => {
       const {round} = route.request().postDataJSON()
       const stats = rounds[round - 1][i]
       stats.attempts++
+      // Hold one submission beyond the former two-second client timeout.
+      if (i === 1 && round === 1) await new Promise(resolve => setTimeout(resolve, 2500))
       if (i === 2 && round === 2) {
         stats.blocked++
         return route.abort('failed')
@@ -157,6 +162,7 @@ async function trackSubmissions(pages) {
         const fallback = r === 1 && i === 2
         assert.equal(stats.manual, Number(manual))
         assert.equal(stats.automatic, Number(!manual && !fallback))
+        if (r === 0 && i === 1) assert.equal(stats.attempts, 1, '遅い自動提出を途中でやり直さない')
         if (manual) assert.equal(stats.attempts, 0, '手動提出済みの原稿は自動送信しない')
         if (fallback) {
           assert.ok(stats.drafts > 0 && stats.blocked > 0)
@@ -389,6 +395,15 @@ async function play(pages, origin, count, newPage) {
     assert.deepEqual(file, saved[0])
     assert.equal(file.width, count === 4 ? 1680 : 2500)
     assert.equal(file.height, count === 3 ? 830 : 1510)
+  }
+  if (n === 3 && count === 3) {
+    // Simulate an unreadable second panel on one device only.
+    await guest.route(/\/panel\/1\?game=1$/, route => route.fulfill({
+      contentType:'image/png', body:'unreadable'
+    }))
+    await guest.reload()
+    await guest.locator('#board .panel-art').nth(1).filter({hasText:'原稿を受信できませんでした'}).waitFor()
+    await save(guest, panels, 1)
   }
   const room = host.url()
   await Promise.all(pages.map(p => p.locator('#continue').click()))

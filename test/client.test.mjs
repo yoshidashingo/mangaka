@@ -84,7 +84,7 @@ function openApp(fetch) {
       createStudio:() => ({reset() {}, lock() {}, png:() => 'data:image/png;base64,AA', revision:1}),
       createScreening:() => ({busy() {}, clear() {}, render() {}}), scrollTo() {}
     },
-    document:documentStub(), location:{search:'?room=r', hash:'', origin:'http://localhost'},
+    document:documentStub(), location:{search:'?room=r', hash:'#invite=test', origin:'http://localhost'},
     sessionStorage:{getItem:() => null, setItem() {}, removeItem() {}},
     history:{replaceState() {}}, performance:{now:() => 0},
     AbortSignal:{timeout(ms) { assert.ok(ms >= 0); timeouts.push(ms); return {} }},
@@ -133,4 +133,43 @@ test('状態取得の失敗表示は復旧後に消え、操作の失敗表示�
   app.run("notice('名前を入力してください。')")
   await app.run('poll()')
   assert.equal(shown(), '名前を入力してください。')
+})
+
+for (const duringFailure of [false, true]) {
+  test(duringFailure ? '状態取得と同じ文言の操作エラーも復旧後に残す' : '状態取得が復旧したら直前の入力案内を戻す', async () => {
+    let status = 500
+    const app = openApp(async () => ({
+      ok:status === 200, status, headers:new Map([['X-Server-Time','0']]), json:async () => ({version:1})
+    }))
+    app.run("state = {phase:'lobby', version:1}; notice('キーワードを入力してください。')")
+    const shown = () => app.run("$('notice').textContent")
+    await app.run('poll()')
+    const failure = shown()
+    assert.match(failure, /通信できません/)
+    if (duringFailure) app.run("notice($('notice').textContent)")
+    status = 200
+    await app.run('poll()')
+    assert.equal(shown(), duringFailure ? failure : 'キーワードを入力してください。')
+  })
+}
+
+test('T05 自動提出の失敗後、状態取得が止まっていても450ms後に同じ原稿を再送する', async () => {
+  const uploads = []
+  const app = openApp(async (url, options) => {
+    if (options.method === 'GET') return new Promise(() => {})
+    assert.equal(url, '/api/rooms/r/auto')
+    uploads.push(options.body)
+    return uploads.length === 1 ? {ok:false, status:500} : {ok:true}
+  })
+  draw(app, 0)
+  app.run('sheet.retryAt = 0; clock()')
+  await flush()
+  assert.equal(app.run('polling'), true)
+  app.run("studio.png = () => 'changed'; performance.now = () => 449; clock()")
+  assert.equal(uploads.length, 1)
+  app.run('performance.now = () => 450; clock()')
+  await flush()
+  assert.equal(uploads.length, 2)
+  assert.equal(uploads[1], uploads[0])
+  assert.equal(app.run('sheet.done'), true)
 })

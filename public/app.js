@@ -1,6 +1,10 @@
 const $ = id => document.getElementById(id)
 const text = (id, value) => $(id).textContent = value
-const notice = message => text('notice', message)
+let actionNotice = ''
+function notice(message) {
+  actionNotice = message
+  text('notice', message)
+}
 let room = new URLSearchParams(location.search).get('room')
 const invite = new URLSearchParams(location.hash.slice(1)).get('invite')
 const key = () => 'manga:' + room
@@ -153,7 +157,8 @@ async function submitAtDeadline(page) {
     if (pending(page)) {
       page.retryAt = performance.now() + 450
       text('draftStatus', '自動提出を再試行します')
-      await poll()
+      // A slow status check must not hold the upload lock past the grace period.
+      void poll()
     }
   } finally { page.sending = false }
 }
@@ -295,17 +300,15 @@ async function refresh() {
 }
 
 const retry = '再接続中です。提出状況を確認してください。'
-let pollNotice
 async function poll() {
   if (closed || polling || document.hidden) return
   lastPoll = Date.now()
   polling = true
   try {
     await refresh()
-    if (pollNotice && $('notice').textContent === pollNotice) notice('')
-    pollNotice = null
+    if ($('notice').textContent !== actionNotice) text('notice', actionNotice)
   } catch (err) {
-    if (!closed) notice(pollNotice = err.name === 'Error' ? err.message : retry)
+    if (!closed) text('notice', err.name === 'Error' ? err.message : retry)
   }
   finally { polling = false }
 }
