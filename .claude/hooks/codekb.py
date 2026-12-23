@@ -36,16 +36,17 @@ GIT_LOCATION_OPTIONS = {"-C", "--git-dir", "--work-tree"}
 def simple_commands(command):
     """コマンド行を (語の並び, 直後の区切り) に分ける。引用符の中とコメントは区切らない。"""
     command = HEREDOC.sub(r"\1", command.replace("\\\n", " ")) + "\n"
-    start, quote, position = 0, "", 0
+    start, quote, position, word_start = 0, "", 0, True
     while position < len(command):
         character = command[position]
+        at_word_start, word_start = word_start, not quote and character in " \t" + SEPARATORS
         if character == "\\" and quote != "'":
             position += 1
         elif quote:
             quote = "" if character == quote else quote
         elif character in "'\"":
             quote = character
-        elif character == "#" and (position == start or command[position - 1] in " \t"):
+        elif character == "#" and at_word_start:
             end = command.index("\n", position)
             command = command[:position] + command[end:]
             continue
@@ -120,6 +121,8 @@ def commit_location(words, cwd, location):
         elif name == "-c" and value.lower().startswith("alias."):
             key, _, body = value.partition("=")
             aliases[key.lower()] = body
+        elif name == "--config-env" and value.lower().startswith("alias."):
+            aliases[value.partition("=")[0].lower()] = "commit"  # 値を読めないため、コミットとみなす。
     if not rest:
         return None
     if rest[0] != "commit":
