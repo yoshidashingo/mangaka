@@ -49,8 +49,8 @@
   - 根拠: [docs/knowledge/factory.md:L1](../../docs/knowledge/factory.md#L1)
 - **.claude/settings.json**: Claude Codeのフック設定。Bashの実行前と実行後に確認用のスクリプトを呼ぶ。
   - 根拠: [.claude/settings.json:L4](../../.claude/settings.json#L4), [.claude/settings.json:L17](../../.claude/settings.json#L17)
-- **.claude/hooks/codekb.py**: Claude CodeがBashで `git commit` を実行する前に、CodeKBの候補ファイルがあれば検査し、不合格なら止める。候補がなければ何もしない。実行後は保存済みの文書が最新かを知らせる。Claude Codeの外で行うコミットは対象外。
-  - 根拠: [.claude/hooks/codekb.py:L15](../../.claude/hooks/codekb.py#L15), [.claude/hooks/codekb.py:L43](../../.claude/hooks/codekb.py#L43), [.claude/hooks/codekb.py:L41](../../.claude/hooks/codekb.py#L41), [.claude/hooks/codekb.py:L54](../../.claude/hooks/codekb.py#L54), [.claude/hooks/codekb.py:L59](../../.claude/hooks/codekb.py#L59)
+- **.claude/hooks/codekb.py**: Claude CodeのBashコマンドに直接書かれた `git commit` を読み取り、`cd` や `git -C` をたどってコミット先を決める。実行前は、候補ファイルがあれば検査し、不合格または検査できない場合はコミットを止める。候補がなければ何もしない。Factoryが見つからないか、コミット先を特定できない場合は、警告だけで通す。実行後は保存済みの文書が最新かを知らせるが、`git push` が続いて失敗した場合など、コマンド全体が失敗すると動かない。Claude Codeの外や `bash -c` の中のコミットは対象外。
+  - 根拠: [.claude/hooks/codekb.py:L7](../../.claude/hooks/codekb.py#L7), [.claude/hooks/codekb.py:L8](../../.claude/hooks/codekb.py#L8), [.claude/hooks/codekb.py:L9](../../.claude/hooks/codekb.py#L9), [.claude/hooks/codekb.py:L138](../../.claude/hooks/codekb.py#L138), [.claude/hooks/codekb.py:L208](../../.claude/hooks/codekb.py#L208), [.claude/hooks/codekb.py:L206](../../.claude/hooks/codekb.py#L206), [.claude/hooks/codekb.py:L211](../../.claude/hooks/codekb.py#L211), [.claude/hooks/codekb.py:L222](../../.claude/hooks/codekb.py#L222), [.claude/hooks/codekb.py:L257](../../.claude/hooks/codekb.py#L257), [.claude/hooks/codekb.py:L227](../../.claude/hooks/codekb.py#L227)
 
 ## 実装パターン
 

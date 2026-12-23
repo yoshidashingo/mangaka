@@ -7,7 +7,7 @@
 - **Markdown** (版は不明): 要求、検証、調査の文書。
   - 根拠: [docs/knowledge/README.md:L1](../../docs/knowledge/README.md#L1)
 - **Python 3** (版は不明): CodeKBを確認するClaude Codeのフック。標準ライブラリだけを使う。
-  - 根拠: [.claude/hooks/codekb.py:L1](../../.claude/hooks/codekb.py#L1), [.claude/hooks/codekb.py:L11](../../.claude/hooks/codekb.py#L11)
+  - 根拠: [.claude/hooks/codekb.py:L1](../../.claude/hooks/codekb.py#L1), [.claude/hooks/codekb.py:L16](../../.claude/hooks/codekb.py#L16)
 
 ## フレームワーク
 
