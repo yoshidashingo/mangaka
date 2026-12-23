@@ -69,7 +69,7 @@ def strip_prefix(words, cwd):
                 return [], cwd, []  # 場所を調べるだけで、実行しない。
             del words[0]
             if name in WRAPPER_DIRECTORY_OPTIONS.get(wrapper, ()):
-                cwd = move(cwd, value if equals else words.pop(0) if words else "")
+                cwd = move(cwd, value if equals else words.pop(0) if words else "") or None
             elif name in WRAPPER_VALUE_OPTIONS and not equals:
                 del words[:1]
         elif equals and name.isidentifier():
@@ -90,12 +90,12 @@ def expand(path):
 
 
 def move(cwd, target):
-    """cd の移動先を返す。存在しなければ移動せず、値が分からなければ None にする。"""
+    """cd の移動先を返す。存在しなければ False、値が分からなければ None にする。"""
     target = expand(target)
     if "$" in target or "`" in target or (cwd is None and not os.path.isabs(target)):
         return None
     moved = os.path.normpath(os.path.join(cwd or "/", target))
-    return moved if os.path.isdir(moved) else cwd
+    return os.path.isdir(moved) and moved
 
 
 def git(cwd, *arguments):
@@ -142,7 +142,9 @@ def commit_roots(command, cwd):
         words, place, location = strip_prefix(words, cwd)
         if words and words[0] in {"cd", "pushd"}:
             target = next((w for w in words[1:] if w == "-" or not w.startswith("-")), "~")
-            cwd, previous = previous if target == "-" else move(cwd, target), cwd
+            moved = previous if target == "-" else move(cwd, target)
+            if moved is not False:  # 失敗した cd は、今の場所も直前の場所も変えない。
+                cwd, previous = moved, cwd
         else:
             location = commit_location(words, place, location)
             if location is not None:
