@@ -70,8 +70,12 @@ def strip_prefix(words, cwd):
             del words[0]
             if name in WRAPPER_DIRECTORY_OPTIONS.get(wrapper, ()):
                 cwd = move(cwd, value if equals else words.pop(0) if words else "") or None
-            elif name in WRAPPER_VALUE_OPTIONS and not equals:
-                del words[:1]
+            elif wrapper == "env" and name in {"-", "-i", "--ignore-environment"}:
+                location = []
+            elif name in WRAPPER_VALUE_OPTIONS:
+                value = value if equals else words.pop(0) if words else ""
+                if wrapper == "env" and value in GIT_ENVIRONMENT:
+                    location = [o for o in location if not o.startswith(GIT_ENVIRONMENT[value] + "=")]
         elif equals and name.isidentifier():
             if name in GIT_ENVIRONMENT:
                 location.append(f"{GIT_ENVIRONMENT[name]}={expand(value)}")
@@ -99,8 +103,9 @@ def move(cwd, target):
 
 
 def git(cwd, *arguments):
+    timeout = max(0.1, min(10, DEADLINE - time.monotonic()))
     try:
-        return subprocess.run(["git", *arguments], cwd=cwd, capture_output=True, text=True, timeout=10)
+        return subprocess.run(["git", *arguments], cwd=cwd, capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         return None
 
@@ -130,8 +135,15 @@ def commit_location(words, cwd, location):
         if key not in aliases:
             found = git(cwd, *location, "config", "--get", key)
             aliases[key] = found.stdout if found and found.returncode == 0 else ""
-        if aliases[key].split()[:1] != ["commit"]:
+        try:
+            body = shlex.split(aliases[key])
+        except ValueError:
+            body = []
+        if body[:1] != ["commit"]:
             return None
+        commands = git(cwd, "--list-cmds=builtins,main")
+        if commands and rest[0] in commands.stdout.split():
+            return None  # git は、既存のコマンドと同じ名前の別名を無視する。
     return location
 
 
@@ -162,20 +174,23 @@ def commit_roots(command, cwd):
 def starting_directory(event, before):
     """コマンドを始めた場所を返す。実行後の cwd は cd の後の場所なので、実行前に控えておく。"""
     cwd = event.get("cwd") or os.getcwd()
+    # 控えがなく、コマンドが場所を変えるなら、始めた場所は分からない。
+    moves = re.search(r"\b(?:cd|pushd)\b", event["tool_input"]["command"])
+    fallback = None if moves and not before else cwd
     identifier = re.sub(r"[^\w-]", "", str(event.get("tool_use_id") or ""))
     if not identifier:
-        return cwd
-    note = Path(tempfile.gettempdir()) / f"codekb-hook-{os.getuid()}-{identifier}"
+        return fallback
+    note =Path(tempfile.gettempdir()) / f"codekb-hook-{os.getuid()}-{identifier}"
     try:
         if before:
             with open(os.open(note, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as stream:
                 stream.write(cwd)
         elif note.lstat().st_uid == os.getuid() and not note.is_symlink():
-            cwd = note.read_text()
+            fallback = note.read_text()
             note.unlink()
     except OSError:
         pass
-    return cwd
+    return fallback
 
 
 def find_factory():
