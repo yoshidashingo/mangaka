@@ -6,6 +6,7 @@ PostToolUse: 保存済みの文書が最新かを codekb status で確かめ、�
 
 対象は Bash のコマンドに直接書かれた git commit(cd、git -C、env などの前置き、
 別名を含む)。bash -c の中やスクリプトの中で行うコミットは読み取らない。
+コマンド全体が失敗すると、PostToolUse は呼ばれない。
 """
 
 import json
@@ -14,59 +15,86 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 CANDIDATE = ".dark-factory/codekb-candidate.json"
 CACHE = "plugins/cache/dark-factory/factory"
 HEREDOC = re.compile(r"(?<!<)(<<-?\s*(['\"]?)(\w+)\2[^\n]*)\n(?:.*?\n)??[ \t]*\3[ \t]*(?=\n|$)", re.S)
-ASSIGNMENT = re.compile(r"\w+=")
+DEADLINE = time.monotonic() + 45  # settings.json の timeout(60秒)より前に、結果を返す。
 SEPARATORS = ";&|()\n"
 KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{"}
 WRAPPERS = {"env", "sudo", "command", "exec", "nohup", "time"}
-WRAPPER_VALUE_OPTIONS = {"-u", "-g"}
+WRAPPER_VALUE_OPTIONS = {"-u", "-g", "--user", "--group", "--unset"}
+WRAPPER_DIRECTORY_OPTIONS = {"env": {"-C", "--chdir"}, "sudo": {"-D", "--chdir"}}
+GIT_ENVIRONMENT = {"GIT_DIR": "--git-dir", "GIT_WORK_TREE": "--work-tree"}
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
 GIT_LOCATION_OPTIONS = {"-C", "--git-dir", "--work-tree"}
 
 
 def simple_commands(command):
-    """コマンド行を (語の並び, 直後の区切り) に分ける。引用符の中は区切らない。"""
-    command = HEREDOC.sub(r"\1", command.replace("\\\n", " "))
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=SEPARATORS)
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    words = []
-    try:
-        for token in lexer:
-            if token and not token.strip(SEPARATORS):
-                yield words, token
-                words = []
-            else:
-                words.append(token)
-    except ValueError:  # 引用符が閉じていない。読めた範囲だけを使う。
-        pass
-    yield words, ""
+    """コマンド行を (語の並び, 直後の区切り) に分ける。引用符の中とコメントは区切らない。"""
+    command = HEREDOC.sub(r"\1", command.replace("\\\n", " ")) + "\n"
+    start, quote, position = 0, "", 0
+    while position < len(command):
+        character = command[position]
+        if character == "\\" and quote != "'":
+            position += 1
+        elif quote:
+            quote = "" if character == quote else quote
+        elif character in "'\"":
+            quote = character
+        elif character == "#" and (position == start or command[position - 1] in " \t"):
+            end = command.index("\n", position)
+            command = command[:position] + command[end:]
+            continue
+        elif character in SEPARATORS:
+            try:
+                yield shlex.split(command[start:position]), character
+            except ValueError:
+                yield [], character
+            start = position + 1
+        position += 1
 
 
-def strip_prefix(words):
-    """代入、シェルの予約語、env や sudo などの前置きを除く。"""
-    words = list(words)
-    wrapped = False
+def strip_prefix(words, cwd):
+    """代入、予約語、env や sudo などの前置きを除き、(語, 作業場所, git の場所) を返す。"""
+    words, wrapper, location = list(words), None, []
     while words:
-        if wrapped and words[0] in WRAPPER_VALUE_OPTIONS:
-            del words[:2]
-        elif words[0] in KEYWORDS or ASSIGNMENT.match(words[0]) or (wrapped and words[0].startswith("-")):
+        name, equals, value = words[0].partition("=")
+        if wrapper and name.startswith("-"):
+            if wrapper == "command" and set(name) & set("vV"):
+                return [], cwd, []  # 場所を調べるだけで、実行しない。
+            del words[0]
+            if name in WRAPPER_DIRECTORY_OPTIONS.get(wrapper, ()):
+                cwd = move(cwd, value if equals else words.pop(0) if words else "")
+            elif name in WRAPPER_VALUE_OPTIONS and not equals:
+                del words[:1]
+        elif equals and name.isidentifier():
+            if name in GIT_ENVIRONMENT:
+                location.append(f"{GIT_ENVIRONMENT[name]}={expand(value)}")
+            del words[0]
+        elif words[0] in KEYWORDS:
             del words[0]
         elif os.path.basename(words[0]) in WRAPPERS:
-            wrapped = True
-            del words[0]
+            wrapper = os.path.basename(words.pop(0))
         else:
             break
-    return words
+    return words, cwd, location
 
 
 def expand(path):
     return os.path.expanduser(os.path.expandvars(path))
+
+
+def move(cwd, target):
+    """cd の移動先を返す。存在しなければ移動せず、値が分からなければ None にする。"""
+    target = expand(target)
+    if "$" in target or "`" in target or (cwd is None and not os.path.isabs(target)):
+        return None
+    moved = os.path.normpath(os.path.join(cwd or "/", target))
+    return moved if os.path.isdir(moved) else cwd
 
 
 def git(cwd, *arguments):
@@ -76,11 +104,11 @@ def git(cwd, *arguments):
         return None
 
 
-def commit_location(words, cwd):
+def commit_location(words, cwd, location):
     """git commit なら、コミット先を決める git のオプションを返す。違えば None。"""
     if not words or os.path.basename(words[0]) != "git":
         return None
-    location, rest = [], words[1:]
+    location, aliases, rest = list(location), {}, words[1:]
     while rest and rest[0].startswith("-"):
         name, equals, value = rest.pop(0).partition("=")
         if name in GIT_VALUE_OPTIONS and not equals:
@@ -89,39 +117,60 @@ def commit_location(words, cwd):
             value = rest.pop(0)
         if name in GIT_LOCATION_OPTIONS:
             location += [name, expand(value)] if name == "-C" else [f"{name}={expand(value)}"]
+        elif name == "-c" and value.lower().startswith("alias."):
+            key, _, body = value.partition("=")
+            aliases[key.lower()] = body
     if not rest:
         return None
     if rest[0] != "commit":
-        alias = git(cwd, *location, "config", "--get", f"alias.{rest[0]}")
-        if not alias or alias.returncode != 0 or alias.stdout.split()[:1] != ["commit"]:
+        key = f"alias.{rest[0].lower()}"
+        if key not in aliases:
+            found = git(cwd, *location, "config", "--get", key)
+            aliases[key] = found.stdout if found and found.returncode == 0 else ""
+        if aliases[key].split()[:1] != ["commit"]:
             return None
     return location
 
 
-def commit_roots(command, cwd, finished):
+def commit_roots(command, cwd):
     """コミット先のリポジトリを順に返す。特定できないものは None にする。"""
-    roots, outer = [], []
+    roots, outer, previous = [], [], None
     for words, separator in simple_commands(command):
-        words = strip_prefix(words)
+        words, place, location = strip_prefix(words, cwd)
         if words and words[0] in {"cd", "pushd"}:
-            target = next((w for w in words[1:] if not w.startswith("-")), "~")
-            moved = os.path.join(cwd, expand(target))
-            # 実行後の cwd は cd が済んだ場所のことがあるため、二重に移動しない。
-            if os.path.isdir(moved) or not finished:
-                cwd = moved
+            target = next((w for w in words[1:] if w == "-" or not w.startswith("-")), "~")
+            cwd, previous = previous if target == "-" else move(cwd, target), cwd
         else:
-            location = commit_location(words, cwd)
+            location = commit_location(words, place, location)
             if location is not None:
-                top = git(cwd, *location, "rev-parse", "--show-toplevel")
+                top = git(place, *location, "rev-parse", "--show-toplevel") if place else None
                 root = Path(top.stdout.rstrip("\n")) if top and top.returncode == 0 else None
                 if root not in roots:
                     roots.append(root)
-        for character in separator:
-            if character == "(":
-                outer.append(cwd)
-            elif character == ")" and outer:
-                cwd = outer.pop()
+        if separator == "(":
+            outer.append((cwd, previous))
+        elif separator == ")" and outer:
+            cwd, previous = outer.pop()
     return roots
+
+
+def starting_directory(event, before):
+    """コマンドを始めた場所を返す。実行後の cwd は cd の後の場所なので、実行前に控えておく。"""
+    cwd = event.get("cwd") or os.getcwd()
+    identifier = re.sub(r"[^\w-]", "", str(event.get("tool_use_id") or ""))
+    if not identifier:
+        return cwd
+    note = Path(tempfile.gettempdir()) / f"codekb-hook-{os.getuid()}-{identifier}"
+    try:
+        if before:
+            with open(os.open(note, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as stream:
+                stream.write(cwd)
+        elif note.lstat().st_uid == os.getuid() and not note.is_symlink():
+            cwd = note.read_text()
+            note.unlink()
+    except OSError:
+        pass
+    return cwd
 
 
 def find_factory():
@@ -141,7 +190,8 @@ def codekb(factory, command, root, stdin=None):
     try:
         result = subprocess.run(
             [*launcher, "codekb", command, "--repo", str(root)],
-            stdin=stdin or subprocess.DEVNULL, capture_output=True, text=True, timeout=50,
+            stdin=stdin or subprocess.DEVNULL, capture_output=True, text=True,
+            timeout=max(0.1, DEADLINE - time.monotonic()),
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         return None, "", f"Factoryを実行できませんでした: {error}"
@@ -154,8 +204,11 @@ def before_commit(factory, root):
         return None
     if not factory:
         return {"systemMessage": "CodeKB: Factoryが見つからないため、候補を検査していません。FACTORY_BINを設定してください。"}
-    with candidate.open() as stdin:
-        code, stdout, stderr = codekb(factory, "check", root, stdin)
+    try:
+        with candidate.open() as stdin:
+            code, stdout, stderr = codekb(factory, "check", root, stdin)
+    except OSError as error:
+        code, stdout, stderr = None, "", f"候補を読めませんでした: {error}"
     if code == 0:
         return {"systemMessage": "CodeKB: 候補は検査に合格しました。"}
     problem = "候補を検査できなかった" if code is None else "候補が検査に不合格の"
@@ -191,8 +244,10 @@ def main():
     event = json.load(sys.stdin)
     before = event["hook_event_name"] == "PreToolUse"
     command = event.get("tool_input", {}).get("command", "")
+    if "git" not in command:
+        return
     outputs = []
-    for root in commit_roots(command, event.get("cwd") or os.getcwd(), finished=not before):
+    for root in commit_roots(command, starting_directory(event, before)):
         if root is None:
             outputs.append({"systemMessage": "CodeKB: コミット先のリポジトリを特定できないため、確認していません。"})
         else:
