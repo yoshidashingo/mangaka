@@ -73,7 +73,7 @@ async function draw(page, seat, round) {
     await page.locator('#vertical').check()
     await page.locator('[data-op=apply]').click()
   } else {
-    await page.locator('[data-op=effect]').click()
+    await page.locator('[data-op=effect]').tap()
     await page.locator('[data-sfx]').nth(seat).tap()
   }
   assert.ok(await page.locator('.ink-selection').isVisible())
