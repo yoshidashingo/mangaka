@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>漫画家になろう ｜ 2〜4人の編集部</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/studio.css">
+<link rel="stylesheet" href="/screening.css">
+<script defer src="/ink.js"></script>
+<script defer src="/parts.js"></script>
+<script defer src="/studio.js"></script>
+<script defer src="/screening.js"></script>
+<script defer src="/app.js"></script>
+<main>
+<header>
+<h1><img src="/logo.webp" width="900" height="506" alt="漫画家になろう"></h1>
+<strong id="format">2〜4人の編集部　オンライン試遊版</strong>
+</header>
+<p id="notice" role="status"></p>
+<section id="entry">
+<h2>ひとり1コマずつ、みんなで1話！</h2>
+<p id="hint">ルームを作って、仲間を1〜3人招待しよう。</p>
+<form id="enter">
+<label for="name">ペンネーム</label>
+<input id="name" maxlength="16" required autocomplete="nickname" placeholder="例　アカネ先生">
+<button id="go" aria-describedby="hint" type="submit">ルームを作る</button>
+</form>
+<p class="explain">原稿とペンネームは参加者で共有し、全員がPNGで保存できます。部屋の期限は24時間です。作画中は下書きを自動保存します。タブを閉じると席に戻れません。</p>
+</section>
+<section id="lobby" hidden>
+<aside>
+<h2>参加メンバー</h2>
+<div id="seats">
+<div><span></span><b></b><small></small></div>
+<div><span></span><b></b><small></small></div>
+<div><span></span><b></b><small></small></div>
+<div><span></span><b></b><small></small></div>
+</div>
+<div class="row"><input id="invite" aria-label="招待URL" readonly><button id="copy" type="button">招待URLをコピー</button></div>
+<label id="formatChoice">作品の長さ<select id="panelCount"></select></label>
+<p class="explain">主催者がお題を選び、参加者全員が準備完了したら主催者が開始。自分の指示だけを見て、同時に描きます。人数が変わると標準の長さに戻ります。各回90秒。時間切れになると、描いたところまで自動で提出します。早く描けたら「脱稿」を押そう！</p>
+<div class="row"><button type="button" id="leave">退出して席を空ける</button></div>
+<p class="explain" id="leaveHelp"></p>
+</aside>
+<article>
+<div class="row"><h2>共通のお題</h2><button id="roll" type="button">ルーレット！</button></div>
+<div id="cards"></div>
+<form id="free" class="row">
+<input id="keyword" aria-label="自由お題のキーワード" maxlength="24" required placeholder="キーワード">
+<button type="submit">自由お題を作る</button>
+</form>
+</article>
+<footer><div>選択中　<b id="current"></b></div><button id="ready" type="button">準備完了</button><button id="start" type="button" disabled>執筆開始！</button></footer>
+</section>
+<section id="work" aria-labelledby="topic" hidden>
+<div class="story"><h2 id="topic"></h2><strong id="role"></strong><span id="round"></span></div>
+<div class="timer">残り <b id="clock"></b> 秒　締切 <span id="deadline"></span><button id="hidePrompt" type="button">指示を隠す</button></div>
+<p id="prompt"></p>
+<div id="studio"></div>
+<div id="finish"><div id="progress"><span id="tally" role="status"></span><small id="draftStatus" role="status"></small></div><button id="submit" type="button">完成！ 脱稿</button></div>
+</section>
+<section id="show" hidden></section>
+<button id="end" hidden type="button">やめる（部屋を解散）</button>
+<section id="left" hidden>
+<h2>退出しました</h2>
+<p>別の端末で同じ招待URLを開くと、開始前の空席に再参加できます。</p>
+<div id="leftDetails" hidden>
+<input id="leftInvite" aria-label="再参加用の招待URL" readonly>
+<button type="button" id="copyLeft">招待URLをコピー</button>
+<a id="returnLink">この端末で入り直す</a>
+</div>
+<a href="/">トップに戻る</a>
+</section>
+<section id="ended" hidden><h2>この部屋は終了しました</h2><p>主催者による解散、期限切れ、または参加資格の失効です。</p><a href="/">新しい部屋を作る</a></section>
+</main>
+</html>

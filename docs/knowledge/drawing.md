@@ -1,6 +1,6 @@
 # 作画
 
-参照元は[添付デモ](../../reference/mangaka_ni_narou.html)です。
+この表の挙動と行番号は、[初版デモ](README.md#デモの版と引用)のコミット `576c92ec803136adf7eb397a1eb904171c467c0f` にある `reference/mangaka_ni_narou.html` を参照しています。
 
 | ID | デモでの挙動 | 受入条件案 |
 | --- | --- | --- |
