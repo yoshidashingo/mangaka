@@ -95,7 +95,7 @@ function showTransfer({key,until}) {
 function members(s,replay) {
   $('membership').hidden = replay
   $('recruit').hidden = !replay || s.seat !== 0 || s.players.length < 2 || !s.continuing.every(Boolean)
-  text('roomNo',s.number ? 'ルーム '+s.number.slice(0,4)+' '+s.number.slice(4) : '')
+  text('roomNo',s.number ? s.number.slice(0,4)+' '+s.number.slice(4) : '')
   if (replay) return
   if ($('rename').dataset.name !== s.players[s.seat]) {
     $('rename').dataset.name = $('rename').value = s.players[s.seat]
@@ -143,6 +143,7 @@ function closeRoom(left = false) {
     writeLocal(draftKey(),null)
   }
   sessionStorage.removeItem(key())
+  $('rules').close()
   for (const id of ['entry','lobby','reading','work','show','end','depart']) $(id).hidden = true
   $('left').hidden = !left
   $('ended').hidden = left
@@ -178,7 +179,7 @@ async function api(url, body, timeout = 10000) {
 
 function controls() {
   if (closed) return
-  $('go').disabled = busy
+  $('go').disabled = $('join').disabled = busy
   if (!state) return
   const host = state.seat === 0
   const flags = state.phase === 'lobby' ? state.ready : state.continuing
@@ -191,7 +192,7 @@ function controls() {
     card.disabled = busy || (state.ballot ? !voting || serverNow() >= state.ballot.until : !host)
   $('duration').disabled = busy || !host
   $('panelCount').disabled = busy || !host || state.panelOptions.length < 2
-  $('leave').disabled = $('ready').disabled = $('end').disabled = busy
+  $('leave').disabled = $('back').disabled = $('decide').disabled = $('ready').disabled = $('end').disabled = busy
   $('start').disabled = busy || !!voting || !host || state.players.length < 2 || !flags.every(Boolean)
   screening.busy(busy)
   clock()
@@ -414,6 +415,57 @@ function ballotPanel(s) {
   }
 }
 
+// The theme screen is a view of the lobby. A chosen card is only sent when the
+// host confirms it, so nobody else sees a theme that is still being considered.
+let pick = null
+function showPicker(open) {
+  $('lobby').classList.toggle('picking', open)
+  if (!open) pick = null
+}
+function movePicker(open) {
+  showPicker(open)
+  themeCards(state)
+  window.scrollTo(0,0)
+  $(open ? 'back' : 'choose').focus()
+}
+const themeId = (s,theme) => s.themes.findIndex(t => t.title === theme.title)
+
+function themeCards(s) {
+  const theme = s.phase === 'show' ? s.nextTheme : s.theme
+  const voting = s.ballot && !s.ballot.result
+  const choosing = s.seat === 0 && !s.ballot
+  if (!choosing || pick >= s.themes.length || pick === themeId(s,theme)) pick = null
+  while ($('cards').children.length > s.themes.length) $('cards').lastChild.remove()
+  s.themes.forEach(({title,sub},id) => {
+    let b = $('cards').children[id]
+    if (!b) {
+      b = document.createElement('button')
+      b.type = 'button'
+      const art = document.createElement('span')
+      const words = document.createElement('span')
+      art.className = 'pic'
+      art.dataset.id = id
+      words.className = 'words'
+      words.append(document.createElement('b'), document.createElement('small'))
+      b.append(art, words)
+      b.onclick = () => {
+        if (state.ballot) return act('/vote',{id,ballot:state.ballot.id})
+        pick = id
+        themeCards(state)
+      }
+      $('cards').append(b)
+    }
+    if (id === 6) b.children[0].title = '自由お題の共通イラスト'
+    const [name, note] = b.children[1].children
+    name.textContent = title
+    note.textContent = s.ballot?.result ? s.ballot.result.counts[id] + '票　' + sub : sub
+    b.setAttribute('aria-pressed', voting ? id === s.ballot.mine : pick == null ? title === theme.title : id === pick)
+  })
+  $('deck').classList.toggle('choosing', choosing)
+  text('decide', choosing ? 'このお題にする' : '待合室に戻る')
+  text('choose', choosing ? 'お題を選ぶ' : voting ? '投票する' : 'お題カードを見る')
+}
+
 function lobby(s) {
   const replay = s.phase === 'show'
   const flags = replay ? s.continuing : s.ready
@@ -437,7 +489,6 @@ function lobby(s) {
   if ($('nextStep').textContent !== step) text('nextStep', step)
   $('ready').hidden = replay
   $('ready').setAttribute('aria-pressed', String(flags[s.seat]))
-  text('ready', flags[s.seat] ? '準備を取り消す' : '準備完了')
   $('formatChoice').hidden = count < 2
   if ($('panelCount').dataset.players !== String(count)) {
     $('panelCount').dataset.players = count
@@ -447,30 +498,21 @@ function lobby(s) {
   $('panelCount').value = String(length)
   Array.from($('seats').children).forEach((el,i) => {
     el.classList.toggle('me', i === s.seat)
-    el.querySelector('span').textContent = s.players[i] ? '' : '？'
+    el.classList.toggle('vacant', !s.players[i])
+    el.querySelector('em').textContent = !s.players[i] ? '' :
+      [i === s.seat && '自分', i === 0 && '主催'].filter(Boolean).join('・')
     el.querySelector('b').textContent = s.players[i] || '空席'
     el.classList.toggle('prepared', !!flags[i])
     el.querySelector('small').textContent = !s.players[i] ? '' :
-      (i === 0 ? '主催者　' : '') + (flags[i] ? '✓ 準備完了' : s.away?.[i] ? '離席中（席を保持）' : replay ? '上映中' : '準備中')
+      flags[i] ? '✓ 準備完了' : s.away?.[i] ? '離席中（席を保持）' : replay ? '上映中' : '準備中'
   })
-  text('start', voting ? '投票終了を待っています' : count < 2 ? 'あと1人で開始可' : s.seat ? '主催者が開始します' :
-    !flags.every(Boolean) ? '準備待ち '+flags.filter(Boolean).length+'/'+count : '執筆開始！')
+  text('start', voting ? '投票終了を待っています' : count < 2 ? 'あと1人で開始可' :
+    remaining ? '準備待ち '+(count-remaining)+' / '+count : s.seat ? '主催者が開始します' : '執筆開始！')
+  text('headcount', count+' / 4人')
   text('current', voting ? '投票中' : theme.title)
-  while ($('cards').children.length > s.themes.length) $('cards').lastChild.remove()
-  s.themes.forEach(({title,sub},id) => {
-    let b = $('cards').children[id]
-    if (!b) {
-      b = document.createElement('button')
-      b.type = 'button'
-      for (const tag of ['span','b','small']) b.append(document.createElement(tag))
-      b.onclick = () => state.ballot ? act('/vote',{id,ballot:state.ballot.id}) : act('/theme',{id})
-      $('cards').append(b)
-    }
-    if (id === 6) b.children[0].title = '自由お題の共通イラスト'
-    b.children[1].textContent = title
-    b.children[2].textContent = s.ballot?.result ? s.ballot.result.counts[id] + '票　' + sub : sub
-    b.setAttribute('aria-pressed', voting ? id === s.ballot.mine : title === theme.title)
-  })
+  $('topicArt').hidden = voting
+  $('topicArt').dataset.id = Math.max(0,themeId(s,theme))
+  themeCards(s)
 }
 
 function showPrompt(visible) {
@@ -500,14 +542,20 @@ function render(s) {
   if (prev?.phase !== s.phase || prev?.round !== s.round || prev?.continuing[s.seat] !== s.continuing[s.seat]) {
     notice('')
     window.scrollTo(0,0)
+    // Nobody should lose drawing time behind the rules.
+    if (!waiting) $('rules').close()
   }
+  if (!waiting) showPicker(false)
   if (waiting) {
+    const opened = s.ballot && !s.ballot.result && prev?.ballot?.id !== s.ballot.id
+    // Voting starts on the cards for everyone. A result or a reset returns to the lobby.
+    if (opened) showPicker(true)
+    else if (prev?.ballot && !prev.ballot.result && !(s.ballot && !s.ballot.result)) showPicker(false)
     lobby(s)
-    if (s.ballot && !s.ballot.result && prev?.ballot?.id !== s.ballot.id)
-      $('votePanel').scrollIntoView({block:'start'})
+    if (opened) $('votePanel').scrollIntoView({block:'start'})
     if (s.ballot?.result && (!prev?.ballot?.result || prev?.continuing[s.seat] !== s.continuing[s.seat])) $('result').scrollIntoView({block:'center'})
     if (prev?.ballot && !s.ballot) {
-      if (!s.ballot) notice('参加者が変わったため、投票をリセットしました。')
+      notice('参加者が変わったため、投票をリセットしました。')
       $('nextStep').scrollIntoView({block:'center'})
     }
   } else if (s.phase === 'reading') {
@@ -625,10 +673,11 @@ async function act(action, body = {}) {
         b.classList.remove('rolling')
       }
       if (closed || game !== state.game || $('lobby').hidden) return
-      action = '/theme'
-      body = {id:n%6}
+      pick = n%6
+      return themeCards(state)
     }
     const response = await api(path()+action, {...body, game})
+    if (action === '/theme') pick = null
     if (action === '/transfer') showTransfer((await response.json()).transfer)
     if (action === '/depart') return closeRoom(true)
     if (action === '/end' && (await response.json()).ended) return closeRoom()
@@ -658,6 +707,13 @@ $('panelCount').onchange = e => act('/length',{panelCount:Number(e.target.value)
 $('ready').onclick = () => act('/ready',{ready:!state.ready[state.seat]})
 $('roll').onclick = () => act('/roll')
 $('openVote').onclick = () => act('/ballot')
+$('choose').onclick = () => movePicker(true)
+$('back').onclick = () => movePicker(false)
+$('decide').onclick = async () => {
+  if (pick != null) await act('/theme',{id:pick})
+  // A failed request keeps the choice, so it can be confirmed again.
+  if (pick == null && !closed && !$('lobby').hidden) movePicker(false)
+}
 $('start').onclick = () => act('/start',{ballot:state.ballot?.id})
 $('hidePrompt').onclick = () => showPrompt($('prompt').hidden)
 $('submit').onclick = () => {
@@ -700,9 +756,19 @@ $('claim').onclick = async () => {
   } catch { notice('移動できません。期限切れ・使用済み・開始済みを確認してください。') }
 }
 $('number').oninput = () => {
+  const digits = $('number').value.replace(/\D/g,'').slice(0,8)
+  if ($('number').value !== digits) $('number').value = digits
   text('go',$('number').value ? '番号で参加' : 'ルームを作る')
 }
-$('numberLabel').hidden = !!room
+$('join').onclick = e => {
+  if ($('number').value) return
+  e.preventDefault()
+  notice('部屋番号を入力してください。')
+  $('number').focus()
+}
+$('rulesHome').onclick = $('rulesLobby').onclick = () => $('rules').showModal()
+$('rulesClose').onclick = () => $('rules').close()
+$('byNumber').hidden = !!room
 if (transferKey) {
   history.replaceState(null,'','/?room='+encodeURIComponent(room))
   $('enter').hidden = true
@@ -730,7 +796,8 @@ if (transferKey) {
 if (auth) connect()
 else if (room && !transferKey) {
   $('formatChoice').hidden = true
-  text('hint','名前を入力して招待されたルームに参加しましょう。')
+  $('hint').hidden = true
+  $('go').removeAttribute('aria-describedby')
   text('go','ルームに参加')
   if (!invite) {
     $('go').disabled = true

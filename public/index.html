@@ -16,37 +16,51 @@
 <header>
 <h1><img src="/logo.webp" width="900" height="506" alt="漫画家になろう"></h1>
 <strong id="format">2〜4人の編集部　オンライン試遊版</strong>
+<button id="rulesLobby" class="rules" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v14M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1z"/></svg>ルール</button>
+<div id="pickBar"><button id="back" type="button" aria-label="待合室に戻る"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3 7 12l9 9"/></svg></button><h2>お題を選ぶ</h2></div>
 </header>
 <p id="notice" role="status"></p>
 <section id="entry">
-<h2>ひとり1コマずつ、みんなで1話！</h2>
+<div class="strip" aria-hidden="true"><div><span></span><span></span><span></span></div></div>
+<h2 class="band"><span>コマを分担して、</span><span>みんなで一つの物語を作ろう！</span></h2>
+<div class="panel join">
+<div class="head"><h2>ルームに入る</h2></div>
 <p id="hint">ルームを作って、仲間を1〜3人招待しよう。</p>
 <div id="returns"></div>
 <button type="button" id="claim" hidden>この端末で席を引き継ぐ</button>
 <form id="enter">
-<label id="numberLabel">番号で参加する場合は8桁を入力<input id="number" inputmode="numeric" maxlength="9" placeholder="1234 5678"></label>
-<label hidden id="visibility"><input type="checkbox" id="listed">公開ルームにする</label>
-<div id="directory"></div>
 <label for="name">ペンネーム</label>
 <input id="name" maxlength="16" required autocomplete="nickname" placeholder="例　アカネ先生">
-<label><input id="named" type="checkbox" checked>作品に名前を載せる</label>
 <button id="go" aria-describedby="hint" type="submit">ルームを作る</button>
+<label class="check"><input id="named" type="checkbox" checked>作品に名前を載せる</label>
+<label class="check" hidden id="visibility"><input type="checkbox" id="listed">公開ルームにする</label>
+<div id="byNumber">
+<label for="number">部屋番号（8桁）</label>
+<div><input id="number" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678"><button id="join" type="submit">参加する</button></div>
+</div>
+<div id="directory"></div>
 </form>
-<p class="explain">全員が作者名入りのPNGを保存できます。名前を載せない場合は「作者1」などと表示します。同じブラウザーでは最長24時間、席に戻れます。共有端末では退出してください。</p>
+</div>
+<button id="rulesHome" class="rules" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v14M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1z"/></svg>ルール</button>
 </section>
 <section id="lobby" hidden>
-<footer><div><strong id="nextStep" role="status"></strong><span id="themeLabel">選択中</span>　<b id="current"></b>
-<button id="openVote" type="button" hidden>みんなで投票（20秒）</button></div><button id="ready" type="button">準備完了</button><button id="start" type="button" disabled>執筆開始！</button></footer>
-<aside>
-<h2>参加メンバー</h2>
-<div id="seats">
-<div><span></span><b></b><small></small></div>
-<div><span></span><b></b><small></small></div>
-<div><span></span><b></b><small></small></div>
-<div><span></span><b></b><small></small></div>
+<div id="votePanel" hidden>
+<strong id="voteTime" role="timer"></strong>
+<span id="voteStatus" role="status"></span>
 </div>
-<div class="row"><input id="invite" aria-label="招待URL" readonly><button id="copy" type="button">招待URLをコピー</button></div>
+<div id="waiting">
+<aside class="panel">
+<div class="head"><h2>参加メンバー</h2><b id="headcount"></b></div>
+<div id="seats">
+<div><span></span><em></em><b></b><small></small></div>
+<div><span></span><em></em><b></b><small></small></div>
+<div><span></span><em></em><b></b><small></small></div>
+<div><span></span><em></em><b></b><small></small></div>
+</div>
+<div class="share">
 <p id="roomNo"></p>
+<div><button id="copy" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h12v12H9zM5 15H3V3h12v2"/></svg>招待URLをコピー</button><input id="invite" aria-label="招待URL" readonly></div>
+</div>
 <div id="membership">
 <details><summary>名前・作者表記・端末の変更</summary>
 <label>ペンネーム<input id="rename" maxlength="16"></label>
@@ -57,24 +71,9 @@
 <input readonly id="moveURL" aria-label="移動用URL"><button id="moveCopy">URLをコピー</button><canvas id="qr" aria-label="移動用QRコード"></canvas></div></details>
 <div id="release"></div></div>
 <button hidden id="recruit">前作を削除して追加募集へ</button>
-<label id="formatChoice">作品の長さ<select id="panelCount"></select></label>
-<label>1回の作画時間（主催者が選択）<select id="duration"><option value="120">120秒（標準）</option><option value="90">90秒</option></select></label>
-<details class="explain"><summary>遊び方・時間切れについて</summary>
-主催者が直接選ぶか、みんなで投票します。1人1票で、全員の投票または20秒経過で確定します。最多票が同数なら抽選、全員未投票なら元のお題です。投票後は選び直せません。入退室があると投票はリセットされます。人数が変わると作品の長さは標準に戻ります。<br>
-① 投票結果を確認したら、主催者を含め全員が「準備完了」を押します。<br>
-② 主催者が「執筆開始！」を押したら、初回は10秒間お題と自分だけの指示を読んでから、全員同時に描きます。他の人の絵は上映まで秘密です。<br>
-③ 描けたら「脱稿」で提出。時間切れで自動提出し、届かなければ保存済みの下書き、なければ空きコマになります。<br>
-④ 全員の作画が終わると、絵と指示を順に自動上映します。
-</details>
-<div class="row"><button type="button" id="leave">退出して席を空ける</button></div>
-<p class="explain" id="leaveHelp" hidden></p>
 </aside>
-<article>
-<div id="votePanel" hidden>
-<strong id="voteTime" role="timer"></strong>
-<span id="voteStatus" role="status"></span>
-</div>
-<div class="row"><h2>共通のお題</h2><button id="roll" type="button">ルーレット！</button></div>
+<section class="panel theme">
+<div class="head"><h2>今回のお題</h2><span id="themeLabel">選択中</span></div>
 <section id="result" aria-live="polite" hidden>
 <strong id="outcome"></strong>
 <canvas id="art" width="320" height="320" role="img"></canvas>
@@ -83,11 +82,36 @@
 <h3 id="winner"></h3>
 <p id="description"></p>
 </section>
+<div class="topic">
+<span id="topicArt" class="pic" aria-hidden="true"></span>
+<div><b id="current"></b><button id="choose" type="button">お題を選ぶ</button><button id="openVote" type="button" hidden>みんなで投票（20秒）</button></div>
+</div>
+<div class="settings">
+<label id="formatChoice"><span>作品の長さ</span><select id="panelCount"></select></label>
+<label><span>1回の作画時間</span><select id="duration"><option value="120">120秒（標準）</option><option value="90">90秒</option></select></label>
+</div>
+</section>
+<footer class="dock">
+<strong id="nextStep" role="status"></strong>
+<button id="ready" type="button" aria-pressed="false"><span>準備完了</span><span class="undo" aria-hidden="true">× 取り消す</span></button>
+<button id="start" type="button" disabled>執筆開始！</button>
+<button type="button" id="leave">退出して席を空ける</button>
+<p class="explain" id="leaveHelp" hidden></p>
+</footer>
+</div>
+<article id="picker">
+<div class="panel">
+<div class="head"><h2>お題カード</h2></div>
+<div id="deck">
 <div id="cards"></div>
-<form id="free" class="row">
-<input id="keyword" aria-label="自由お題のキーワード" maxlength="24" required placeholder="キーワード">
-<button type="submit">自由お題を作る</button>
+<button id="roll" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#fff" stroke="currentColor" stroke-width="8"/><path d="M32 5v54M5 32h54M13 13l38 38M51 13 13 51" stroke="currentColor" stroke-width="6"/><circle cx="32" cy="32" r="9" fill="#ca211a" stroke="currentColor" stroke-width="6"/></svg><span>ルーレット！</span></button>
+</div>
+</div>
+<form id="free" class="panel">
+<div class="head"><h2>自由お題</h2></div>
+<div><input id="keyword" aria-label="自由お題のキーワード" maxlength="24" required placeholder="キーワード"><button type="submit">作る</button></div>
 </form>
+<div class="dock"><button id="decide" type="button">このお題にする</button></div>
 </article>
 </section>
 <section id="reading" hidden>
@@ -113,5 +137,28 @@
 </section>
 <section id="ended" hidden><h2>この部屋は終了しました</h2><p>主催者による解散、期限切れ、または参加資格の失効です。</p><a href="/">新しい部屋を作る</a></section>
 </main>
+<dialog id="rules" aria-labelledby="rulesTitle">
+<div class="head"><h2 id="rulesTitle">ルール</h2><button id="rulesClose" type="button" aria-label="ルールを閉じる">×</button></div>
+<ol>
+<li><svg viewBox="0 0 80 60" aria-hidden="true"><g fill="#fff" stroke="currentColor" stroke-width="3"><path d="m8 18 18-5 9 32-18 5z"/><path d="m72 18-18-5-9 32 18 5z"/><path fill="#fbd75f" d="M29 8h22v38H29z"/></g><path d="m34 27 5 5 8-10" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+<div><h3>お題を決める</h3><p>主催者がカード、ルーレット、自由お題から選びます。みんなで投票して決めることもできます。</p></div></li>
+<li><svg viewBox="0 0 80 60" aria-hidden="true"><g fill="#fff" stroke="currentColor" stroke-width="3"><circle cx="16" cy="18" r="8"/><circle cx="40" cy="18" r="8"/><circle cx="64" cy="18" r="8"/><path fill="#fbd75f" d="M4 50V40q12-14 24 0v10zM28 50V40q12-14 24 0v10zM52 50V40q12-14 24 0v10z"/></g></svg>
+<div><h3>全員が「準備完了」を押す</h3><p>主催者も押します。全員そろったら、主催者が「執筆開始！」を押します。</p></div></li>
+<li><svg viewBox="0 0 80 60" aria-hidden="true"><path fill="#fff" stroke="currentColor" stroke-width="3" d="M6 6h46v46H6z"/><path fill="none" stroke="currentColor" stroke-width="3" d="M14 18h30M14 28h30M14 38h18"/><path fill="#d2463a" stroke="currentColor" stroke-width="3" d="m42 44 24-28 8 7-24 28-11 3z"/></svg>
+<div><h3>自分だけの指示を見て、同時に描く</h3><p>初回は10秒間、お題と指示を読む時間があります。作画は1回120秒（標準）または90秒です。ほかの人の絵は上映まで秘密です。</p></div></li>
+<li><svg viewBox="0 0 80 60" aria-hidden="true"><circle cx="28" cy="32" r="21" fill="#fff" stroke="currentColor" stroke-width="3"/><path fill="none" stroke="currentColor" stroke-width="4" d="M28 18v14l9 6M22 5h12"/><path fill="#fbd75f" stroke="currentColor" stroke-width="3" d="M52 18h16v14h8L60 50 44 32h8z"/></svg>
+<div><h3>描けたら「脱稿」</h3><p>時間切れになると、描いたところまで自動で提出します。届かなかったときは保存済みの下書きを使い、下書きもなければ空きコマになります。</p></div></li>
+<li><svg viewBox="0 0 80 60" aria-hidden="true"><path fill="#fff" stroke="currentColor" stroke-width="3" d="M6 6h68v40H6z"/><path fill="#fbd75f" stroke="currentColor" stroke-width="3" d="m33 15 18 11-18 11z"/><path stroke="currentColor" stroke-width="4" d="M24 55h32"/></svg>
+<div><h3>みんなで上映</h3><p>絵と指示を1コマずつ順番に上映します。終わったら、全員がPNGで保存できます。</p></div></li>
+</ol>
+<details><summary>くわしい決まり</summary><ul>
+<li>投票は1人1票で、全員の投票または20秒経過で確定します。同数なら抽選、全員未投票なら元のお題です。投票後は選び直せません。入退室があると投票はリセットされます。</li>
+<li>人数が変わると、作品の長さは標準に戻ります。</li>
+<li>名前を載せない場合、作品には「作者1」などと表示します。</li>
+<li>部屋の期限は24時間です。同じブラウザーなら、その間は席に戻れます。共有端末では退出してください。</li>
+<li>開始前に通信が約30秒途切れると、席を残して準備を解除します。戻ったら、もう一度「準備完了」を押してください。</li>
+<li>2分以上応答がない席は、主催者が空けられます。</li>
+</ul></details>
+</dialog>
 <p id="version"></p>
 </html>

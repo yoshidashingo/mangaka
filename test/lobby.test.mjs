@@ -283,6 +283,11 @@ async function play(pages, origin, count, newPage) {
     // Do not print the invite if navigation fails.
     await page.goto(url).catch(() => assert.fail('入室画面に移動できません'))
     await page.locator('#name').fill(names[i])
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    assert.ok(await page.locator('#rules').isHidden())
+    await page.locator('#rulesHome').click()
+    assert.equal(await page.locator('#rules li:visible').count(), 5)
+    await page.locator('#rulesClose').click()
     if (i === 0) await screenshot(page, prefix + '-entry')
     await page.locator('#go').click()
     await page.locator('#lobby').waitFor()
@@ -309,6 +314,7 @@ async function play(pages, origin, count, newPage) {
     old.once('dialog', dialog => dialog.accept())
     await old.locator('#leave').click()
     await old.locator('#left').waitFor()
+    assert.equal(await old.locator('#left').getByRole('button').count(), 0)
     await lastSeat.filter({hasText:'空席'}).waitFor()
     for (const page of [host, guest]) {
       await page.locator('#ready[aria-pressed=false]').waitFor()
@@ -342,8 +348,10 @@ async function play(pages, origin, count, newPage) {
   assert.equal(await length.inputValue(), choices[0])
   if (String(count) !== choices[0]) await length.selectOption(String(count))
   const card = host.locator('#cards button').nth(1)
-  let title = await card.locator('b').innerText()
+  let title = await card.locator('b').textContent()
+  await host.locator('#choose').click()
   await card.click()
+  await host.locator('#decide').click()
   for (const other of pages.slice(1)) {
     assert.equal(await other.locator('#panelCount:visible:enabled').count(), 0)
     assert.equal(await other.locator('#cards button:visible:enabled').count(), 0)
@@ -383,9 +391,10 @@ async function play(pages, origin, count, newPage) {
   await returning.locator('#lobby').waitFor()
   assert.equal(await returning.locator('.me b').innerText(), names[n - 1])
   assert.equal(await returning.locator('#current').innerText(), title)
+  assert.ok(await returning.locator('#picker').isHidden())
   if (n === 4) {
     // Real duration, including a vote change, a reload and one abstention.
-    title = await host.locator('#cards button b').nth(2).innerText()
+    title = await host.locator('#cards button b').nth(2).textContent()
     await host.locator('#openVote').click()
     await Promise.all(pages.map(async (page, seat) => {
       await page.locator('#voteTime').waitFor()
@@ -411,6 +420,7 @@ async function play(pages, origin, count, newPage) {
     await host.locator('#start:enabled').waitFor()
     for (const page of pages) {
       await page.locator('#result').waitFor()
+      assert.ok(await page.locator('#picker').isHidden(), '投票が終わると待合室に戻る')
       assert.equal(await page.locator('#winner').innerText(), title)
       assert.match(await page.locator('#outcome').innerText(), /2票/)
       await page.locator('#art[data-status=ready]').waitFor()
@@ -511,8 +521,10 @@ async function play(pages, origin, count, newPage) {
   if (n === 3 && count === 6) {
     // Try the short story in the same room, with new prompts and blank canvases.
     await length.selectOption('3')
+    await host.locator('#choose').click()
     await host.locator('#free #keyword').fill('放課後')
     await host.locator('#free button').click()
+    await host.locator('#decide').filter({hasText:'このお題にする'}).click()
     await Promise.all(pages.map(async p => {
       await p.locator('#current').filter({hasText:'放課後の大波乱'}).waitFor()
       assert.equal(await p.locator('#panelCount').inputValue(), '3')

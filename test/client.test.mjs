@@ -10,7 +10,7 @@ function element() {
   const node = {
     children:[], dataset:{}, style:{}, hidden:false, disabled:false, textContent:'', value:'',
     classList:{add() {}, remove() {}, toggle() {}},
-    setAttribute() {}, scrollIntoView() {}, getAnimations:() => [], animate() {}, remove() {},
+    setAttribute() {}, removeAttribute() {}, close() {}, focus() {}, scrollIntoView() {}, getAnimations:() => [], animate() {}, remove() {},
     append(...items) { node.children.push(...items) },
     replaceChildren(...items) { node.children = items; node.textContent = '' },
     querySelector:() => null
@@ -201,4 +201,30 @@ test('T05 自動提出の失敗後、状態取得が止まっていても450ms�
   assert.equal(uploads.length, 2)
   assert.equal(uploads[1], uploads[0])
   assert.equal(app.run('sheet.done'), true)
+})
+
+test('お題は「このお題にする」を押すまで送らず、失敗したら選択を残す', async () => {
+  const sent = []
+  let ok = false
+  const app = openApp(async (url, options) => {
+    if (options.method === 'GET') return {ok:true, headers:new Map([['X-Server-Time','0']]), json:async () => ({version:1})}
+    sent.push([url, JSON.parse(options.body)])
+    return {ok, status:500}
+  })
+  app.run(`state = {phase:'lobby', version:1, game:1, seat:0, players:['A','B'], ready:[false,false], panelOptions:[4,6],
+    themes:['甲','乙','丙'].map(title => ({title, sub:''})), theme:{title:'甲'}}
+    themeCards(state)
+    $('cards').children[1].onclick()`)
+  assert.deepEqual(sent, [])
+  await app.run("$('decide').onclick()")
+  assert.deepEqual(sent, [['/api/rooms/r/theme', {id:1, game:1}]])
+  assert.equal(app.run('pick'), 1)
+  ok = true
+  await app.run("$('decide').onclick()")
+  assert.equal(sent.length, 2)
+  assert.equal(app.run('pick'), null)
+  // Choosing the current theme again needs no request.
+  app.run("$('cards').children[0].onclick()")
+  await app.run("$('decide').onclick()")
+  assert.equal(sent.length, 2)
 })
