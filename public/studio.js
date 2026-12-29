@@ -451,6 +451,8 @@ window.createStudio = function createStudio(container) {
       this.load(image)
       items = draft.items
       effect = draft.effect
+      // A local snapshot can be newer than the server draft: it must not count as untouched.
+      revision++
       render()
       sync()
     },

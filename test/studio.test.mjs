@@ -237,6 +237,7 @@ test('作画スタジオ', async t => {
       image.close()
     },draft)
     assert.equal(await png(),finished)
+    assert.ok(await page.evaluate(()=>editor.revision > 0), '復元した下書きは未編集扱いにしない')
     assert.ok(await page.locator('[data-op=undo]').isDisabled())
     await page.click('[data-effect=none]')
     await mode('select')

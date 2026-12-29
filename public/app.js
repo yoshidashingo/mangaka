@@ -10,7 +10,7 @@ const invite = new URLSearchParams(location.hash.slice(1)).get('invite')
 const key = () => 'manga:' + room
 let auth = room && JSON.parse(sessionStorage.getItem(key()))
 // The room token, not the pen name, authenticates a returning seat.
-const transferKey = new URLSearchParams(location.hash.slice(1)).get('move')
+let transferKey = new URLSearchParams(location.hash.slice(1)).get('move')
 if (transferKey) auth = null
 const readLocal = key => {
   try { return JSON.parse(localStorage.getItem(key)) } catch { return null }
@@ -22,6 +22,9 @@ function writeLocal(key, data) {
     return true
   } catch { return false }
 }
+// A reload drops #move from the address: resume a claim that never got its answer.
+const unfinished = room && !auth && !invite && readLocal('mk-claim:' + room)
+if (!transferKey && unfinished?.until > Date.now()) transferKey = unfinished.key
 function savedKeys(prefix) {
   try { return Object.keys(localStorage).filter(k=>k.startsWith(prefix)) } catch { return [] }
 }
@@ -747,13 +750,23 @@ $('recruit').onclick = () => {
 $('depart').onclick = () => {
   if (!screening.saving && confirm('保存は済みましたか？ 退出後はこの作品を開けません。')) act('/depart')
 }
+let claimAttempt
 $('claim').onclick = async () => {
   $('claim').disabled = true
+  // Kept until the seat arrives, so a retry (or reopening the link) can recover a lost response.
+  const store = 'mk-claim:' + room
+  const saved = readLocal(store)
+  claimAttempt = saved?.key === transferKey ? saved.attempt : claimAttempt || globalThis.crypto?.randomUUID?.()
+  if (claimAttempt) writeLocal(store, {key:transferKey, attempt:claimAttempt, until:Date.now() + 300000})
   try {
-    auth = await (await api(path()+'/claim',{key:transferKey,device})).json()
+    auth = await (await api(path()+'/claim',{key:transferKey,device,attempt:claimAttempt})).json()
+    writeLocal(store, null)
     sessionStorage.setItem(key(), JSON.stringify(auth))
     connect()
-  } catch { notice('移動できません。期限切れ・使用済み・開始済みを確認してください。') }
+  } catch {
+    $('claim').disabled = false
+    notice('移動できませんでした。通信を確認して、もう一度押してください。期限切れ・使用済み・開始済みの場合は移動できません。')
+  }
 }
 $('number').oninput = () => {
   const digits = $('number').value.replace(/\D/g,'').slice(0,8)
