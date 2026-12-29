@@ -122,11 +122,14 @@
 <p id="readPrompt"></p>
 </section>
 <section id="work" aria-labelledby="topic" hidden>
-<div class="story"><h2 id="topic"></h2><strong id="role"></strong><span id="round"></span></div>
-<div class="timer">残り <b id="clock"></b> 秒　締切 <span id="deadline"></span><button id="hidePrompt" type="button">指示を隠す</button></div>
+<div class="story">
+<h2 id="topic"></h2>
+<div class="aux"><span>締切 <span id="deadline"></span> 自動提出</span><button id="hidePrompt" type="button">指示を隠す</button></div>
+<div class="timer"><strong id="role"></strong><span id="round"></span><span class="left"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M12 9v5l3 2M9 2h6"/></svg>残り <b id="clock"></b> 秒</span></div>
+</div>
 <p id="prompt"></p>
 <div id="studio"></div>
-<div id="finish"><div id="progress"><span id="tally" role="status"></span><small>時間切れで自動提出</small><small id="draftStatus" role="status"></small></div><button id="submit" type="button">完成！ 脱稿</button></div>
+<div id="finish"><div id="progress"><span id="tally" role="status"></span><small id="draftStatus" role="status"></small></div><button id="submit" type="button">完成！ 脱稿</button></div>
 </section>
 <button type="button" id="depart" hidden>退出する</button>
 <section id="show" hidden></section>

@@ -256,3 +256,40 @@ test('引き継ぎ中に再読み込みしても同じキーと試行IDで再開
   await reloaded.run("$('claim').onclick()")
   assert.deepEqual([sent[1].key, sent[1].attempt], ['k1', sent[0].attempt])
 })
+
+test('擬音は種類ごとの絵柄で描き、文字を直しても、絵柄の記録がない下書きでも絵柄を保つ', () => {
+  const context = vm.createContext({window:{}, Path2D:class { constructor(d) { this.d = d } }})
+  vm.runInContext(source('parts.js'), context)
+  const parts = context.window.mangaParts
+  const colors = part => {
+    const used = [], stack = []
+    const ctx = new Proxy({fillStyle:''}, {
+      get:(target, key) => key === 'fill' || key === 'fillText' ? () => used.push(target.fillStyle) :
+        key === 'save' ? () => stack.push({...target}) : key === 'restore' ? () => Object.assign(target, stack.pop()) :
+        key in target ? target[key] : () => {}
+    })
+    parts.draw(ctx, part)
+    assert.equal(stack.length, 0)
+    return used.join()
+  }
+  const make = text => parts.create('sfx', text, 400, 300)
+  assert.equal(parts.stamps.length, 6)
+  assert.equal(new Set(parts.stamps.map(text => colors(make(text)))).size, 6)
+  for (const text of parts.stamps) {
+    const part = make(text), box = JSON.stringify(parts.bounds(part)), drawn = colors(part)
+    delete part.art
+    assert.equal(colors(part), drawn)
+    part.art = text
+    for (const words of ['ばーん', 'あ\n\nい', '長'.repeat(40), '!']) {
+      part.text = words
+      assert.ok(colors(part))
+      assert.equal(JSON.stringify(parts.bounds(part)), box)
+    }
+  }
+  const old = {...make('ゴゴゴ'), text:'ゴゴゴ…', art:undefined}
+  assert.deepEqual(parts.bounds(old), parts.bounds(make('ゴゴゴ')))
+  // A chosen pen colour still tints the lettering, as it did before. Black keeps the artwork.
+  const plain = colors(make('ドン!!'))
+  assert.equal(colors({...make('ドン!!'), ink:'#151219'}), plain)
+  assert.match(colors({...make('ドン!!'), ink:'#155acb'}), /#155acb/)
+})

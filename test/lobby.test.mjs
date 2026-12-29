@@ -33,6 +33,11 @@ async function pixels(locator) {
   })
 }
 
+async function openTab(page, name) {
+  const tab = page.locator('[data-tab=' + name + ']')
+  if (await tab.isVisible()) await tab.click()
+}
+
 async function draw(page, seat, round) {
   const paper = page.locator('#paper')
   await paper.scrollIntoViewIfNeeded()
@@ -67,11 +72,13 @@ async function draw(page, seat, round) {
   // Keep editable parts selected when submitting. Screens and downloads
   // must match the flattened paper even for auto-submit and restored drafts.
   if (seat === 0) {
+    await openTab(page, 'bubble')
     await page.locator('[data-part=normal]').click()
     await page.locator('#dialogue').fill('第' + round + '話！')
     await page.locator('#vertical').check()
     await page.locator('[data-op=apply]').click()
   } else {
+    await openTab(page, 'effect')
     await page.locator('[data-effect=focus]').click()
     const point = page.locator('.ink-center')
     await point.scrollIntoViewIfNeeded()
@@ -84,6 +91,7 @@ async function draw(page, seat, round) {
     assert.ok(Math.abs((await point.boundingBox()).x - handle.x - 40) < 2)
     assert.notDeepEqual(await pixels(paper), before)
     await touch.detach()
+    await openTab(page, 'sfx')
     await page.locator('[data-sfx]').nth(seat).tap()
   }
   assert.ok(await page.locator('.ink-selection').isVisible())

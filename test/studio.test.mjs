@@ -23,7 +23,15 @@ test('作画スタジオ', async t => {
   const paper = page.locator('#paper')
   const selection = page.locator('.ink-selection')
   const op = name => page.click('[data-op="' + name + '"]')
-  const mode = name => page.click('[data-mode="' + name + '"]')
+  // Narrow screens keep the tools behind four tabs. Wide screens show them all.
+  const open = async name => {
+    const tab = page.locator('[data-tab="' + name + '"]')
+    if (await tab.isVisible()) await tab.click()
+  }
+  const mode = async name => {
+    if (name !== 'select') await open('draw')
+    await page.click('[data-mode="' + name + '"]')
+  }
   const png = async () => digest(await page.evaluate(() => editor.png()))
   const reset = () => page.evaluate(() => editor.reset())
   const blank = await png()
@@ -254,6 +262,7 @@ test('作画スタジオ', async t => {
       for (const width of [320,390,768]) {
         await page.setViewportSize({width,height:850})
         await reset()
+        await open('effect')
         for (const effect of ['speed','flash','none','focus']) {
           const button = page.locator('[data-effect='+effect+']')
           await button.tap()
@@ -362,15 +371,18 @@ test('作画スタジオ', async t => {
   await t.test('320px幅でも横にはみ出さず、タップした位置に描画できる', async () => {
     await page.setViewportSize({ width: 320, height: 640 })
     await reset()
+    await open('effect')
     for (const key of ['speed','flash','focus','none']) {
       const button = page.locator('[data-effect=' + key + ']')
       await button.tap()
       assert.equal(await button.getAttribute('aria-pressed'), 'true')
       assert.ok(await button.evaluate(b => b.scrollWidth <= b.clientWidth))
     }
+    await open('draw')
     await page.tap('[data-mode="marker"]')
     await paper.tap()
     assert.deepEqual(await pixel(400, 300), [21, 18, 25, 255])
+    await open('sfx')
     await page.locator('[data-sfx]').first().tap()
     assert.ok(await selection.isVisible())
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -410,6 +422,42 @@ test('作画スタジオ', async t => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   })
 
+  await t.test('4タブは1つずつ開き、広い画面では全部の道具が原稿の左右に出て、編集状態が残る', async () => {
+    await reset()
+    const groups = ['draw', 'bubble', 'sfx', 'effect']
+    const visible = async () => {
+      const shown = []
+      for (const name of groups) if (await page.locator('[data-group=' + name + ']').isVisible()) shown.push(name)
+      return shown
+    }
+    for (const name of groups) {
+      await open(name)
+      assert.deepEqual(await visible(), [name])
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
+    await open('sfx')
+    await page.locator('[data-sfx]').first().tap()
+    const stamped = await png()
+    await page.setViewportSize({ width:1440, height:810 })
+    assert.deepEqual(await visible(), groups)
+    assert.equal(await png(), stamped)
+    // At every edge the actions stay on the paper, clear of the part and its handle.
+    const view = await page.locator('.ink-view').boundingBox()
+    for (const [u, v] of [[0,0],[1,0],[0,1],[1,1],[.5,.5]]) {
+      const from = await selection.boundingBox()
+      const x = from.x + from.width / 2, y = from.y + from.height / 2
+      await drag(x, y, view.x + view.width * u - x, view.y + view.height * v - y)
+      const part = await selection.boundingBox(), menu = await page.locator('.ink-edit').boundingBox()
+      assert.ok(menu.x >= part.x + part.width || menu.x + menu.width <= part.x ||
+        menu.y >= part.y + part.height || menu.y + menu.height <= part.y)
+      assert.ok(menu.x >= view.x && menu.y >= view.y && menu.x + menu.width <= view.x + view.width &&
+        menu.y + menu.height <= view.y + view.height)
+    }
+    await page.setViewportSize({ width:320, height:640 })
+    assert.ok(await selection.isVisible())
+    assert.deepEqual(await visible(), ['sfx'])
+  })
+
   await t.test('ピンクと自由色で描き、塗り、元に戻し、次の原稿では黒に戻る', async () => {
     await reset()
     const picker = page.getByLabel('自由色')
@@ -439,6 +487,7 @@ test('作画スタジオ', async t => {
 
   await t.test('記号を配置したあとに拡縮し、原稿の表示倍率とは独立して取り消せる', async () => {
     await reset()
+    await open('sfx')
     await page.locator('[data-sfx="！？"]').tap()
     const original = await png()
     const initial = await selection.boundingBox()

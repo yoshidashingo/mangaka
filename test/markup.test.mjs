@@ -37,6 +37,7 @@ test('idは重複せず、ラベル・説明・図形の参照先がある', () 
 
 test('CSPで動かない書き方をしない', () => {
   assert.doesNotMatch(html, /\sstyle="|\son\w+="|<style|<script(?![^>]*\ssrc=)/)
+  for (const [name, source] of scripts) if (name !== 'qr.js') assert.doesNotMatch(source, /<[^>`]*\sstyle=/, name)
   // img-src allows only 'self' and blob:, including backgrounds.
   for (const name of ['style.css', 'studio.css', 'screening.css']) assert.doesNotMatch(read(name), /url\(["']?data:/)
 })

@@ -2,55 +2,82 @@
 window.createStudio = function createStudio(container) {
   const parts = window.mangaParts
   const sizes = { gpen:7, marupen:3, marker:16, tone:22, eraser:18 }
-  const effects = { none:'効果なし', focus:'集中線', speed:'スピード線', flash:'フラッシュ' }
+  const effects = { none:'なし', focus:'集中線', speed:'スピード線', flash:'フラッシュ' }
   const tails = { bl:'左下', br:'右下', tl:'左上', tr:'右上', none:'なし' }
   const bubbles = { normal:'丸吹き出し', shout:'叫び', thought:'心の声', plain:'文字のみ' }
-  const stamps = ['ドン!!', 'ゴゴゴ…', '！？', 'ドカーン!!', 'シーン…', 'ズコーッ!!']
-  function buttons(key, labels) {
-    return Object.entries(labels).map(([value, label]) =>
-      `<button type="button" data-${key}="${value}">${label}</button>`).join('')
+  const icons = {
+    gpen:'<path d="M12 2 6 13l3 8h6l3-8zM12 3v9"/><circle cx="12" cy="14" r="1.6"/>',
+    marupen:'<path d="m3 21 2-6L17 3l4 4L9 19z"/>',
+    marker:'<path fill="currentColor" stroke="none" d="M18 3l4 4-9 10-5-4zM7 14l5 4c-3 3-6 3-10 3 2-2 2-5 5-7z"/>',
+    tone:'<path stroke-width="4" d="M4 5h0M12 5h0M20 5h0M8 12h0M16 12h0M4 19h0M12 19h0M20 19h0"/>',
+    bucket:'<path d="M10 3 2 12l8 7 9-8z"/><path fill="currentColor" d="M20 13q-5 7 0 8 5-1 0-8z"/>',
+    eraser:'<path d="M14 3 3 14l6 6h4l8-9zM8 9l8 8M9 20h12"/>',
+    draw:'<path d="m3 21 2-7L16 3l5 5L10 19zM12 7l5 5"/>',
+    bubble:'<path d="M12 3a9 8.5 0 1 1-4 16l-5 2 1.5-5A9 8.5 0 0 1 12 3z"/>',
+    sfx:'<path d="m12 2 2.5 5.5L20 6l-1.5 6L20 18l-5.5-1.5L12 22l-2.5-5.5L4 18l1.5-6L4 6l5.5 1.5z"/>',
+    effect:'<path d="M12 2v5M12 17v5M2 12h4M18 12h4M4 4l4 4M16 16l4 4M20 4l-4 4M8 16l-4 4"/>',
+    undo:'<path d="M8 4 3 9l5 5M3 9h12q6 0 6 6v4"/>', redo:'<path d="m16 4 5 5-5 5M21 9H9q-6 0-6 6v4"/>',
+    select:'<path d="M5 2v17l5-4 3 7 3-1-3-7h6z"/>', zoom:'<circle cx="10" cy="10" r="7"/><path d="m15 15 7 7M10 7v6M7 10h6"/>',
+    pan:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',
+    clear:'<path d="M3 6h18M8 6V3h8v3M5 6l1.5 15h11L19 6"/>',
+    edit:'<path d="m4 20 1-5L16 4l4 4L9 19zM13 21h8"/>', vertical:'<path d="M5 3v17l-3-4M5 20l3-4M13 3v18M19 3v12"/>',
+    tail:'<path d="M5 14a7.5 7.5 0 1 1 13 2M20 21l-7-1 5-4z"/>', shrink:'<path d="M4 12h16"/>', grow:'<path d="M4 12h16M12 4v16"/>'
   }
+  icons.delete = icons.clear
+  const icon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`
+  function buttons(key, labels, picture = () => '') {
+    return Object.entries(labels).map(([value, label]) =>
+      `<button type="button" data-${key}="${value}">${picture(value)}<span>${label}</span></button>`).join('')
+  }
+  // Swatches show only a colour. The name is their accessible label.
+  const swatches = labels => Object.entries(labels).map(([value, label]) =>
+    `<button type="button" data-ink="${value}" aria-label="${label}" title="${label}"><i></i></button>`).join('')
+  // One set of controls. The stylesheet puts them beside the paper, or behind four tabs on a narrow screen.
   container.innerHTML = `
-    <div class="ink-tools">
-      <strong>ペンと塗り</strong>
-      <div class="ink-pens">${buttons('mode', {
-        gpen:'Gペン', marupen:'丸ペン', marker:'ベタ太', tone:'網点', bucket:'バケツ', eraser:'消しゴム'
-      })}</div>
-      <div class="ink-colors">${buttons('ink', {'#151219':'黒','#ffffff':'白','#d8271b':'赤',
-        '#155acb':'青','#147648':'緑','#ffe050':'黄','#ff86b8':'ピンク'})}
-        <label>自由色<input id="ink-color" type="color" value="#151219" aria-label="自由色"></label>
-      </div>
-      <div class="ink-sizes">${buttons('size', {3:'細',7:'中',16:'太'})}</div>
-      <label>太さ <output id="brush-value" for="brush"></output>
-        <input id="brush" aria-label="線の太さ" type="range" min="2" max="34" step="1">
-      </label>
-      ${buttons('op', { clear:'全消し' })}
-    </div>
     <div class="ink-desk">
-      <div class="ink-history">
-        ${buttons('op', { undo:'↶ 戻す', redo:'進む', zoom:'2倍に拡大', pan:'表示移動' })}
-      </div>
       <div class="ink-view">
         <div class="ink-page">
           <canvas id="paper" width="800" height="600" aria-label="原稿用紙。指やマウスで描けます"></canvas>
-          <div class="ink-selection" hidden></div>
+          <div class="ink-selection" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V6h5M6 6l12 12M18 13v5h-5"/></svg></div>
           <span class="ink-center" title="ドラッグして集中線の中心を移動" hidden></span>
         </div>
       </div>
       <div class="ink-help" role="status"></div>
-      <div class="ink-edit" hidden>
-        ${buttons('op', {shrink:'小さく', grow:'大きく', edit:'文字編集', vertical:'縦書き', tail:'しっぽ', delete:'削除'})}
+      <div class="ink-edit" role="group" aria-label="選んだパーツ" hidden>
+        <strong></strong>
+        ${buttons('op', {shrink:'小さく', grow:'大きく', edit:'文字を直す', vertical:'縦書き', tail:'しっぽ', delete:'削除'}, icon)}
+      </div>
+    </div>
+    <div class="ink-side">
+      <div class="ink-history">
+        ${buttons('op', { undo:'戻す', redo:'進む' }, icon)}
+        <button type="button" data-mode="select" aria-label="選択・移動" title="選択・移動">${icon('select')}<span>選択</span></button>
+        ${buttons('op', { zoom:'拡大', pan:'移動', clear:'全消し' }, icon)}
+      </div>
+      <div class="ink-tabs" role="group" aria-label="道具">${buttons('tab', { draw:'描く', bubble:'吹き出し', sfx:'擬音', effect:'効果線' }, icon)}</div>
+      <div class="ink-tools" data-group="draw">
+        <section class="panel"><div class="head"><h2>ペン</h2></div>
+          <div class="ink-pens">${buttons('mode', {
+            gpen:'Gペン', marupen:'丸ペン', marker:'ベタ太', tone:'網点', bucket:'バケツ', eraser:'消しゴム'
+          }, icon)}</div></section>
+        <section class="panel"><div class="head"><h2>色</h2></div>
+          <div class="ink-colors">${swatches({'#151219':'黒','#ffffff':'白','#d8271b':'赤'})}</div>
+          <div class="ink-colors more">${swatches({'#155acb':'青','#147648':'緑','#ffe050':'黄','#ff86b8':'ピンク'})}
+            <label title="自由色"><input id="ink-color" type="color" value="#151219" aria-label="自由色"></label></div></section>
+        <section class="panel"><div class="head"><h2>太さ</h2></div>
+          <div class="ink-sizes">${buttons('size', {3:'細',7:'中',16:'大'}, () => '<i></i>')}</div>
+          <label class="ink-width"><input id="brush" aria-label="線の太さ" type="range" min="2" max="34" step="1">
+            <output id="brush-value" for="brush"></output></label></section>
       </div>
     </div>
     <div class="ink-extras">
-      <strong>漫画パーツ</strong>
-      ${buttons('mode', {select:'選択・移動'})}
-      <div class="ink-bubbles">${buttons('part', bubbles)}</div>
-      <strong>擬音スタンプ</strong>
-      <div class="ink-stamps">${buttons('sfx', Object.fromEntries(stamps.map(s => [s,s])))}</div>
-      <strong>効果線</strong>
-      <div class="ink-effects" role="group" aria-label="効果線">${buttons('effect', effects)}</div>
-      ${buttons('op', {center:'中心点を隠す'})}
+      <section class="panel" data-group="bubble"><div class="head"><h2>吹き出し</h2></div>
+        <div class="ink-bubbles">${buttons('part', bubbles, () => '<canvas width="240" height="140" aria-hidden="true"></canvas>')}</div></section>
+      <section class="panel" data-group="sfx"><div class="head"><h2>擬音</h2></div>
+        <div class="ink-stamps">${parts.stamps.map(s =>
+          `<button type="button" data-sfx="${s}" aria-label="${s}" title="${s}"><canvas width="264" height="176" aria-hidden="true"></canvas></button>`).join('')}</div></section>
+      <section class="panel" data-group="effect"><div class="head"><h2>効果線</h2>${buttons('op', {center:'中心点を隠す'})}</div>
+        <div class="ink-effects" role="group" aria-label="効果線">${buttons('effect', effects)}</div></section>
     </div>
     <dialog aria-labelledby="ink-title">
       <form>
@@ -68,31 +95,36 @@ window.createStudio = function createStudio(container) {
 
   const find = selector => container.querySelector(selector)
   const view = find('.ink-view')
-  const icons = {
-    gpen:'M4 29L10 12L24 6L34 16L26 26Z M4 29L17 18M16 17a2 2 0 1 0 .1 0M24 6L28 2L38 12L34 16',
-    marupen:'M4 30L12 19L30 2L36 8L17 24Z M12 19L17 24M4 30H38',
-    marker:'M5 29L7 20L13 14L22 23L15 30Z M13 14L25 2L34 11L22 23Z M21 29H38V32H21Z',
-    tone:Array.from({length:24},(_,i)=>'M'+(6+i%6*6)+' '+(6+7*Math.floor(i/6))+'h1').join(''),
-    bucket:'M3 18L17 4L32 19L18 32Z M6 20H30M20 14L8 2M35 19Q26 32 35 32Z',
-    eraser:'M3 21L21 3L36 18L23 31H13Z M12 12L27 27M19 31H39'
-  }
-  for (const button of container.querySelectorAll('[data-part],.ink-pens button,[data-size]')) {
-    const {part,mode,size} = button.dataset
-    button.title = button.textContent
-    button.setAttribute('aria-label', button.title)
-    if (part) {
-      const c = document.createElement('canvas')
-      c.width = 280
-      c.height = 210
-      const preview = c.getContext('2d')
-      if (part !== 'plain') parts.draw(preview, parts.create(part, '', 140, 83))
+  const caption = (op, text) => find('[data-op=' + op + '] span').textContent = text
+  for (const button of container.querySelectorAll('[data-part]')) {
+    const preview = button.firstChild.getContext('2d')
+    if (button.dataset.part === 'plain') {
       preview.textAlign = 'center'
-      preview.font = 'bold '+(part === 'plain' ? 114 : 64)+'px sans-serif'
-      preview.fillText(part === 'plain' ? 'あ' : '…', 140, part === 'plain' ? 142 : 102)
-      button.replaceChildren(c)
+      preview.font = '900 92px "Hiragino Sans","Yu Gothic",sans-serif'
+      preview.fillText('あ', 92, 102)
+      preview.font = '900 58px "Hiragino Sans","Yu Gothic",sans-serif'
+      preview.fillText('ァ', 168, 98)
     } else {
-      const path = size ? 'M5 17H37' : icons[mode]
-      button.innerHTML = `<svg aria-hidden="true" width="42" height="34" viewBox="0 0 42 34"><path d="${path}" fill="none" stroke="currentColor" stroke-width="${size ? Number(size)*.75 : mode === 'tone' ? 4 : 2.3}" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      const sample = parts.create(button.dataset.part, ' ', 120, 70)
+      sample.scale = .86
+      if (sample.kind !== 'shout') sample.y = 62
+      preview.lineWidth = 5
+      parts.draw(preview, sample)
+    }
+  }
+  // The samples are drawn by the same code, in the same colour, as the stamp on the paper.
+  let sampled
+  function sampleStamps() {
+    if (sampled === ink) return
+    sampled = ink
+    for (const button of container.querySelectorAll('[data-sfx]')) {
+      const sample = button.firstChild, { width:w, height:h } = sample
+      const item = parts.create('sfx', button.dataset.sfx, w / 2, h / 2)
+      const box = parts.bounds(item)
+      item.scale = Math.min(w / box.width, h / box.height)
+      item.ink = ink
+      sample.getContext('2d').clearRect(0, 0, w, h)
+      parts.draw(sample.getContext('2d'), item)
     }
   }
   const paper = find('#paper')
@@ -102,13 +134,45 @@ window.createStudio = function createStudio(container) {
     view.scrollTop = (selected ? selected.y / height : .5) * paper.clientHeight - view.clientHeight / 2
   }
   const { width, height } = paper
-  // Draw thumbnails in the same coordinates as the submitted artwork.
+  // The real lines are too fine to read at this size, so each sample is a bolder drawing of its effect.
+  const samples = {
+    none:c => { c.strokeStyle = '#cabfb2'; c.moveTo(44, 74); c.lineTo(76, 16); c.stroke() },
+    focus:c => {
+      for (let i = 0; i < 22; i++) {
+        const angle = i * Math.PI / 11, near = 27 + i * 5 % 3 * 5
+        c.beginPath()
+        c.moveTo(60 + near * 1.25 * Math.cos(angle), 45 + near * Math.sin(angle))
+        for (const side of [-.075, .075]) c.lineTo(60 + 90 * Math.cos(angle + side), 45 + 90 * Math.sin(angle + side))
+        c.fill()
+      }
+    },
+    speed:c => {
+      for (let i = 0; i < 8; i++) for (const side of [0, 120]) {
+        const y = 8 + i * 10.5, length = 30 + Math.abs(i - 3.5) * 6 + i * 7 % 4 * 3
+        c.beginPath()
+        c.moveTo(side, y - 2.5)
+        c.lineTo(side ? side - length : length, y)
+        c.lineTo(side, y + 2.5)
+        c.fill()
+      }
+    },
+    flash:c => {
+      for (let i = 0; i < 18; i++) {
+        const angle = i * Math.PI / 9
+        c.moveTo(60 + 21 * Math.cos(angle), 45 + 21 * Math.sin(angle))
+        c.lineTo(60 + (i % 2 ? 33 : 41) * Math.cos(angle), 45 + (i % 2 ? 33 : 41) * Math.sin(angle))
+      }
+      c.stroke()
+    }
+  }
   for (const button of container.querySelectorAll('[data-effect]')) {
     const sample = document.createElement('canvas')
-    sample.width = width
-    sample.height = height
+    sample.width = 120
+    sample.height = 90
     sample.setAttribute('aria-hidden', 'true')
-    parts.effect(sample.getContext('2d'), button.dataset.effect)
+    const preview = sample.getContext('2d')
+    preview.lineWidth = 3.5
+    samples[button.dataset.effect](preview)
     button.prepend(sample)
   }
   const ctx = paper.getContext('2d', { alpha:false })
@@ -123,13 +187,14 @@ window.createStudio = function createStudio(container) {
   const toggleCenter = find('[data-op=center]')
   let showCenter = true
   const frame = find('.ink-selection')
+  const edits = find('.ink-edit')
   const dialog = find('dialog')
   const dialogue = find('#dialogue')
   const vertical = find('#vertical')
   const tail = find('#tail')
   const controls = container.querySelectorAll('button,input,textarea,select')
   const undo = [], redo = []
-  let locked, mode, ink, revision, gesture, items, selected, effect, editing, lastTap
+  let locked, mode, ink, revision, gesture, items, selected, effect, editing, lastTap, lastPen, shown
   const hasTail = part => ['normal','thought'].includes(part.kind)
   const clamp = (n, min, max) => Math.max(min, Math.min(n, max))
 
@@ -148,37 +213,76 @@ window.createStudio = function createStudio(container) {
       for (const key of ['left','width']) frame.style[key] = box[key] * 100 / width + '%'
       for (const key of ['top','height']) frame.style[key] = box[key] * 100 / height + '%'
     }
+    placeEdits()
   }
+
+  // Beside the paper's tools, the actions float next to the selected part: below, above,
+  // right or left of it, wherever they cover neither the part nor its resize handle.
+  function placeEdits() {
+    edits.classList.toggle('moving', !!gesture?.changed)
+    if (edits.hidden || frame.hidden || getComputedStyle(edits).position !== 'absolute') return
+    const desk = edits.parentElement.getBoundingClientRect()
+    const area = view.getBoundingClientRect()
+    const box = frame.getBoundingClientRect()
+    const { offsetWidth:w, offsetHeight:h } = edits
+    const gap = 20
+    let best
+    for (const [x, y] of [[box.left, box.bottom + gap], [box.left, box.top - h - gap],
+      [box.right + gap, box.top], [box.left - w - gap, box.top]]) {
+      const left = clamp(x, area.left + 6, area.right - w - 10)
+      const top = clamp(y, area.top + 6, area.bottom - h - 10)
+      const cover = (l, t, r, b) => Math.max(0, Math.min(left + w, r) - Math.max(left, l)) *
+        Math.max(0, Math.min(top + h, b) - Math.max(top, t))
+      const cost = cover(box.left, box.top, box.right, box.bottom) +
+        1000 * cover(box.right - 16, box.bottom - 16, box.right + 16, box.bottom + 16)
+      if (!best || cost < best.cost) best = { cost, left, top }
+    }
+    edits.style.left = best.left - desk.left + 'px'
+    edits.style.top = best.top - desk.top + 'px'
+  }
+  view.onscroll = placeEdits
+  new ResizeObserver(placeEdits).observe(view)
+
+  const openTab = name => container.dataset.tab = name
 
   function sync() {
     const size = Number(brush.value)
+    // Selecting a part opens the tab it came from.
+    if (selected && selected !== shown) openTab(selected.kind === 'sfx' ? 'sfx' : 'bubble')
+    shown = selected
+    sampleStamps()
     for (const el of controls) {
       const d = el.dataset
       el.disabled = locked || !!gesture || (d.op === 'undo' && !undo.length) || (d.op === 'redo' && !redo.length)
       if (d.effect) el.setAttribute('aria-pressed', d.effect === effect.mode)
       if (d.ink) el.setAttribute('aria-pressed', d.ink === ink)
+      if (d.tab) el.setAttribute('aria-pressed', d.tab === container.dataset.tab)
       if (d.mode) el.setAttribute('aria-pressed', d.mode === mode)
       if (d.size) el.setAttribute('aria-pressed', Number(d.size) === (size <= 4 ? 3 : size <= 11 ? 7 : 16))
     }
     if (picker.value !== ink) picker.value = ink
     find('#brush-value').textContent = size + 'px'
     toggleCenter.hidden = effect.mode !== 'focus'
-    toggleCenter.textContent = showCenter ? '中心点を隠す' : '中心点を表示'
-    find('.ink-edit').hidden = !selected || locked
+    caption('center', showCenter ? '中心点を隠す' : '中心点を表示')
+    edits.hidden = !selected || locked
     if (selected) {
+      find('.ink-edit strong').textContent = '選んだ' + (selected.kind === 'sfx' ? '擬音' : selected.kind === 'plain' ? '文字' : '吹き出し')
       find('[data-op=vertical]').hidden = selected.kind === 'sfx'
-      find('[data-op=vertical]').textContent = selected.vertical ? '横書き' : '縦書き'
+      caption('vertical', selected.vertical ? '横書き' : '縦書き')
       find('[data-op=tail]').hidden = !hasTail(selected)
-      find('[data-op=tail]').textContent = 'しっぽ ' + tails[selected.tail]
+      caption('tail', 'しっぽ ' + tails[selected.tail])
     }
-    find('[data-op=zoom]').textContent = zoomed ? '全体表示' : '2倍に拡大'
+    caption('zoom', zoomed ? '全体' : '拡大')
+    find('[data-op=zoom]').setAttribute('aria-label', zoomed ? '全体表示' : '2倍に拡大')
+    find('[data-op=pan]').setAttribute('aria-label', '表示移動')
     find('[data-op=pan]').hidden = !zoomed
     find('[data-op=pan]').setAttribute('aria-pressed', panning)
     paper.classList.toggle('movable', panning || mode === 'select')
-    find('.ink-help').textContent = locked ? '' : panning ? 'ドラッグで表示を移動。「表示移動」をもう一度押すと編集に戻ります。' : !center.hidden ? '青い点をドラッグして移動。点の上に描くときは「中心点を隠す」。' : selected ? '「小さく」「大きく」か右下の丸で拡縮。ドラッグで移動。'
+    find('.ink-help').textContent = locked ? '' : panning ? 'ドラッグで表示を移動。「移動」をもう一度押すと編集に戻ります。' : !center.hidden ? '青い点をドラッグして移動。点の上に描くときは「中心点を隠す」。' : selected ? '「小さく」「大きく」か右下の丸で拡縮。ドラッグで移動。'
       : mode === 'select' ? '擬音や吹き出しをタップして、サイズや文字を変えられます。'
       : mode === 'bucket' ? '線で囲んだ場所をタップして塗ります。'
-      : mode === 'gpen' ? 'Gペンは筆圧や描く速さで線の太さが変わります。' : 'セリフや擬音は「選択・移動」で編集できます。'
+      : mode === 'gpen' ? 'Gペンは筆圧や描く速さで線の太さが変わります。' : 'セリフや擬音は「選択」で編集できます。'
+    placeEdits()
   }
 
   function whitePage() {
@@ -199,7 +303,8 @@ window.createStudio = function createStudio(container) {
     revision = 0
     locked = false
     ink = '#151219'
-    mode = 'gpen'
+    mode = lastPen = 'gpen'
+    openTab('draw')
     brush.value = sizes.gpen
     undo.length = redo.length = 0
     whitePage()
@@ -279,6 +384,7 @@ window.createStudio = function createStudio(container) {
   function choose(tool) {
     selected = null
     mode = tool
+    if (mode !== 'select') lastPen = mode
     if (sizes[mode]) brush.value = sizes[mode]
   }
   function chooseInk(color) {
@@ -300,10 +406,18 @@ window.createStudio = function createStudio(container) {
   for (const button of container.querySelectorAll('button[type=button]')) button.onclick = () => {
     if (locked || gesture) return
     lastTap = null
-    const { mode:tool, ink:color, op, size, part, sfx, effect:choice } = button.dataset
+    const { mode:tool, ink:color, op, size, part, sfx, effect:choice, tab } = button.dataset
     if (op === 'pan') panning = !panning
     else panning = false
-    if (op === 'zoom') {
+    if (tab) {
+      openTab(tab)
+      // Drawing and arranging parts are separate tabs, so each one is ready to use when opened.
+      if (tab === 'bubble' || tab === 'sfx') mode = 'select'
+      if (tab === 'draw' && mode === 'select') {
+        mode = lastPen
+        selected = null
+      }
+    } else if (op === 'zoom') {
       zoomed = !zoomed
       view.classList.toggle('zoomed', zoomed)
       centerView()
@@ -367,7 +481,7 @@ window.createStudio = function createStudio(container) {
       gesture = { ...start, type:'center', before:snapshot(false) }
     } else if (mode === 'select') {
       const box = selected && parts.bounds(selected)
-      const resize = box && distance(p, { x:box.left + box.width, y:box.top + box.height }) <= 13 * width / paper.clientWidth
+      const resize = box && distance(p, { x:box.left + box.width, y:box.top + box.height }) <= 17 * width / paper.clientWidth
       if (!resize) selected = items.findLast(item => hit(item, p))
       if (selected) {
         gesture = { ...start, type:resize ? 'resize' : 'move', item:{ ...selected }, before:snapshot(false) }

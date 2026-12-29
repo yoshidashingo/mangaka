@@ -584,7 +584,9 @@ function render(s) {
     $('finish').dataset.sent = String(sent)
     text('submit', sent ? '脱稿済み' : '完成！ 脱稿')
     if (sent) text('draftStatus', sheet.done ? '自動提出済み' : '提出済み')
-    text('tally', '提出 '+s.submitted.filter(Boolean).length+' / '+s.players.length+'人')
+    const count = document.createElement('b')
+    count.textContent = s.submitted.filter(Boolean).length+' / '+s.players.length+'人'
+    $('tally').replaceChildren('提出 ', count)
   } else screening.render(s)
   controls()
 }
