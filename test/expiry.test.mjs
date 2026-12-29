@@ -971,3 +971,40 @@ test('番号と招待の最終席を直列化し、作成10件・番号20件を�
   await request('',null,{name:'R'})
   assert.equal((await post('number',{name:'X',number})).status,409)
 })
+
+test('席の引き継ぎは応答を失っても同じ端末から再試行できる', async t => {
+  const {request} = setup(t)
+  const host = await request('', null, {name:'A'})
+  const path = '/' + host.room
+  const {transfer} = await request(path + '/transfer', host.token, {game:1})
+  const first = await request(path + '/claim', null, {key:transfer.key, attempt:'dest-1'})
+  await request(path, host.token, undefined, 401)
+  // 応答が届かなかった想定で、同じ試行をもう一度送る。
+  assert.deepEqual(await request(path + '/claim', null, {key:transfer.key, attempt:'dest-1'}), first)
+  await request(path + '/claim', null, {key:transfer.key, attempt:'other'}, 409)
+  await request(path + '/claim', null, {key:transfer.key}, 409)
+  // 受け取ったトークンを使った後は、移動キーでは取り出せない。
+  await request(path, first.token)
+  await request(path + '/claim', null, {key:transfer.key, attempt:'dest-1'}, 409)
+})
+
+test('席の引き継ぎの再試行は移動URLの期限で打ち切る', async t => {
+  const {request} = setup(t)
+  const host = await request('', null, {name:'A'})
+  const path = '/' + host.room
+  const {transfer} = await request(path + '/transfer', host.token, {game:1})
+  await request(path + '/claim', null, {key:transfer.key, attempt:'dest-1'})
+  t.mock.timers.tick(300000)
+  await request(path + '/claim', null, {key:transfer.key, attempt:'dest-1'}, 409)
+})
+
+test('期限ぎりぎりの引き継ぎも再試行できる', async t => {
+  const {request} = setup(t)
+  const host = await request('', null, {name:'A'})
+  const path = '/' + host.room
+  const {transfer} = await request(path + '/transfer', host.token, {game:1})
+  t.mock.timers.tick(299000)
+  const first = await request(path + '/claim', null, {key:transfer.key, attempt:'dest-1'})
+  t.mock.timers.tick(60000)
+  assert.deepEqual(await request(path + '/claim', null, {key:transfer.key, attempt:'dest-1'}), first)
+})

@@ -436,8 +436,18 @@ export class Room {
       state.panelCount = lobbyLength(state)
     } else {
       if (action === 'claim') {
+        const attempt = clean(body.attempt,64)
+        const moved = p => json({room:this.id, token:p.token, expiresAt:state.expiresAt,
+          invite:state.seats.indexOf(p)===0 ? state.invite : undefined})
+        // The response can be lost after the old token is revoked: the same
+        // destination gets the same token again until it first uses it.
+        const retried = attempt && state.seats.find(p=>p.claimed && p.claimed.key === body.key &&
+          p.claimed.attempt === attempt && p.claimed.until > Date.now())
+        if (retried) return moved(retried)
         const player = state.seats.find(p=>p.transfer && p.transfer.key === body.key)
         if (!player || state.phase !== 'lobby' || player.transfer.until <= Date.now()) return reject(409)
+        if (attempt) player.claimed = {key:body.key, attempt, until:Math.min(state.expiresAt,Date.now()+300000)}
+        else delete player.claimed
         delete player.transfer
         delete player.joinKey
         delete player.readyUntil
@@ -447,7 +457,7 @@ export class Room {
         const index = state.seats.indexOf(player)
         state.ready[index] = false
         this.save(state)
-        return json({room:this.id, token:player.token, expiresAt:state.expiresAt, invite:index===0 ? state.invite : undefined})
+        return moved(player)
       }
       const auth = request.headers.get('Authorization')
       const seat = state.seats.findIndex(s => auth === 'Bearer '+s.token)
@@ -455,6 +465,10 @@ export class Room {
 
       // Check the persisted version before catch-up can advance it.
       if (closeBallot(state)) this.save(state)
+      if (state.seats[seat].claimed) {
+        delete state.seats[seat].claimed
+        this.save(state,false)
+      }
       this.checkReady(state, seat)
 
       if (state.phase === 'reading' && Date.now() >= state.readUntil) {

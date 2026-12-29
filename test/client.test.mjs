@@ -106,19 +106,20 @@ test('T07 原稿の通信に失敗したら、再読込が成功するまで保�
   assert.equal(view.save.disabled, false)
 })
 
-function openApp(fetch) {
+function openApp(fetch, {hash = '#invite=test', stored = {}} = {}) {
   const timeouts = []
   const context = vm.createContext({
     window:{
       createStudio:() => ({reset() {}, lock() {}, png:() => 'data:image/png;base64,AA', revision:1}),
       createScreening:() => ({busy() {}, clear() {}, render() {}}), scrollTo() {}
     },
-    document:documentStub(), location:{search:'?room=r', hash:'#invite=test', origin:'http://localhost'},
+    document:documentStub(), location:{search:'?room=r', hash, origin:'http://localhost'},
     sessionStorage:{getItem:() => null, setItem() {}, removeItem() {}},
+    localStorage:{getItem:k => stored[k] ?? null, setItem:(k,v) => stored[k] = v, removeItem:k => delete stored[k]},
     history:{replaceState() {}}, performance:{now:() => 0},
     AbortSignal:{timeout(ms) { assert.ok(ms >= 0); timeouts.push(ms); return {} }},
     setInterval() {}, clearInterval() {}, setTimeout() {}, clearTimeout() {},
-    URL, URLSearchParams, Error, fetch
+    URL, URLSearchParams, Error, fetch, crypto:globalThis.crypto
   })
   vm.runInContext(source('app.js'), context)
   const run = code => vm.runInContext(code, context)
@@ -201,4 +202,31 @@ test('T05 自動提出の失敗後、状態取得が止まっていても450ms�
   assert.equal(uploads.length, 2)
   assert.equal(uploads[1], uploads[0])
   assert.equal(app.run('sheet.done'), true)
+})
+
+test('席の引き継ぎが失敗してもボタンを押し直せて、同じ試行IDを送る', async () => {
+  const sent = []
+  const app = openApp(async (url, options) => {
+    if (url.endsWith('/claim')) { sent.push(JSON.parse(options.body)); throw new TypeError('lost') }
+    return {ok:false, status:500}
+  })
+  await app.run("$('claim').onclick()")
+  assert.equal(app.run("$('claim').disabled"), false)
+  await app.run("$('claim').onclick()")
+  assert.equal(sent.length, 2)
+  assert.ok(sent[0].attempt)
+  assert.equal(sent[1].attempt, sent[0].attempt)
+})
+
+test('引き継ぎ中に再読み込みしても同じキーと試行IDで再開する', async () => {
+  const sent = [], stored = {}
+  const fetch = async (url, options) => {
+    if (url.endsWith('/claim')) { sent.push(JSON.parse(options.body)); throw new TypeError('lost') }
+    return {ok:false, status:500}
+  }
+  await openApp(fetch, {hash:'#move=k1', stored}).run("$('claim').onclick()")
+  const reloaded = openApp(fetch, {hash:'', stored})
+  assert.equal(reloaded.run("$('claim').hidden"), false)
+  await reloaded.run("$('claim').onclick()")
+  assert.deepEqual([sent[1].key, sent[1].attempt], ['k1', sent[0].attempt])
 })
