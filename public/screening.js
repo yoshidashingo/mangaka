@@ -317,7 +317,8 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     saving = true
     update()
     try {
-      if (protect) await protect(true)
+      // Everything exported is already loaded, so a lost connection must not block saving.
+      if (protect) await protect(true).catch(()=>{})
       // Reserve enough space in every row for the longest instruction.
       const canvas = document.createElement('canvas')
       const columns = cards.length === 4 ? 2 : 3
