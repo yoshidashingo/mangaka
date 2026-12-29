@@ -5,6 +5,7 @@
   "engines": { "node": ">=22.19.0" },
   "scripts": {
     "preflight": "node scripts/preflight.mjs",
+    "release": "node scripts/deploy.mjs",
     "test": "node --test test/client.test.mjs test/expiry.test.mjs test/panel-plan.test.mjs test/studio.test.mjs && node scripts/check-local.mjs"
   },
   "devDependencies": {

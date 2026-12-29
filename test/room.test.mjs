@@ -193,6 +193,7 @@ test('T08-A ヘルスチェック、静的ヘッダーと配信範囲', async ()
   const health = await fetch(base + '/api/health');
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { ok: true });
+  assert.match(await (await fetch(base + '/')).text(), /<small id="build">[0-9a-f]{7,}(\+未コミット)? ・ \d{4}-\d\d-\d\d \d\d:\d\d<\/small>/);
   assert.equal(health.headers.get('cache-control'), 'no-store');
   const home = await fetch(base + '/');
   assert.equal(home.headers.get('referrer-policy'), 'no-referrer');

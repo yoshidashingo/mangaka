@@ -149,3 +149,5 @@ aside .row { margin-top:17px; display:grid; grid-template-columns:1fr; gap:6px }
 #left { background:white; border:4px solid var(--ink); box-shadow:6px 6px var(--ink) }
 #left a { display:block; margin-top:15px }
 #copyLeft { margin-top:10px }
+/* Which build is being served. It never takes taps away from the controls below it. */
+#build { position:fixed; right:4px; bottom:2px; z-index:5; padding:0 4px; border-radius:3px; background:#fffaf0cc; color:#55504a; font-size:10px; line-height:1.4; pointer-events:none }

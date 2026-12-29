@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -31,13 +32,32 @@ if (!isDeepStrictEqual(config, {
   migrations: [{ tag: 'v1', new_sqlite_classes: ['Room'] }]
 })) throw Error('Unexpected Wrangler configuration. Review changes before updating preflight.')
 
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+
+// Identifies the code that is being staged: commit, commit time (JST) and
+// whether any file that goes into the Worker differs from that commit.
+export function buildInfo() {
+  const [commit, seconds] = git('log', '-1', '--format=%h %ct').split(' ')
+  const dirty = git('status', '--porcelain', '--', 'public', 'src') !== ''
+  const time = new Date(seconds * 1000).toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 16)
+  return { commit, dirty, label: `${commit}${dirty ? '+未コミット' : ''} ・ ${time}` }
+}
+
+function stamp(html, label) {
+  const mark = '<small id="build">dev</small>'
+  const text = html.toString('utf8')
+  if (!text.includes(mark)) throw Error('public/index.html has no build mark')
+  return text.replace(mark, `<small id="build">${label}</small>`)
+}
+
 export async function withStage(run) {
   const stage = mkdtempSync(join(tmpdir(), 'mangaka-preflight-'))
   try {
     for (const dir of ['public', 'src']) mkdirSync(join(stage, dir))
     writeFileSync(join(stage, 'wrangler.jsonc'), JSON.stringify(config))
     for (const file of [config.main, 'src/panel-plan.mjs', ...assets.map(name => 'public/' + name)]) {
-      writeFileSync(join(stage, file), read(file))
+      const body = read(file)
+      writeFileSync(join(stage, file), file === 'public/index.html' ? stamp(body, buildInfo().label) : body)
     }
 
     // No inherited account, auth token, user config, or deployment arguments.
