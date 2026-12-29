@@ -144,7 +144,11 @@ function select({id, keyword}) {
 export default {
   fetch(request, env) {
     const path = new URL(request.url).pathname
-    if (path === '/api/health' && request.method === 'GET') return json({ok:true})
+    if (path === '/api/health' && request.method === 'GET') {
+      // Cloudflare fills this in per deployment, so it names the build that is serving.
+      const {id, timestamp} = env.VERSION ?? {}
+      return json({ok:true, version:id ? {id, timestamp} : null})
+    }
     const match = route.exec(path)
     if (!match) return reject(404)
     const [, room, action] = match

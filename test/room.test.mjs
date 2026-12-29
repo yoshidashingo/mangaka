@@ -192,7 +192,10 @@ test('T02 主催者のみお題変更、競合、全員準備後の開始、共�
 test('T08-A ヘルスチェック、静的ヘッダーと配信範囲', async () => {
   const health = await fetch(base + '/api/health');
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true });
+  const { ok, version } = await health.json();
+  assert.equal(ok, true);
+  assert.equal(typeof version.id, 'string');
+  assert.ok(!Number.isNaN(Date.parse(version.timestamp)));
   assert.equal(health.headers.get('cache-control'), 'no-store');
   const home = await fetch(base + '/');
   assert.equal(home.headers.get('referrer-policy'), 'no-referrer');
