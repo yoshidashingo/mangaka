@@ -16,9 +16,13 @@ await withStage(stage => {
   const config = JSON.parse(readFileSync(file, 'utf8'))
   writeFileSync(file, JSON.stringify({ ...config, workers_dev: true, preview_urls: false }))
   console.log(`Deploying build ${build.label}`)
+  // Either of these would make Wrangler deploy under another Worker name.
+  const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' }
+  delete env.CLOUDFLARE_ENV
+  delete env.WRANGLER_CI_OVERRIDE_NAME
   const result = spawnSync(process.execPath, [
     join(root, 'node_modules/wrangler/bin/wrangler.js'), 'deploy', '--config', 'wrangler.jsonc'
-  ], { cwd: stage, stdio: 'inherit', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } })
+  ], { cwd: stage, stdio: 'inherit', env })
   if (result.error) throw result.error
   process.exitCode = result.status ?? 1
 })
