@@ -196,7 +196,8 @@ test('T02 主催者のみお題変更、競合、全員準備後の開始、共�
 test('T08-A ヘルスチェック、静的ヘッダーと配信範囲', async () => {
   const health = await fetch(base + '/api/health');
   assert.equal(health.status, 200);
-  const { ok, version } = await health.json();
+  const { ok, release, version } = await health.json();
+  assert.match(release, /^\d+\.\d+\.\d+$/);
   assert.equal(ok, true);
   assert.equal(typeof version.id, 'string');
   assert.ok(!Number.isNaN(Date.parse(version.timestamp)));

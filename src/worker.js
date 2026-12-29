@@ -1,5 +1,9 @@
 import { panelOptions, planPanels } from './panel-plan.mjs'
 
+// The number testers see. Raise it (with package.json) for every release, and
+// record the commit and Worker version it went out as in docs/deployment.md.
+const release = '0.0.1'
+
 const reactions = ['👍','👏','😆']
 const presets = [
   {art:'⚔️', title:'遅刻寸前の勇者', sub:'魔王戦の集合時間に大寝坊！', prompts:[
@@ -257,9 +261,9 @@ export default {
   fetch(request, env) {
     const path = new URL(request.url).pathname
     if (path === '/api/health' && request.method === 'GET') {
-      // Cloudflare fills this in per deployment, so it names the build that is serving.
+      // Cloudflare fills version in per deployment, so it names the build that is serving.
       const {id, timestamp} = env.VERSION ?? {}
-      return json({ok:true, version:id ? {id, timestamp} : null})
+      return json({ok:true, release, version:id ? {id, timestamp} : null})
     }
     if (path === '/api/open' && request.method === 'GET' || path === '/api/number' && request.method === 'POST' ||
         path === '/api/rooms' && request.method === 'POST' && env.ROOM.idFromName) return gateway(request, env)

@@ -28,6 +28,8 @@ if (!transferKey && unfinished?.until > Date.now()) transferKey = unfinished.key
 function savedKeys(prefix) {
   try { return Object.keys(localStorage).filter(k=>k.startsWith(prefix)) } catch { return [] }
 }
+// A claim that can no longer be retried leaves nothing behind.
+for (const k of savedKeys('mk-claim:')) if (!(readLocal(k)?.until > Date.now())) writeLocal(k, null)
 const device = readLocal('mk-device') || globalThis.crypto?.randomUUID?.()
 if (device) writeLocal('mk-device', device)
 const resumeKey = () => 'mk-seat:'+room+':'+auth.token
@@ -215,7 +217,8 @@ function newSheet(s) {
   $('submit').disabled = false
   sheet = {
     game:s.game, round:s.round, restoring:!!editable || s.draftSeq > 0, editable,
-    seq:s.draftSeq || 0, saved:0, saveAt:0, retryAt:0,
+    // Start past any upload still in flight from before a reload, so it cannot replace the restored art.
+    seq:(editable ? local.seq : s.draftSeq) || 0, serverSeq:s.draftSeq || 0, saved:0, saveAt:0, retryAt:0,
     // A reload after the deadline must never submit a fresh blank canvas.
     joinedLate:serverNow() >= s.deadline
   }
@@ -240,7 +243,7 @@ async function restoreDraft(page) {
         return
       } catch {
         page.editable = null
-        if (!page.seq) { page.restoring = false; return }
+        if (!page.serverSeq) { page.restoring = false; return }
       }
     }
     const res = await api(path()+'/draft?game='+page.game+'&round='+page.round)
@@ -248,7 +251,7 @@ async function restoreDraft(page) {
     try {
       if (!pending(page)) return
       studio.load(image)
-      page.seq = Number(res.headers.get('X-Draft-Seq')) || page.seq
+      page.seq = Math.max(page.seq, Number(res.headers.get('X-Draft-Seq')) || 0)
       page.restoring = false
       text('draftStatus', '下書き保存済み')
     } finally { image.close() }
@@ -820,10 +823,6 @@ else if (room && !transferKey) {
   }
 }
 // The corner label is only a hint for testers; the game never waits for it.
-fetch('/api/health').then(res => res.json()).then(({version}) => {
-  if (!version) return
-  const at = new Date(version.timestamp).toLocaleString('ja-JP', {
-    timeZone:'Asia/Tokyo', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'
-  })
-  text('version', 'v ' + version.id.slice(0, 8) + '　' + at)
+fetch('/api/health').then(res => res.json()).then(({release}) => {
+  if (release) text('version', 'v' + release)
 }).catch(() => {})
