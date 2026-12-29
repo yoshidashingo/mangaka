@@ -742,11 +742,3 @@ else if (room && !transferKey) {
     notice('主催者から届いた招待URLを開いてください。')
   }
 }
-// The corner label is only a hint for testers; the game never waits for it.
-fetch('/api/health').then(res => res.json()).then(({version}) => {
-  if (!version) return
-  const at = new Date(version.timestamp).toLocaleString('ja-JP', {
-    timeZone:'Asia/Tokyo', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'
-  })
-  text('version', 'v ' + version.id.slice(0, 8) + '　' + at)
-}).catch(() => {})

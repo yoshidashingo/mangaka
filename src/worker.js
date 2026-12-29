@@ -256,11 +256,7 @@ async function ensureNumber(env,stub,request,room) {
 export default {
   fetch(request, env) {
     const path = new URL(request.url).pathname
-    if (path === '/api/health' && request.method === 'GET') {
-      // Cloudflare fills this in per deployment, so it names the build that is serving.
-      const {id, timestamp} = env.VERSION ?? {}
-      return json({ok:true, version:id ? {id, timestamp} : null})
-    }
+    if (path === '/api/health' && request.method === 'GET') return json({ok:true})
     if (path === '/api/open' && request.method === 'GET' || path === '/api/number' && request.method === 'POST' ||
         path === '/api/rooms' && request.method === 'POST' && env.ROOM.idFromName) return gateway(request, env)
     const match = route.exec(path)

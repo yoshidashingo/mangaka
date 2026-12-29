@@ -26,7 +26,6 @@ if (!isDeepStrictEqual(config, {
   workers_dev: false,
   preview_urls: false,
   compatibility_date: '2026-09-01',
-  version_metadata: { binding: 'VERSION' },
   assets: { directory: 'public' },
   durable_objects: { bindings: [{ name: 'ROOM', class_name: 'Room' }] },
   migrations: [{ tag: 'v1', new_sqlite_classes: ['Room'] }]

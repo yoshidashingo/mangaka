@@ -110,7 +110,7 @@ aside .row { margin-top:17px; display:grid; grid-template-columns:1fr; gap:6px }
 #clock { color:var(--red); font-size:28px; font-weight:900; font-variant-numeric:tabular-nums }
 #hidePrompt { font-size:13px; padding:4px 8px; min-height:36px; background:white }
 #prompt { margin:8px 0; padding:8px; font-size:16px; border:2px solid var(--ink); background:#fff2a4; text-wrap:balance }
-#finish { bottom:0; border-top:2px dashed #a79c91; padding-bottom:max(18px,env(safe-area-inset-bottom)) }
+#finish { bottom:0; border-top:2px dashed #a79c91; padding-bottom:max(9px,env(safe-area-inset-bottom)) }
 #progress { font-size:14px; flex:1 }
 #draftStatus { display:block; font-size:12px; color:#554c40 }
 #submit { flex:none }
@@ -190,9 +190,3 @@ aside .row { margin-top:17px; display:grid; grid-template-columns:1fr; gap:6px }
 #roomNo { letter-spacing:.08em; font-size:19px }
 #entry { overflow-wrap:anywhere }
 #membership summary { cursor:pointer }
-#version {
-  position:fixed; right:max(4px,env(safe-area-inset-right)); bottom:max(2px,env(safe-area-inset-bottom));
-  z-index:11; margin:0; padding:0 4px; font-size:10px; font-weight:400; line-height:1.4;
-  background:rgb(255 255 255 / 75%); pointer-events:none;
-}
-#version:empty, body:has(#cinema:not([hidden])) #version { display:none }
