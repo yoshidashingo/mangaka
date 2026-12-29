@@ -115,7 +115,8 @@ function openApp(fetch, {hash = '#invite=test', stored = {}} = {}) {
     },
     document:documentStub(), location:{search:'?room=r', hash, origin:'http://localhost'},
     sessionStorage:{getItem:() => null, setItem() {}, removeItem() {}},
-    localStorage:{getItem:k => stored[k] ?? null, setItem:(k,v) => stored[k] = v, removeItem:k => delete stored[k]},
+    localStorage:Object.setPrototypeOf(stored, {getItem(k) { return Object.hasOwn(stored,k) ? stored[k] : null },
+      setItem(k,v) { stored[k] = String(v) }, removeItem(k) { delete stored[k] }}),
     history:{replaceState() {}}, performance:{now:() => 0},
     AbortSignal:{timeout(ms) { assert.ok(ms >= 0); timeouts.push(ms); return {} }},
     setInterval() {}, clearInterval() {}, setTimeout() {}, clearTimeout() {},
@@ -229,4 +230,22 @@ test('引き継ぎ中に再読み込みしても同じキーと試行IDで再開
   assert.equal(reloaded.run("$('claim').hidden"), false)
   await reloaded.run("$('claim').onclick()")
   assert.deepEqual([sent[1].key, sent[1].attempt], ['k1', sent[0].attempt])
+})
+
+test('期限の切れた引き継ぎの記録は読み込み時に消す', () => {
+  const stored = {'mk-claim:x':JSON.stringify({key:'k', attempt:'a', until:1}),
+    'mk-claim:y':JSON.stringify({key:'k', attempt:'a', until:Date.now() + 60000})}
+  openApp(async () => ({ok:false, status:500}), {stored})
+  assert.deepEqual(Object.keys(stored).filter(k => k.startsWith('mk-claim:')), ['mk-claim:y'])
+})
+
+test('復元した下書きは端末の連番の続きから送る', () => {
+  const stored = {}
+  const app = openApp(async () => ({ok:false, status:500}), {stored})
+  const seq = app.run(`room = 'r'
+    writeLocal(draftKey(), {game:1, round:1, expiresAt:60000, seq:3, data:{raster:'x'}})
+    state = {phase:'draw', game:1, round:1, deadline:60000, draftSeq:1}
+    newSheet(state)
+    sheet.seq`)
+  assert.equal(seq, 3)
 })
