@@ -21,7 +21,7 @@ function element() {
 function documentStub(extra = {}) {
   const nodes = {}
   return {
-    hidden:false, createElement:element, addEventListener() {}, querySelectorAll:() => [],
+    hidden:false, documentElement:element(), createElement:element, addEventListener() {}, querySelectorAll:() => [],
     getElementById:id => nodes[id] ??= element(), ...extra
   }
 }
@@ -144,7 +144,8 @@ function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localho
     setInterval() {}, clearInterval() {}, setTimeout() {}, clearTimeout() {},
     URL, URLSearchParams, Error, fetch, crypto:globalThis.crypto
   })
-  vm.runInContext(source('app.js'), context)
+  try { vm.runInContext(source('app.js'), context) }
+  catch (error) { if (!/^moved to /.test(error.message)) throw error }
   const run = code => vm.runInContext(code, context)
   run("auth = {token:'t'}; serverOffset = 0")
   return {run, timeouts}
@@ -327,7 +328,11 @@ test('期限の切れた引き継ぎの記録は読み込み時に消す', () =>
 test('旧URLは、席や下書きが残る端末を除いて新ドメインへ移す', () => {
   const open = options => {
     const moved = []
-    openApp(async () => ({ok:true, json:async () => ({})}), {hostname:'mangaka.section-9.workers.dev', moved, ...options})
+    let requests = 0
+    const {run} = openApp(async () => { requests++; return {ok:true, json:async () => ({})} },
+      {hostname:'mangaka.section-9.workers.dev', moved, ...options})
+    // A page that is leaving takes no taps and starts nothing.
+    if (moved.length) assert.deepEqual([run('document.documentElement.inert'), requests], [true, 0])
     return moved
   }
   assert.deepEqual(open(), ['https://mangaka.yuru.games/?room=r#invite=test'])

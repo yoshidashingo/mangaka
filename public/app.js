@@ -13,8 +13,13 @@ function holdsOldSeat() {
     })
   } catch { return false }
 }
-if (location.hostname === 'mangaka.section-9.workers.dev' && !holdsOldSeat())
+if (location.hostname === 'mangaka.section-9.workers.dev' && !holdsOldSeat()) {
   location.replace('https://mangaka.yuru.games' + location.pathname + location.search + location.hash)
+  // Navigation takes a while on a slow line. Until then nothing may be tapped or run,
+  // or a seat would be taken under the old address.
+  document.documentElement.inert = true
+  throw Error('moved to mangaka.yuru.games')
+}
 const $ = id => document.getElementById(id)
 const text = (id, value) => $(id).textContent = value
 let actionNotice = ''
