@@ -220,8 +220,8 @@ input[type=checkbox] { width:20px; min-height:20px; flex:none; vertical-align:mi
 #seats .vacant small { display:none }
 #seats .vacant b { padding:0 }
 #seats .vacant span { width:30px; margin:0; border-radius:0; position:relative; aspect-ratio:1; align-self:auto }
-#seats .vacant span::before { content:""; position:absolute; left:8px; top:0; width:14px; height:14px; border:3px solid; border-radius:50% }
-#seats .vacant span::after { content:""; position:absolute; left:2px; bottom:0; width:26px; height:13px; border:3px solid; border-bottom:0; border-radius:13px 13px 0 0 }
+#seats .vacant span::before { content:""; position:absolute; left:7px; top:0; width:10px; height:10px; border:3px solid; border-radius:50% }
+#seats .vacant span::after { content:""; position:absolute; left:2px; bottom:0; width:20px; height:9px; border:3px solid; border-bottom:0; border-radius:13px 13px 0 0 }
 .share { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; margin:0 12px 12px; padding-top:12px; border-top:3px solid var(--mute) }
 #roomNo { margin:0; font-size:clamp(19px,6vw,27px); font-weight:900; line-height:1.2; white-space:nowrap }
 #roomNo:not(:empty)::before { content:"部屋番号"; display:block; font-size:13px; color:var(--gray) }
@@ -273,7 +273,7 @@ main:has(#lobby:not([hidden])) { padding-bottom:0 }
   display:flex; align-items:center; gap:10px; min-height:54px; padding:5px 6px 5px 14px;
   font-size:19px; text-align:left; background:var(--gold);
 }
-#ready::before { content:""; flex:none; width:24px; height:24px; border:3px solid var(--ink); background:white }
+#ready::before { content:""; flex:none; width:18px; height:18px; border:3px solid var(--ink); background:white }
 #ready[aria-pressed=true]::before { content:"✓"; background:var(--ink); color:var(--gold); font:900 17px/18px sans-serif; text-align:center }
 #ready[aria-pressed=false] .undo { display:none }
 .undo { margin-left:auto; padding:7px 10px; border:3px solid var(--ink); background:white; font-size:14px; white-space:nowrap }
