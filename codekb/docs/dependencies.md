@@ -2,15 +2,24 @@
 
 ## 外部依存
 
-- **Dark FactoryのCLI** (版は不明): Claude Code経由のコミットの前後で、CodeKBの候補の検査と鮮度の確認に使う。リポジトリには含まれず、見つからない場合は警告してコミットを通す。
-  - 根拠: [.claude/hooks/codekb.py:L23](../../.claude/hooks/codekb.py#L23), [.claude/hooks/codekb.py:L196](../../.claude/hooks/codekb.py#L196), [.claude/hooks/codekb.py:L226](../../.claude/hooks/codekb.py#L226)
-- **Gemini API** (gemini-2.5-flash): お題の生成。任意で、APIキーがなければ使わない。資料には、このモデルが2026年12月1日に廃止され、後継へ転送されるとある。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3663](../../reference/mangaka_ni_narou%20.html#L3663), [docs/knowledge/research.md:L15](../../docs/knowledge/research.md#L15)
-- **ブラウザーの標準機能** (版は不明): Canvas、Pointer Events、Web Audio、IndexedDB、BroadcastChannel、Web Shareを使う。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L4228](../../reference/mangaka_ni_narou%20.html#L4228), [reference/mangaka\_ni\_narou .html:L4412](../../reference/mangaka_ni_narou%20.html#L4412), [reference/mangaka\_ni\_narou .html:L2168](../../reference/mangaka_ni_narou%20.html#L2168), [reference/mangaka\_ni\_narou .html:L5279](../../reference/mangaka_ni_narou%20.html#L5279), [reference/mangaka\_ni\_narou .html:L3750](../../reference/mangaka_ni_narou%20.html#L3750), [reference/mangaka\_ni\_narou .html:L5441](../../reference/mangaka_ni_narou%20.html#L5441)
-- **Python 3** (版は不明): 別タブ同期の確認で `reference/` をHTTPで配信するためと、CodeKBのフックの実行に使う。
-  - 根拠: [.claude/hooks/codekb.py:L1](../../.claude/hooks/codekb.py#L1), [README.md:L17](../../README.md#L17)
+- **Node.js** (22.19.0以上): 配信資料はNode.js 22.19.0以上を必要条件としています。
+  - 根拠: [docs/deployment.md:L14-L21](../../docs/deployment.md#L14-L21)
+- **playwright-core** (版は不明): `scripts/pack-art.mjs` は `playwright-core` から `chromium` を読み込みます。
+  - 根拠: [scripts/pack-art.mjs:L2](../../scripts/pack-art.mjs#L2)
+- **wrangler** (4.173.0): `scripts/check-local.mjs` はリポジトリ内の `node_modules` にあるWrangler CLIを起動します。`package.json` には `wrangler` 4.173.0が記載されています。
+  - 根拠: [scripts/check-local.mjs:L11-L13](../../scripts/check-local.mjs#L11-L13), [package.json:L10-L13](../../package.json#L10-L13)
+- **codekb** (版は不明): CodeKBフックは、リポジトリのパスを引数に含めて `codekb` コマンドを呼び出します。
+  - 根拠: [.claude/hooks/codekb.py:L207-L218](../../.claude/hooks/codekb.py#L207-L218)
 
 ## パッケージ間の依存
 
-該当なし: ゲームは1つのHTMLファイルで完結し、パッケージに分かれていない。部品間の依存はコンポーネント一覧に示す。 (確認した範囲: ./)
+- **Workerとパネル計画モジュール**: `src/worker.js` は `src/panel-plan.mjs` から `panelOptions` と `planPanels` をインポートします。
+  - 根拠: [src/worker.js:L1](../../src/worker.js#L1)
+- **ブラウザー側の上映コンポーネント**: `public/app.js` は `window.createScreening` を呼び出し、その関数は `public/screening.js` で定義されています。
+  - 根拠: [public/app.js:L16-L20](../../public/app.js#L16-L20), [public/screening.js:L1-L2](../../public/screening.js#L1-L2)
+- **パネル計画テスト**: `test/panel-plan.test.mjs` は `src/panel-plan.mjs` から `panelOptions` と `planPanels` をインポートします。
+  - 根拠: [test/panel-plan.test.mjs:L1-L9](../../test/panel-plan.test.mjs#L1-L9)
+- **ローカル検証スクリプトとステージ**: `scripts/check-local.mjs` は `scripts/stage.mjs` の `withStage` を呼び出します。
+  - 根拠: [scripts/stage.mjs:L34-L39](../../scripts/stage.mjs#L34-L39), [scripts/check-local.mjs:L40-L52](../../scripts/check-local.mjs#L40-L52)
+- **参照ページの素材処理**: `reference/mangaka_ni_narou.html` は `sliced4[i]` を `persistPartToDB` に渡し、その後 `renderSlicedPartsGallery()` を呼び出します。
+  - 根拠: [reference/mangaka\_ni\_narou.html:L2827-L2844](../../reference/mangaka_ni_narou.html#L2827-L2844), [reference/mangaka\_ni\_narou.html:L2847-L2850](../../reference/mangaka_ni_narou.html#L2847-L2850)

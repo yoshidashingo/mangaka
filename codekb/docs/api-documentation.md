@@ -2,35 +2,36 @@
 
 ## 外部API
 
-- **Gemini API**: Googleの `generateContent` をブラウザーから直接呼び、お題をJSONで受け取る。APIキーは利用者が入力し、URLのクエリで送る。失敗すると内蔵の定型文に切り替える。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3663](../../reference/mangaka_ni_narou%20.html#L3663), [reference/mangaka\_ni\_narou .html:L1565](../../reference/mangaka_ni_narou%20.html#L1565), [reference/mangaka\_ni\_narou .html:L3685](../../reference/mangaka_ni_narou%20.html#L3685)
+- **Geminiテーマ生成API**: `reference/mangaka_ni_narou.html` からGoogle Generative Language APIの `gemini-2.5-flash:generateContent` へPOSTし、JSON形式を要求します。APIキーは入力欄から取得してURLの `key` クエリに含めます。
+  - 根拠: [reference/mangaka\_ni\_narou.html:L3648-L3669](../../reference/mangaka_ni_narou.html#L3648-L3669), [reference/mangaka\_ni\_narou.html:L3649-L3664](../../reference/mangaka_ni_narou.html#L3649-L3664), [reference/mangaka\_ni\_narou.html:L3648-L3688](../../reference/mangaka_ni_narou.html#L3648-L3688)
 
 ## 内部API
 
-- **lobby\_update**: 設定と名前、お題の変更を、他のタブに伝える。受信側は制限時間を反映しない。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3772-L3782](../../reference/mangaka_ni_narou%20.html#L3772-L3782)
-- **game\_start**: 全コマを作り直して作画を始める。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3783-L3791](../../reference/mangaka_ni_narou%20.html#L3783-L3791)
-- **panel\_submitted**: コマの番号と画像を伝える。提出済みでも、後から届いた画像で上書きする。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3792-L3801](../../reference/mangaka_ni_narou%20.html#L3792-L3801)
-- **reveal\_step**: 開いたコマの番号を伝える。上映画面にいて、次に開く番号と一致する場合だけ反映する。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3806-L3809](../../reference/mangaka_ni_narou%20.html#L3806-L3809), [reference/mangaka\_ni\_narou .html:L5129](../../reference/mangaka_ni_narou%20.html#L5129)
-- **live\_emojiとlive\_danmaku**: 流れる絵文字とコメントを伝える。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3802](../../reference/mangaka_ni_narou%20.html#L3802), [reference/mangaka\_ni\_narou .html:L3804](../../reference/mangaka_ni_narou%20.html#L3804)
+- **ブラウザーAPIクライアント**: `public/app.js` のAPIクライアントは、リクエスト本文の有無に応じてPOSTまたはGETを選び、JSON文字列化した本文を設定します。
+  - 根拠: [public/app.js:L37-L43](../../public/app.js#L37-L43)
+- **画面イベント**: 画面のinline onclickからゲーム操作関数を呼び出します。タイトル画面では `goToLobby()`、作画画面では `submitCurrentPanel()` を呼びます。
+  - 根拠: [reference/mangaka\_ni\_narou.html:L1502-L1504](../../reference/mangaka_ni_narou.html#L1502-L1504), [reference/mangaka\_ni\_narou.html:L1732-L1734](../../reference/mangaka_ni_narou.html#L1732-L1734)
 
 ## エンドポイント
 
-該当なし: サーバーのコードがなく、公開するHTTPエンドポイントもない。 (確認した範囲: ./)
+- **ヘルス確認**: `GET /api/health` は200を返すエンドポイントとして記載されています。
+  - 根拠: [docs/knowledge/online.md:L43-L45](../../docs/knowledge/online.md#L43-L45)
+- **ルームAPI呼び出し**: クライアントは `/api/rooms` を基点にルームを作成・参加し、ルームIDに続けて `/draft` と `/auto` を呼び出します。
+  - 根拠: [public/app.js:L14-L15](../../public/app.js#L14-L15), [public/app.js:L126-L127](../../public/app.js#L126-L127), [public/app.js:L149-L150](../../public/app.js#L149-L150), [public/app.js:L344-L366](../../public/app.js#L344-L366)
+- **テスト対象のパス**: ルームAPIのテストは `/api/rooms`、`/api/rooms/{room}` と、ルーム配下の `/join`、`/ready`、`/start`、`/length`、`/theme`、`/submit`、`/reveal`、`/panel/{index}`、`/continue`、`/end` を対象にしています。これらはテストで使われるパスです。
+  - 根拠: [test/room.test.mjs:L9-L37](../../test/room.test.mjs#L9-L37), [test/room.test.mjs:L234-L257](../../test/room.test.mjs#L234-L257), [test/room.test.mjs:L285-L357](../../test/room.test.mjs#L285-L357), [test/room.test.mjs:L192-L203](../../test/room.test.mjs#L192-L203)
+- **HTTPメソッド**: ルームAPIでは、状態・パネル画像・下書きの取得にGET、それ以外のルーム操作にPOSTを使います。ルートに合わないHTTPメソッドには405を返します。
+  - 根拠: [src/worker.js:L151-L152](../../src/worker.js#L151-L152)
 
 ## 契約
 
-- **別タブ同期のチャンネル**: チャンネル名は `mangaka_room_` にルームコードを付けたもの。コードが空なら `7777` を使う。遊び方が別タブ同時作画でないタブは、届いたメッセージを無視する。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3747](../../reference/mangaka_ni_narou%20.html#L3747), [reference/mangaka\_ni\_narou .html:L3750](../../reference/mangaka_ni_narou%20.html#L3750), [reference/mangaka\_ni\_narou .html:L3771](../../reference/mangaka_ni_narou%20.html#L3771)
-- **別タブ同期のメッセージ**: すべてのメッセージに、種類、人数、コマ数、制限時間、参加者名、お題が入る。種類ごとの項目はその後に加わる。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3758-L3766](../../reference/mangaka_ni_narou%20.html#L3758-L3766)
-- **コマ**: 番号、担当、作者名、役割、指示、画像、提出済みかどうかを持つ。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3840-L3849](../../reference/mangaka_ni_narou%20.html#L3840-L3849)
-- **保存する作品**: `id`、`title`、`authors`、`createdAt`、`compositeUrl` を持つ。各コマの画像や指示は保存しない。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L5459-L5465](../../reference/mangaka_ni_narou%20.html#L5459-L5465)
-- **生成されたお題**: `title` があり、`prompts4` が配列であることだけを確認する。要素の数や文字数、`prompts3` と `prompts6` は確認しない。
-  - 根拠: [reference/mangaka\_ni\_narou .html:L3661](../../reference/mangaka_ni_narou%20.html#L3661), [reference/mangaka\_ni\_narou .html:L3675](../../reference/mangaka_ni_narou%20.html#L3675)
+- **オンライン版の受入仕様**: オンライン版の受入仕様は、座席のBearer認証による状態取得と、更新ごとに増加する `version` の返却を定めています。また、開始時には各参加者へ本人の担当指示だけを返すことを求めています。
+  - 根拠: [docs/knowledge/online.md:L47-L49](../../docs/knowledge/online.md#L47-L49), [docs/knowledge/online.md:L33-L37](../../docs/knowledge/online.md#L33-L37)
+- **Workerの認証と本文上限**: Workerは `Authorization` のBearerトークンと席のトークンを照合します。POST本文の上限は操作に応じて4096バイトまたは1,400,000バイトです。
+  - 根拠: [src/worker.js:L205-L209](../../src/worker.js#L205-L209), [src/worker.js:L217-L245](../../src/worker.js#L217-L245)
+- **ルームAPIテストの契約**: ルームAPIテストのHTTPヘルパーは、トークンがある場合にBearer認証ヘッダーを付けます。テストは作成・参加応答の `room`、`token`、`invite` の文字列型と、トークンの長さが24以上であることを確認します。
+  - 根拠: [test/room.test.mjs:L10-L16](../../test/room.test.mjs#L10-L16), [test/room.test.mjs:L27-L37](../../test/room.test.mjs#L27-L37)
+- **公開ビュー**: 認証済みの状態取得では、ゲーム番号、参加者、席、テーマ、コマ数、フェーズ、ラウンド、提出状況、公開済みコマなどを返します。作画中は担当ロールと指示を含み、上映完了後は指示一覧を含みます。
+  - 根拠: [src/worker.js:L243-L253](../../src/worker.js#L243-L253), [src/worker.js:L434-L453](../../src/worker.js#L434-L453)
+- **下書き取得**: 下書き取得はBearerトークンで特定した席ごとに行われ、ゲーム番号とラウンドが現在の状態に一致し、その席が作画中かつ未提出で下書きが保存済みの場合に、その席の担当コマ画像を返します。
+  - 根拠: [src/worker.js:L243-L245](../../src/worker.js#L243-L245), [src/worker.js:L254-L259](../../src/worker.js#L254-L259), [src/worker.js:L409-L411](../../src/worker.js#L409-L411)

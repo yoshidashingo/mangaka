@@ -1,12 +1,12 @@
 # リバースエンジニアリングの記録
 
-- 作成日時: 2026-12-24T11:01:55Z
-- 対象コミット: c34a21bcea5fd4f2ffa20897842a62cb3a5c05f8
+- 作成日時: 2026-12-29T11:54:20Z
+- 対象コミット: e90e9cf1bc715ea6c2574b7f6a7bc7707e249aa9
 - 解析範囲: 一部
-- 詳しく読んだファイル: 12
-- 概要だけ見たファイル: 1
+- 詳しく読んだファイル: 45
+- 概要だけ見たファイル: 0
 - 読まなかったファイル: 0
-- 除外したファイル: blob\_size\_limit 6
+- 除外したファイル: binary 6, blob\_size\_limit 6
 
 ## 照合用データ
 
@@ -14,1749 +14,1234 @@
 {
   "coverage": {
     "analyzed": [
-      ".claude/",
-      ".gitignore",
-      "README.md",
-      "docs/"
+      "./"
     ],
     "file_counts": {
-      "analyzed": 12,
-      "skimmed": 1,
+      "analyzed": 45,
+      "skimmed": 0,
       "unread": 0
     },
     "kind": "partial",
     "omitted_files": {
+      "binary": 6,
       "blob_size_limit": 6
     },
-    "skimmed": [
-      "reference/"
-    ],
+    "skimmed": [],
     "unread": []
   },
-  "created_at": "2026-12-24T11:01:55Z",
+  "created_at": "2026-12-29T11:54:20Z",
   "documents": {
-    "api-documentation.md": "aa9c575f6321bebf39a43d45fa7dfa70e8cfb11968c048d4435af5f072691f5b",
-    "architecture.md": "1dcf2abb49f472e71ef8f68d1edd40103bdbd94dd25f217a3025f2c8eabed15f",
-    "business-overview.md": "87ff41058844aca5f67c3230e11c087761a6f32908c1e40d281d5e5fa00428ae",
-    "code-quality-assessment.md": "367fe41616681c11dc22c8e6cfc5118e769a276e36839ab6918ed259a747e6e2",
-    "code-structure.md": "99e6e157224bd706a889033361c7edaf9a4dbdfba4f97cc2590fb4a7b8151c19",
-    "component-inventory.md": "6281f271712642a5600e2eb65e1ca552a5cd5dd6d54d7c7bd44d50c7c046cefc",
-    "dependencies.md": "3dd92452b969bb19676350b58a4b382842869643f968bb619cea1823cbd2a65e",
-    "technology-stack.md": "b3b5ec667351ef51e15898e128057934e1ebf190073fb96ff02c2eeb13b525db"
+    "api-documentation.md": "f0b7681f1bf86580131bd2c81061062916bbffc026cc5bf5dc17d0e3bc177434",
+    "architecture.md": "e6375e037e068936d02f6add8662540598ca4b71214de141a6f6506919bb37f8",
+    "business-overview.md": "b7b8455de003313e06e567e0f844c67480cef14fe5e939cad47523656e78e82f",
+    "code-quality-assessment.md": "a2366e103213d807cb1097b8cc5b98f8cfa46350b85df239bd5664ea85071e40",
+    "code-structure.md": "4650c64ab3a2b5818ef3cda4e2cc0655bc0a693b3ad1405817e1329797698f48",
+    "component-inventory.md": "33d590727036b5111a09bf46849e00ef6ece860877be967f9a890bc633c4cd67",
+    "dependencies.md": "40584df9bdc5f5bf1d9066f224f7e37779a6b1e0e363f51d3abe36d97a361d71",
+    "technology-stack.md": "f26947a37ef8c43763a0730723ff1316c5c062a8009d7e98f9e99093cf47f454"
   },
   "evidence": [
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 1,
+      "end": 2,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "d682cbdb4c8b07518bf486c58990fc391783aa20a916bfb27ad211eb1d5c3642",
+      "sha256": "0c1a0944a3652bb17562ddaa119b19e2001cb2bb667162d940300258cd251eb8",
       "start": 1
-    },
-    {
-      "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 7,
-      "path": ".claude/hooks/codekb.py",
-      "sha256": "5a07de7b440461c16621083c0e036077aeb28e5ebec013397c73c006f8d4ee1d",
-      "start": 7
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
       "end": 8,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "a0746ce242018932e58981708e0183fd2b289796cd3a51877d5cff0daddd46c5",
-      "start": 8
+      "sha256": "f3872abc2ef96ff95f1f207bd8cd36aec613e90a022056791e974295e80343a9",
+      "start": 2
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
       "end": 9,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "b750893c47f45c6f187618180e7801483c0302f4ed4d1db602308e5367693369",
-      "start": 9
+      "sha256": "0ba7b72e93533efb7dfe8d98af67c9014c0ab82d04878df37eb17f10cc1294f2",
+      "start": 7
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 16,
+      "end": 20,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "17ea74bb79ba96edc39a8382a97f22993b80cc4088b3e2717a98917c60c1dd5a",
-      "start": 16
+      "sha256": "05b5fcae3ac604efeb29b8b6d19a4463bde218d2a84c318f482df54812e078da",
+      "start": 12
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 23,
+      "end": 59,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "81891420e44bd26cf8599b91477cb10b060140bbb1ac5e066f5f8f07ee68ede8",
-      "start": 23
+      "sha256": "3ebc39b2aac3ba0b096dc1953ac77a215d61b80f810544e9ed88e460ff88f8c6",
+      "start": 36
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 150,
+      "end": 89,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "a933a938491e0da6b6280284c651a1ccd4f39a5743a9f5fe57721fb8f5e6f86a",
+      "sha256": "5b249bac8c71128bb7992d337a17eed99fa2c7a3407857495d7cd693eff34c16",
+      "start": 62
+    },
+    {
+      "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
+      "end": 171,
+      "path": ".claude/hooks/codekb.py",
+      "sha256": "6e1167ecb1c6e46fc0626238eee59ab9a9ecc4307aee48e081f1b64e36c48d31",
       "start": 150
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 196,
+      "end": 218,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "1eae8a86bbb12a4b2ac46e7f9024b9986830ff12e31bc83b1475e6930e5bc287",
+      "sha256": "680f07247fae120970e941027dc7866d329415213e2bfc302c7288c024183ac5",
       "start": 196
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 221,
+      "end": 218,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "1ed03f61f4318c1c85da43f47b38ed9658d88dfb0f889d47146fb927d4e1ce33",
+      "sha256": "f774c7e54d1ac1ee1cb4036945417f270670780c2b2ca183e23a42c46acd726f",
+      "start": 207
+    },
+    {
+      "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
+      "end": 239,
+      "path": ".claude/hooks/codekb.py",
+      "sha256": "2abec0ab39bc4bce79e5a134435d42a87363e3c05b6409b80aa1c7151942106a",
+      "start": 207
+    },
+    {
+      "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
+      "end": 227,
+      "path": ".claude/hooks/codekb.py",
+      "sha256": "6e0824141a69865f9a62f269d73af1eba59fbdb1b9559874e85fcc07689f371b",
       "start": 221
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 223,
+      "end": 239,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "6e325414cdb943c2e72711d18ec29232ae35b6b07bf015c03037a543d348348e",
-      "start": 223
+      "sha256": "0a9bbcd67068cdfb0073246ade25302bc65647106a45a66125a2634bc60946dc",
+      "start": 221
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 226,
+      "end": 260,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "4ca01696d578ae96c5942cea305fe13459674c3ce4084169b70f1c5efcd7d526",
-      "start": 226
+      "sha256": "675a816fb6dba36adf5be5fe7a1f9ec6e22cbc1e415c4b6e899221ea71fb4b3b",
+      "start": 221
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 237,
+      "end": 260,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "8d437a9adeca6d89309c4f17b9ba008282641c7ee4f190aeb23e0a7e4949c798",
-      "start": 237
+      "sha256": "c88c9efcdaacea164bc39dfdc005e9f2fabab2aad37142744bfe87c2c2c8823d",
+      "start": 250
     },
     {
       "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 242,
+      "end": 284,
       "path": ".claude/hooks/codekb.py",
-      "sha256": "dd077a0bae543a290826d120c691b4731d71c3ba3b9d73c7b681e48eee237cc8",
-      "start": 242
-    },
-    {
-      "blob": "0ba68c2596192db3c1688e68ba7bfaf0971a3d0a",
-      "end": 272,
-      "path": ".claude/hooks/codekb.py",
-      "sha256": "2ccdd132e028396f443f86ff4ba2f8d36483899b23e51a0b69c4eea3c4e6c0cb",
-      "start": 272
+      "sha256": "f7dd28a3b26b1825c11b367dbc9197dcf8e8c5788df0e5584a0a93c02a47cac9",
+      "start": 263
     },
     {
       "blob": "e939be3f366601676d0afb8d502bb1068f403608",
-      "end": 4,
+      "end": 14,
       "path": ".claude/settings.json",
-      "sha256": "1818e90207442d8c97e457b50b25cc5dd4c8093647e3c89e4be01885841760d2",
-      "start": 4
-    },
-    {
-      "blob": "e939be3f366601676d0afb8d502bb1068f403608",
-      "end": 17,
-      "path": ".claude/settings.json",
-      "sha256": "cf1662e4b661fedec0a18b15afd363088f2cf970169a29833445af51e3917007",
-      "start": 17
-    },
-    {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
-      "end": 1,
-      "path": "README.md",
-      "sha256": "62bf27d4f6564c3ccc8c83a9a07e6a0552539e24f36b70f329ca98523f52f30e",
-      "start": 1
-    },
-    {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
-      "end": 3,
-      "path": "README.md",
-      "sha256": "a32195a5198bd43fbc8a176cfdd183be477e3ffd06b451be5c808dfaf387656c",
+      "sha256": "abc980575a74a4aedc9e48950e047dd95f7c0adb06267f79eb1a953c881e39e4",
       "start": 3
     },
     {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
+      "blob": "55abac8c945d61cf2ee770f25937ce6a67f51010",
       "end": 4,
       "path": "README.md",
-      "sha256": "9586fa1b3783882b22c1e7d56ce11224ed95e017f9f49ef2e5c6ff12fcf523e3",
-      "start": 4
+      "sha256": "d54e726185cdafc0abf4ec6b352751f769d59b374499627122f7458b0b4619a2",
+      "start": 1
     },
     {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
+      "blob": "55abac8c945d61cf2ee770f25937ce6a67f51010",
+      "end": 4,
+      "path": "README.md",
+      "sha256": "055ff4a606742b085a168ccdd47b4e7d2ff31ddd908578a2b48a592f259fa693",
+      "start": 3
+    },
+    {
+      "blob": "55abac8c945d61cf2ee770f25937ce6a67f51010",
       "end": 6,
       "path": "README.md",
-      "sha256": "6101a4c457968628f0fe6f79a2c2ceb780b73e3b7054f7ff412ef0d6e7c04cf6",
+      "sha256": "534d0df86909dabb30f1b05e53253034931ae98b520395317ee90009ef9e3a4d",
       "start": 6
     },
     {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
-      "end": 10,
+      "blob": "55abac8c945d61cf2ee770f25937ce6a67f51010",
+      "end": 16,
       "path": "README.md",
-      "sha256": "bc1ab8ddcdae5ab52c4a39ada8340721a4317fc6ac466f57a18011fe7c82408c",
-      "start": 10
+      "sha256": "269899c0355402f7aeed7bfe82ebdbaab689456470b7330e63bdfe2e8d94fab8",
+      "start": 16
     },
     {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
-      "end": 17,
-      "path": "README.md",
-      "sha256": "01264b697ec8e80a187e452bb829d491267aec770d4bb574b64d066fcf832338",
-      "start": 17
-    },
-    {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
-      "end": 24,
-      "path": "README.md",
-      "sha256": "40ad3ca6f2c0c938d712deb0090b3f60b7a7a6d908b8d1e563fe17552fc0853d",
-      "start": 24
-    },
-    {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
+      "blob": "55abac8c945d61cf2ee770f25937ce6a67f51010",
       "end": 32,
       "path": "README.md",
-      "sha256": "203c96a750df1d2adf5753fb40f1437b7ba2c3f1576a74632f8160c63b985ec0",
-      "start": 32
+      "sha256": "a4b32307fb1a2a311fe9531c1aa89892024eb1d918a05257a9a995cd041fa554",
+      "start": 26
     },
     {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
-      "end": 37,
-      "path": "README.md",
-      "sha256": "fba3289b352d8c0821cebc562db07ba817a4b753dcd0586f5ce4dcc556c26373",
-      "start": 37
-    },
-    {
-      "blob": "02e2412d77d2015d706584902e52bf5089b7f76f",
-      "end": 43,
-      "path": "README.md",
-      "sha256": "35542a34e8e0c93127257fc303274440f3be509353a97ad30554c6b088f22e75",
-      "start": 43
-    },
-    {
-      "blob": "ab078a947a3ec837ff29c67fc3af9091d07ed417",
-      "end": 1,
-      "path": "docs/knowledge/README.md",
-      "sha256": "68fa6ff0b173003a4f4f1826f03eb681da4eac559e06347e121e6ca87d14690b",
-      "start": 1
-    },
-    {
-      "blob": "ab078a947a3ec837ff29c67fc3af9091d07ed417",
-      "end": 3,
-      "path": "docs/knowledge/README.md",
-      "sha256": "6101214a1ebaad2fa2d2672d73ac3c99b525925a0dd841fb0d3cb42994320470",
-      "start": 3
-    },
-    {
-      "blob": "ab078a947a3ec837ff29c67fc3af9091d07ed417",
-      "end": 4,
-      "path": "docs/knowledge/README.md",
-      "sha256": "0376c904df3b169d3b3f1a93cecb8c8dc6aebe8d37d55aef03b62ffe9e8aa9ee",
-      "start": 4
-    },
-    {
-      "blob": "caed1c7bde775a83e1db583945c9f044b4cfd188",
-      "end": 7,
-      "path": "docs/knowledge/drawing.md",
-      "sha256": "9f2584fbbed8d0dc578780ff8ea28e83d7f845449d754e6232a77f39ca03d527",
-      "start": 7
-    },
-    {
-      "blob": "caed1c7bde775a83e1db583945c9f044b4cfd188",
-      "end": 15,
-      "path": "docs/knowledge/drawing.md",
-      "sha256": "3320b7b126c6138fb1bd152dfcb118e344932b4282e01adf7c8feacbff7555ba",
-      "start": 15
-    },
-    {
-      "blob": "6e5ed6e1255caa1ed435e8e05b98269806a0e3ff",
-      "end": 1,
-      "path": "docs/knowledge/factory.md",
-      "sha256": "12ce304adda8b215e6748affd0fbdedbb9a4b9e195e1873606b9e2ea04019185",
-      "start": 1
-    },
-    {
-      "blob": "3623ad328bf94f177f929082223ebecfb3ac6222",
-      "end": 5,
-      "path": "docs/knowledge/game-flow.md",
-      "sha256": "75ceeb177666c89792cbe4e5de36707c2b33c778c58b32459b68a6ed7f6a55f5",
-      "start": 5
-    },
-    {
-      "blob": "3623ad328bf94f177f929082223ebecfb3ac6222",
-      "end": 7,
-      "path": "docs/knowledge/game-flow.md",
-      "sha256": "11a3b749f4bb58d3d0d0e48fda23fc0b4bf579bcbe5a5650a8870cd3ccd3757f",
-      "start": 7
-    },
-    {
-      "blob": "3623ad328bf94f177f929082223ebecfb3ac6222",
-      "end": 11,
-      "path": "docs/knowledge/game-flow.md",
-      "sha256": "af06205327554e3506720e952d34a80b472dbe2f6f46fb96f7f359af003948a2",
-      "start": 11
-    },
-    {
-      "blob": "3623ad328bf94f177f929082223ebecfb3ac6222",
-      "end": 13,
-      "path": "docs/knowledge/game-flow.md",
-      "sha256": "42b948cc74141ab0228920de385a8a4168083e002a76e12b5fdb75cb6e6b0947",
-      "start": 13
-    },
-    {
-      "blob": "3623ad328bf94f177f929082223ebecfb3ac6222",
-      "end": 17,
-      "path": "docs/knowledge/game-flow.md",
-      "sha256": "24cf19e10e9e515c330bb9cd9675268bc5d66b7fcf12ff3cec8adab9511dfe3b",
-      "start": 17
-    },
-    {
-      "blob": "9eece39761c3549ce546763b0feab8f097bdc0fb",
-      "end": 5,
-      "path": "docs/knowledge/research.md",
-      "sha256": "5fbeb7eb0ea78ef35f0c0638223c205235982f06d1d872fbd7b6c867677df5cc",
-      "start": 5
-    },
-    {
-      "blob": "9eece39761c3549ce546763b0feab8f097bdc0fb",
-      "end": 9,
-      "path": "docs/knowledge/research.md",
-      "sha256": "3652f778ca0414067f13ec96c233742c0dc6713f4d66e8a7bbcbf9d75b412cc0",
-      "start": 9
-    },
-    {
-      "blob": "9eece39761c3549ce546763b0feab8f097bdc0fb",
+      "blob": "2602033d2c371db2dfe1bb215a3fcbe9ffec19fb",
       "end": 10,
-      "path": "docs/knowledge/research.md",
-      "sha256": "95470c37d7ee67181aa7ae6a24f32e4e4d364d6e05ffbc6eecde21139ee6d808",
-      "start": 10
+      "path": "docs/deployment.md",
+      "sha256": "840006dc3e5b08a74691a890b4fc3fbdf4cf554fc5b0351b8d8bbbcbf108fdbe",
+      "start": 6
     },
     {
-      "blob": "9eece39761c3549ce546763b0feab8f097bdc0fb",
-      "end": 15,
-      "path": "docs/knowledge/research.md",
-      "sha256": "60e81a13256187e81cc710a909bbb8af3a821b0eed3a28207958b1197a7b2e69",
-      "start": 15
+      "blob": "2602033d2c371db2dfe1bb215a3fcbe9ffec19fb",
+      "end": 10,
+      "path": "docs/deployment.md",
+      "sha256": "f9024e0c85a0b8cfbd57c32557ff57ed617c232ca07b0f9be6cd27f9479efaa0",
+      "start": 8
     },
     {
-      "blob": "9eece39761c3549ce546763b0feab8f097bdc0fb",
-      "end": 25,
-      "path": "docs/knowledge/research.md",
-      "sha256": "5f44fea74dfaa114620e6ca0f065d188b9003142d98e1eff7db798cf9a6f31b7",
-      "start": 25
-    },
-    {
-      "blob": "d42a354cadeccf9286bacaaec952b52e99eb4d7e",
-      "end": 7,
-      "path": "docs/knowledge/services.md",
-      "sha256": "68989633d1ecef2d132e1fa1c6544e80839fd46548a0b1a86cd74efaa062a11e",
-      "start": 7
-    },
-    {
-      "blob": "d42a354cadeccf9286bacaaec952b52e99eb4d7e",
-      "end": 15,
-      "path": "docs/knowledge/services.md",
-      "sha256": "55e1247a0f4f25207cb59c64f7326006c72534cd6ff2cd8db2f259bba7d9106c",
-      "start": 15
-    },
-    {
-      "blob": "7141c9aa930dc634f2f25647105ef2e90aab3daa",
-      "end": 3,
-      "path": "docs/knowledge/verification.md",
-      "sha256": "10e18c005501b0b80ff525a0fc4c78376b6442be25749c71f442e90c6770796c",
-      "start": 3
-    },
-    {
-      "blob": "7141c9aa930dc634f2f25647105ef2e90aab3daa",
-      "end": 4,
-      "path": "docs/knowledge/verification.md",
-      "sha256": "a041756a3522dbd976b9df67fce05dcf19e4b01d125f1b5b017afe3a27210b5c",
-      "start": 4
-    },
-    {
-      "blob": "7141c9aa930dc634f2f25647105ef2e90aab3daa",
-      "end": 7,
-      "path": "docs/knowledge/verification.md",
-      "sha256": "4f8926cd95998ef63db98aebf14128afb8dc8bcbff8fa483f9a2e649a14dcaa1",
-      "start": 7
-    },
-    {
-      "blob": "7141c9aa930dc634f2f25647105ef2e90aab3daa",
-      "end": 18,
-      "path": "docs/knowledge/verification.md",
-      "sha256": "202a35c709b11e29b2bfc5ea925f0b065cc381b0891ec1f5d00301f04cb35736",
-      "start": 18
-    },
-    {
-      "blob": "7141c9aa930dc634f2f25647105ef2e90aab3daa",
-      "end": 22,
-      "path": "docs/knowledge/verification.md",
-      "sha256": "8a764105ba2c33d56394c2a62fe134485d75863aadd5d6c54feb82612c9d9d59",
-      "start": 22
-    },
-    {
-      "blob": "7141c9aa930dc634f2f25647105ef2e90aab3daa",
-      "end": 23,
-      "path": "docs/knowledge/verification.md",
-      "sha256": "4af367e5b6e3dbdcc8eebe27450c12a39680a0d206a4e1112c3670fddfdd2990",
-      "start": 23
-    },
-    {
-      "blob": "7141c9aa930dc634f2f25647105ef2e90aab3daa",
-      "end": 24,
-      "path": "docs/knowledge/verification.md",
-      "sha256": "82b90b891b4582fb76137967d3dd1b00840c0bb0a1a891cb97ee20455473f3ab",
-      "start": 24
-    },
-    {
-      "blob": "7141c9aa930dc634f2f25647105ef2e90aab3daa",
-      "end": 27,
-      "path": "docs/knowledge/verification.md",
-      "sha256": "ef95b06b79c194ce4d21918dbb823916ee72b885d08570d9f67a72b7817693b0",
-      "start": 27
-    },
-    {
-      "blob": "40324d7edad04efb9261bb214c005e39bbe94a67",
-      "end": 7,
-      "path": "docs/knowledge/works.md",
-      "sha256": "5371af72b8192344d86ae4c5506af20b397bbb0ec10097a605d3422692d8a906",
-      "start": 7
-    },
-    {
-      "blob": "40324d7edad04efb9261bb214c005e39bbe94a67",
-      "end": 14,
-      "path": "docs/knowledge/works.md",
-      "sha256": "20d66be3ddbea13945fca0ee38469d64e169765daad7f1cb2d27d49af5cee009",
+      "blob": "2602033d2c371db2dfe1bb215a3fcbe9ffec19fb",
+      "end": 21,
+      "path": "docs/deployment.md",
+      "sha256": "925e5cca9da1bb03f5c8ab19b08984287d9b09645f46350c855cf6faaa08547f",
       "start": 14
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "3d0b6f5e309df8fce8815f908dd6821b0496cf43cd9fb4ff7ea9c0ce74770826",
+      "blob": "2602033d2c371db2dfe1bb215a3fcbe9ffec19fb",
+      "end": 26,
+      "path": "docs/deployment.md",
+      "sha256": "3a71db3d8d2f75da9d1b2a3f03da05f613cc405d5c3d33efe28ac0b625b38dc6",
+      "start": 16
+    },
+    {
+      "blob": "2602033d2c371db2dfe1bb215a3fcbe9ffec19fb",
+      "end": 26,
+      "path": "docs/deployment.md",
+      "sha256": "1a03a8058c404056681fe10d5504fd90eda97fdff4f4ce629e2f2721c9e78545",
+      "start": 24
+    },
+    {
+      "blob": "2602033d2c371db2dfe1bb215a3fcbe9ffec19fb",
+      "end": 35,
+      "path": "docs/deployment.md",
+      "sha256": "1e81cddb0883e106cfc436851864187d306b60e4c81ec250a99907b12edff03f",
+      "start": 30
+    },
+    {
+      "blob": "dfbee689f2f52c3d58c18fc52f8a2f5ca83d264d",
+      "end": 45,
+      "path": "docs/knowledge/README.md",
+      "sha256": "31fefadad5542311416139c51defce28d76bdbd3a0fe16a7821515f594c1e464",
+      "start": 31
+    },
+    {
+      "blob": "dfbee689f2f52c3d58c18fc52f8a2f5ca83d264d",
+      "end": 45,
+      "path": "docs/knowledge/README.md",
+      "sha256": "0629aade98d93bc4934270d6d6e58d29049d68ea3b8158147d36d8aee73ecfd5",
+      "start": 43
+    },
+    {
+      "blob": "6e5ed6e1255caa1ed435e8e05b98269806a0e3ff",
+      "end": 5,
+      "path": "docs/knowledge/factory.md",
+      "sha256": "9ca397ca4b6ba6bfbef4bb226d28ef372ee682b8aa9347f8656fca126b852ad7",
+      "start": 3
+    },
+    {
+      "blob": "d076d3ed69fa47a0a54fb4f456b74d14898c80ff",
+      "end": 37,
+      "path": "docs/knowledge/online.md",
+      "sha256": "a26dfb3c861259e7b6183db7f0f522d7285a24cf4ed89f93f7fc8a241cedfbd1",
+      "start": 33
+    },
+    {
+      "blob": "d076d3ed69fa47a0a54fb4f456b74d14898c80ff",
+      "end": 45,
+      "path": "docs/knowledge/online.md",
+      "sha256": "81f35f1138992fc20e41b28b4db7a6db97a8485a2a27114915caee3bee2195f1",
+      "start": 43
+    },
+    {
+      "blob": "d076d3ed69fa47a0a54fb4f456b74d14898c80ff",
+      "end": 49,
+      "path": "docs/knowledge/online.md",
+      "sha256": "37840fda6ae45fab0ef8826aa3eecc126ecd36ac41b772cd847b9b82cb0a55ca",
+      "start": 47
+    },
+    {
+      "blob": "cebcd20417519356bdfa29ef6329b909ee6df51f",
+      "end": 8,
+      "path": "docs/knowledge/zoom-trial.md",
+      "sha256": "2c5090cc0078ef683ace54f73cece361c651e7f2e9004edc11695fef3b460a7f",
+      "start": 7
+    },
+    {
+      "blob": "a02bc5baacc8d3b9db3965edb2559129a721fe6f",
+      "end": 1797,
+      "path": "package-lock.json",
+      "sha256": "b6057f62e414192a21107e79c621a99177d6d549d120ed57018543d66a885384",
+      "start": 1791
+    },
+    {
+      "blob": "9a7c32be9dd06f595b64f1552ca71f17053c7efc",
+      "end": 5,
+      "path": "package.json",
+      "sha256": "d469ac1301670598fcaf9663f9ec0c1f129441db8fa74a97e473e6de896b58dd",
+      "start": 4
+    },
+    {
+      "blob": "9a7c32be9dd06f595b64f1552ca71f17053c7efc",
+      "end": 5,
+      "path": "package.json",
+      "sha256": "d3931f443ae63a4db224c7a2e5cc3d623132c5e0a7f67ec199762d709664c9f6",
+      "start": 5
+    },
+    {
+      "blob": "9a7c32be9dd06f595b64f1552ca71f17053c7efc",
+      "end": 8,
+      "path": "package.json",
+      "sha256": "61152675c3f44b1ee5da168f589ee3cc8e05e783f40b77db2bd836073ed217c9",
+      "start": 6
+    },
+    {
+      "blob": "9a7c32be9dd06f595b64f1552ca71f17053c7efc",
+      "end": 9,
+      "path": "package.json",
+      "sha256": "a7bfaafc3070de374b3877d9facc9dbf3420b834b57053e6d63e2779bcc3d6fb",
+      "start": 6
+    },
+    {
+      "blob": "9a7c32be9dd06f595b64f1552ca71f17053c7efc",
+      "end": 13,
+      "path": "package.json",
+      "sha256": "16e882e8ce4776ece81618af7306e6dd7bba3cc3c530793cd43ea43efc3b6227",
+      "start": 10
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 2,
+      "path": "public/app.js",
+      "sha256": "67ed831bb9641411409a13ca923de39caeee08d8d2f4f47a8f96136a0a2263b2",
       "start": 1
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "70b73ee98494d3733b4f6a5f5dcf095d2e56914b072120024cab116f14e9e6a8",
-      "start": 4
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 15,
+      "path": "public/app.js",
+      "sha256": "d83c120f1301daf1deb1ce40cbb52a20cd06f76e1a0c6f8a43166f1037a702d3",
+      "start": 14
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 20,
+      "path": "public/app.js",
+      "sha256": "928eb1e2419a373d2c8c32feac4bc9af96cbba01cb0a00ac63a6e6b226874962",
+      "start": 16
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 43,
+      "path": "public/app.js",
+      "sha256": "5df069d93147a7f81fe08178f5c55917b6496a3d04d655ed58ead2146eabce46",
+      "start": 37
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 135,
+      "path": "public/app.js",
+      "sha256": "0fb2f273a86c64d4b3937221707b3d4284e2a05149d3f7996815c5cd518a981d",
+      "start": 114
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 127,
+      "path": "public/app.js",
+      "sha256": "ff19c012be194d7a5dfbd08574bd2e4594f97b56e507a309af3609c6b6084bde",
+      "start": 126
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 163,
+      "path": "public/app.js",
+      "sha256": "fd89f2b56cc9f9316da234de2fe3d1dd7a17a3133e7655eb0e0e5e556630fc49",
+      "start": 137
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 150,
+      "path": "public/app.js",
+      "sha256": "763e457a55a5718a48a7c90c9b8bbf8a8dc2fb1ab6f53d8029236ccc6d7dfb95",
+      "start": 149
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 190,
+      "path": "public/app.js",
+      "sha256": "22923043e94c8592723345d5fb991dfc5167933e9c73283e5ad05559f441d813",
+      "start": 166
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 299,
+      "path": "public/app.js",
+      "sha256": "eb57fc6549156d48505d7447a183427ccb5d92da32beff604d7e0beb8e177349",
+      "start": 286
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 314,
+      "path": "public/app.js",
+      "sha256": "da8afb44f5ee634efff64b50363a9e69927313b92b0d2e80b0ed2892c1c450bf",
+      "start": 303
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 333,
+      "path": "public/app.js",
+      "sha256": "54783d10f6fb60c5ce8391dc8fddf3b9b377761fb2012e3598ab9448bae90ef8",
+      "start": 326
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 367,
+      "path": "public/app.js",
+      "sha256": "a950a677acab6a3c019667d0c4998b2cea4b5f01be854e226b6e97bbf1e6b426",
+      "start": 335
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 366,
+      "path": "public/app.js",
+      "sha256": "39c0db44d1a1f5d8c3035079c31596acd196b712e3f21853150f86db4f088ba2",
+      "start": 344
+    },
+    {
+      "blob": "7ceb2a8b26b6ffd32cb80d20971d3d8c6beecbd4",
+      "end": 402,
+      "path": "public/app.js",
+      "sha256": "250aaa86cf2ec4430575d06dc153690704be169130c9790edd34eab255e09c9e",
+      "start": 398
+    },
+    {
+      "blob": "9b584fe7e004f7633aef09eb6dae33595b039198",
+      "end": 13,
+      "path": "public/index.html",
+      "sha256": "e21972d30ec636b8fd1fc8ce59457d638465b8b615a62194a5f9dae457b7fd1e",
+      "start": 6
+    },
+    {
+      "blob": "9b584fe7e004f7633aef09eb6dae33595b039198",
+      "end": 13,
+      "path": "public/index.html",
+      "sha256": "406a4a14f452e9deebdef548056c1d40c69dc4b21a9ba4b40f3672e0f3ded9b4",
+      "start": 9
+    },
+    {
+      "blob": "9b584fe7e004f7633aef09eb6dae33595b039198",
+      "end": 27,
+      "path": "public/index.html",
+      "sha256": "7f171c8d125c941532f916d2f88e7c7d14f0b8fa6a889c0aebb4fb30372458d9",
+      "start": 21
+    },
+    {
+      "blob": "9b584fe7e004f7633aef09eb6dae33595b039198",
+      "end": 28,
+      "path": "public/index.html",
+      "sha256": "0362de5a7239470b5663a98f1259122914c218d221203e05d02e93e04d6f30f1",
+      "start": 28
+    },
+    {
+      "blob": "9b584fe7e004f7633aef09eb6dae33595b039198",
+      "end": 41,
+      "path": "public/index.html",
+      "sha256": "0e861a708f1d9f7c49d0c9db64aa98046b49702931cba727ad7ce5f38c1acb8e",
+      "start": 41
+    },
+    {
+      "blob": "cab633a15b6ae385a954e80cd88c4617c2a6e876",
+      "end": 2,
+      "path": "public/ink.js",
+      "sha256": "ab19604005e7cbb79cc99e6c53828c45961f1a425b4365c89de8e6749d3f60bb",
+      "start": 1
+    },
+    {
+      "blob": "cab633a15b6ae385a954e80cd88c4617c2a6e876",
+      "end": 2,
+      "path": "public/ink.js",
+      "sha256": "a4fe172b9e3843f30e850cea5119976180abd2d05cdcd6c0a736419f2281a33f",
+      "start": 2
+    },
+    {
+      "blob": "23fee956d38f534ae3e4aed40e7a9b28ae2346dc",
+      "end": 2,
+      "path": "public/parts.js",
+      "sha256": "bb62b36ccb898c27dfffbd34c8060301b3abffbb5312addd9dcb3cc771afa298",
+      "start": 1
+    },
+    {
+      "blob": "23fee956d38f534ae3e4aed40e7a9b28ae2346dc",
+      "end": 2,
+      "path": "public/parts.js",
+      "sha256": "f0701f8c150f86059d0c8ac64bc16858648c9fb59896a139860c4e71cef16b4d",
+      "start": 2
+    },
+    {
+      "blob": "d8256d95d7a41ce89b0a585a1505d1e755a9b4eb",
+      "end": 2,
+      "path": "public/screening.js",
+      "sha256": "d31b2d58e52d33cb7e8e89d6efdbbf70935920e65dd347950cfcbc42ccd2b282",
+      "start": 1
+    },
+    {
+      "blob": "d8256d95d7a41ce89b0a585a1505d1e755a9b4eb",
+      "end": 2,
+      "path": "public/screening.js",
+      "sha256": "66865576af8621a98d9ef55dccd5a7eb73c9ff162e5bba525618b82980addcaa",
+      "start": 2
+    },
+    {
+      "blob": "d8256d95d7a41ce89b0a585a1505d1e755a9b4eb",
+      "end": 175,
+      "path": "public/screening.js",
+      "sha256": "cd3e38cc08f8f46e20fc9b5d0b7ece5d293d4a005e574ad5e087fb92bf5c66a9",
+      "start": 133
+    },
+    {
+      "blob": "d8256d95d7a41ce89b0a585a1505d1e755a9b4eb",
+      "end": 217,
+      "path": "public/screening.js",
+      "sha256": "918d617bbd5ef6c18f2ae6889cdc0c976affb7532b6267c170fba3e0880ae4c7",
+      "start": 204
+    },
+    {
+      "blob": "d8256d95d7a41ce89b0a585a1505d1e755a9b4eb",
+      "end": 269,
+      "path": "public/screening.js",
+      "sha256": "e3f1e43f80e72b6c2cf6942ed41daddeb56972a96da27e0321ca17cc3a861b54",
+      "start": 259
+    },
+    {
+      "blob": "d8256d95d7a41ce89b0a585a1505d1e755a9b4eb",
+      "end": 299,
+      "path": "public/screening.js",
+      "sha256": "422d692b3238620aa332aeee8c589a66604bd66b2bede3859d434040791a025d",
+      "start": 259
+    },
+    {
+      "blob": "3fed242e3e44569b4171ae437777ad033ccf37c8",
+      "end": 2,
+      "path": "public/studio.js",
+      "sha256": "e3ad7a545ebf8bcb3187f03397c838545694efc00b800799c220bf3cde8bf134",
+      "start": 2
+    },
+    {
+      "blob": "3fed242e3e44569b4171ae437777ad033ccf37c8",
+      "end": 3,
+      "path": "public/studio.js",
+      "sha256": "ed9cabd8f22d591dc4024b935e08c49fa6a54effbdcf934bab814611b7c6e204",
+      "start": 2
+    },
+    {
+      "blob": "3fed242e3e44569b4171ae437777ad033ccf37c8",
+      "end": 66,
+      "path": "public/studio.js",
+      "sha256": "71c68659a2991d3359d4a1d7f18fcb7db279041f1211ccfadc9cc484c7af6987",
+      "start": 58
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 3,
+      "path": "public/style.css",
+      "sha256": "8e3bd110687569f81b2b89b467c7225ca6c54fc62fed27033adb5a311f4c5989",
+      "start": 1
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 6,
+      "path": "public/style.css",
+      "sha256": "2b9481d9242cd605f48ad924688bc13955f7fa5575be0748acb2cb5928a74875",
+      "start": 1
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 2,
+      "path": "public/style.css",
+      "sha256": "3ff4d6559442ba5aacbdd93ab69f67deef68c224413229180eb80461738d0067",
+      "start": 2
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 12,
+      "path": "public/style.css",
+      "sha256": "4fc665faec2df51a75f785e0ef4876a2a68b49f005c2657905fedd497df43b75",
+      "start": 10
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 12,
+      "path": "public/style.css",
+      "sha256": "c7e0cf5b807ffd9934237f8f08d10be331a32582959ad6237fb1f6c2696c6328",
+      "start": 12
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 30,
+      "path": "public/style.css",
+      "sha256": "2bdf3635b75bac48972c692405f4c37e767eb7e5d17b4745285d064abec39e78",
+      "start": 27
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 70,
+      "path": "public/style.css",
+      "sha256": "79b68d1f67e6c224bc8477f5de1befd4416c52e71eb4ed7a8efe9d31da9998e6",
+      "start": 70
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 90,
+      "path": "public/style.css",
+      "sha256": "2a39babd02400221c83ff1c3ce5aea83ebe88e64246ac74c76cff9bf69504e34",
+      "start": 90
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 98,
+      "path": "public/style.css",
+      "sha256": "d4a66108ecf8a52ce89751d92be0dbe55482e09c2380332cfdc95cd1713e727a",
+      "start": 97
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 104,
+      "path": "public/style.css",
+      "sha256": "5ed107dd7e46ab8b49eefdd8ecd234c29cd861648a842920653bf20b15dc7d28",
+      "start": 104
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 118,
+      "path": "public/style.css",
+      "sha256": "4d5812b159e10b9ff79d97e4a80680111a5ba415a37dc0e45c92c6420c7b0cd1",
+      "start": 118
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 121,
+      "path": "public/style.css",
+      "sha256": "cc3d16c0edd38855ffef32cce2909aae3ae0991e1daa420911f47911e6c1c187",
+      "start": 120
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 123,
+      "path": "public/style.css",
+      "sha256": "8d68fd6af2820750eb1410554c102ba7995553fffdb7a7093fbc11ffac5fc00e",
+      "start": 120
+    },
+    {
+      "blob": "e754ec967341747721680535bd09f07d3c072754",
+      "end": 135,
+      "path": "public/style.css",
+      "sha256": "d4c5a58b841f2a58c0d86d6ac4c11369d74969783ef5a4e3e6b44b6b75c276b7",
+      "start": 131
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
       "end": 6,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "1632002cf16513a8f5ab6b950d3c8ea7c87574116d1ec9f8c7970a8a0b65c84b",
-      "start": 6
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "24d3c5e5cc8f6f275c3042c898418c367dd403cdb8cd57ef97eec0635c68aec0",
+      "start": 1
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1452,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "ece19946e6bef82a740390f9ed384ee3f4cd730f3bc8b5f48c75c70145f864a4",
-      "start": 1452
+      "end": 1409,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "6e30c8eab56e90fa069e594b04d10aee90c6864c04340cbea746de1392b44423",
+      "start": 1407
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1470,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "ef6fd5f153dc74f8d6d869370f37e3de09ea9abea34e222e0af004158492b402",
-      "start": 1470
+      "end": 1448,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "e09f14e384f49f248786042f15aafa02377574e62eeed4c10675677d2f5eaf90",
+      "start": 1444
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1495,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "ddc4ca31c861df9690799310021610f266ffea9ee52831c5c099514a09c0c5e9",
-      "start": 1495
+      "end": 1453,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "e819c800f971d58d2f52df73c887a943848f15bc72c9f61954b6247090429b2f",
+      "start": 1451
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1496,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7ae7b53f6c3e736cc498af86eade16a164bcebbf9e8d4ead048746156da1f14b",
-      "start": 1496
+      "end": 1458,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "7a41366935dba7abc3e2fa166eb4b4ffc2b849989ea6980eff2f059c5d2a6f58",
+      "start": 1458
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1497,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "095e5d202a47d6f876061cc1e932fb6f215a6d5253030ffc53ab16ed4cb5aed6",
-      "start": 1497
+      "end": 1504,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "342f5575012ebca5bf418a3c521bd7410040ac650f5c69c8ceb177e0ae3d0371",
+      "start": 1502
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1503,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "dd3116b68fcff89c8d907d4fd51aa6ba7012502c8b32dbe9f23f27d5fc921c84",
-      "start": 1503
+      "end": 1585,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "672cd6a9bb7821a0f4b60e52a32558218fdd5109fef15b572348404732128614",
+      "start": 1583
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1516,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "2ad7328ed754c5d13edb1356a890b210a15d320cfbff74de5a7418ad49333889",
-      "start": 1516
+      "end": 1601,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "bf169461dfe3ecdff76891afc9b56d8f6ddcb42e060559d469375389933b4544",
+      "start": 1599
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1565,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "4715a9b7db7a1dbeadea3e3efaeaa07645b4b51658359be67cf39ac3d2066811",
-      "start": 1565
+      "end": 1734,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "2553344fd4175809dfafcb52b0e3a215e31ea43bd5c01a7492184a6c27836b1d",
+      "start": 1732
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1584,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9e6132d38273006642995f036f9ece24fbd57a32d1c7e929bba17c2a40b2799b",
-      "start": 1584
+      "end": 1742,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "734c746f9e8af7e246bd28f65da428da4912fdf44fefa7c5f5b99bed7a4d1b9d",
+      "start": 1740
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1600,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "15a10171334cba702b0c332e2bf50d4a76751153a4c4660c433b3d3b2704e376",
-      "start": 1600
+      "end": 1857,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "42020f4288247b589ec7d1e5724c61d953ea90679fe0db8d2449ee794a88dcd2",
+      "start": 1844
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1625,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "4b6acd8aa0e1538c9243c6e91e5a8ecdbc55e09a7ddbb5e2eb09f3d9a2e45973",
-      "start": 1625
+      "end": 1866,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "a40f922a5918147223d8f3f8d4c6371833135d8b7e44eb2a5974fa528e3c779a",
+      "start": 1860
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1629,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0af72c435d1f3b6c5a094b74425b98e2a77644ef1e2ee24b3e5e7d66896215a2",
-      "start": 1629
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1741,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0794899dc2b3f011a07e0475f2b5ccf826315572b805c7d959ad1e18d58f0a7f",
-      "start": 1741
+      "end": 1879,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "a2c2a943bdb9b1b96a2a7160e712ad3555ec7a2d0eedcc15a5add08601000c1e",
+      "start": 1869
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
       "end": 1950,
-      "path": "reference/mangaka_ni_narou .html",
+      "path": "reference/mangaka_ni_narou.html",
       "sha256": "cf14a32120c034eafc76d4138166beb8c7a968a3633a0008e74f406dd9d2126d",
       "start": 1950
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1959,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d50a44875c70e330bd5c7247fb0a751bfa86610f4abb5862e2bbad5e25fc5905",
-      "start": 1959
+      "end": 1954,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "e770e5b526b6daf61f630a7086bfcf2cf95b6237270249ef0e71b8f2058cf396",
+      "start": 1950
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 1988,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7e584f8f0bd8e45584b7c8580c56e358eb7c29a8bc935fd320168492626b66b0",
-      "start": 1988
+      "end": 1954,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "bf13b1f6dcbe365f226b2d7ef5de43deef49b58fff579d917800ca08aef4c8ca",
+      "start": 1951
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2099,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "bb997806dccb7084e414592458eec682c542c1c5a163ceee9afd35bab0a00dd2",
-      "start": 2099
+      "end": 1987,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "8cdc69fd83632e5b56cae9c7ecbffdd0bfeafc8458edfcb6fd8c9a0dd7f46a6b",
+      "start": 1985
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2105,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "08c4659c8a5de2a86f469fe7ac39c79d6a59d17fecdfe65d81f3682e3b5d0a65",
-      "start": 2105
+      "end": 2149,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "854c54cdcee5d1e28e25c8630bdb8d420a4651fd16dcdf5f10bc7a8745559eb8",
+      "start": 2147
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2113,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9489ce073beb441e2d64ad965213d312da43268ebffb063af6fc5d42318a55c4",
-      "start": 2113
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2120,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "811270aed15653917c95eae4a59a9e8d1661d5a96a6b22697e593da78a31602d",
-      "start": 2120
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2148,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "832171a5a7290200e6667647f7e070225417765678e959c0e6e0acb592e39f22",
-      "start": 2148
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2167,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "08ef627e54b8867e3551b4f4ce939e7562e55cbb18014909059e8b9e83b07430",
+      "end": 2193,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "fd2fc65f78c574b38aff7d60a49cac3272e00386958c76c84e75cd7a4512e9a3",
       "start": 2167
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2168,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "44b435fe1779bd439d1e0c2b3dc78d2f4e822c918dee52f5aa35427633d67f6d",
-      "start": 2168
+      "end": 2640,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "b8d07bebbb14393b8c1fdc7eb1185b7e82cb46c334eb465eb131c793d4893064",
+      "start": 2638
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2180,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0793f3bd4e7cf3c385ac5f909e44d259f2dca903737b13b754c224fbe53de978",
-      "start": 2180
+      "end": 2646,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "b60818d7b80a5aa9e81d48668ab132fe7c01f4ee4bcbade41eb1fcd46746c3f2",
+      "start": 2641
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2182,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "e641827bdbbacc51a17b0d275e9719922ef022f7430efd6305d846a27625d409",
-      "start": 2182
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2207,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "3f955bed1a98d8234bf136e1198d635846d3ba942234fbe42769ce12e4933186",
-      "start": 2207
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2413,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "06919acfbedbb276b8abb94e5d496a83258d6f30fa60c234f88a97ffc1813707",
-      "start": 2413
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2639,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "018251aae4b90772d87b8d4145b647dd03f80d7733eb2cd9d45589cc88592611",
-      "start": 2639
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2724,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0c012519ab08de62a1bce3b5e1420b4b173525bec04d04730804cdc17b7f520b",
-      "start": 2724
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2796,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f1b9bd16c5bfaf14e88719f088ddf995598485e738d20eeb5e1d488bf7e6115a",
+      "end": 2816,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "50e4740a56eda1ec77fa111558b3571ad49344a66466ecc1cb4933c0a73d7d94",
       "start": 2796
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2826,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "e4db44f0656b3b13c4129667f85df23076d69b3a1efe5cba336b2dbc0f4256f6",
-      "start": 2826
+      "end": 2805,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "9dfb98d42b9eb5c3883934cef26a8198a1a4a043cb317890ab52297afd6a2a4a",
+      "start": 2802
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2849,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "32e902dc0448529ea07dc1e5f3bfd4428fc1007cbe6a0ce0370e21429871022e",
-      "start": 2849
+      "end": 2844,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "77fdc50d92d0d9c83198378c211962abcaacebd39b7a593231bbe75e6b723b71",
+      "start": 2827
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2899,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0aa344a00927292475f031bd9e23eda5ef5fb1d7929f76e85c5950ffd85191aa",
-      "start": 2899
+      "end": 2850,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "812a452ad6fcbea55733ceffc63d60006cf0e9ed3c96b6e4cf8d1eab839b2461",
+      "start": 2847
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2965,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7b9d4cd9495a746c664b09e0676d23a4727944037c6d13b3f3598c766a4c927f",
-      "start": 2965
+      "end": 2971,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "f7892068241d2ccb2b966089d0890c999bc4dadcc101771bb40f4776b8339cf8",
+      "start": 2969
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 2995,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d640ee8f2eb21cd9d71df29a88818e836b93a99b840bc0144c1410774d5e0924",
-      "start": 2995
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3037,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9123fdd52151482f1669f8f3351de0a40e55547f36846d88b1d9d09cb383a313",
-      "start": 3037
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3044,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "fb7947e054da0356e25264157983c90464057bb6a33bba23aa1b746393d4fe51",
-      "start": 3044
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3047,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "27254364344ec571ffb34ede0d51fe7a70dd77e04d491d2da2a66cc74f716d15",
-      "start": 3047
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3089,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d07bc54a889ac3b27d29843b10475deb16e6c5ec5ede5258b08f051837bab44c",
-      "start": 3089
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3103,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "441ef6b430cbff5429a678f35023ba9b2b1871ce216bbf5bb99b275202042dad",
-      "start": 3103
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3104,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "8881a5f51858c167b5bacd2465388ddac2f53746dbf9fffcdd19efdb9a7c764e",
-      "start": 3104
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3106,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "4efb66865c0b970e4b62902f180347211a6d5dc22b144b8b80ccdaf450a34654",
-      "start": 3106
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3126,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5f724029a230462b1c14a29b03c4ec4e8c2c91810bd348a8d4560fc5c47e74c1",
+      "end": 3149,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "1708a5c8e72d3199f4ee9db1acf57e066b71ed3a589c669953cc7fab490cb8cb",
       "start": 3126
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3155,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "93d836030a77ce2ec03973859e4ebdac449240dc34bf66e756738069b27252ca",
-      "start": 3155
+      "end": 3181,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "05626c22ad2ed8aa86a60fe5e058b8b0a264a4e29953deeec53c3cc1aa426a13",
+      "start": 3179
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3180,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "3a4e9597d237fc2b9bcff5ce924b4d48099c6a6f754fd0aff8feccc5becc5b6b",
-      "start": 3180
+      "end": 3470,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "cb43d677b13c976af97b6cc37513558a8ea1684fe02549a9acbb77835c8dd2d6",
+      "start": 3468
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3182,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0440877db2bb60c384960f4e7be858bc8ef1fbccdf3df92f9577c8b54c38e398",
-      "start": 3182
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3188,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "a26dbffb636332baa441d31d947f0747e59fc834f021624a5bc7f38753cb3ac0",
-      "start": 3188
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3395,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "292f11ee07c8994a4c30ed8977c3227c1d44b1b5ea52aa152a80d09214e3b209",
-      "start": 3395
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3407,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "18cf8ce2c9319fac35c7a91a829edcd63ba1f60d85211910820229ae99c7ee5b",
-      "start": 3407
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3417,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7cb8a9da2facf8582d25b00c6a3c8d901fa640bda6dc5483d311ad917e697d72",
-      "start": 3417
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3418,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "32e902dc0448529ea07dc1e5f3bfd4428fc1007cbe6a0ce0370e21429871022e",
-      "start": 3418
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3431,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "305a17d1e6a27f9cb31af327896e0dd57e9cd568da4dc15e6614a747243301c9",
-      "start": 3431
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3432,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7ba812f2a7c3dc7e55338e3958f6a13d629314a52cafc609f494f376e4355eb0",
-      "start": 3432
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3435,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5f1afb7917470279f1fb25493a4ab7870a94e2e0139211e62adc4e4606bd0a4c",
-      "start": 3435
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3436,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "68d91974f3af5e68221bc0bae15ed5785487225ee6a19a2d2b450705b4b1a3a9",
-      "start": 3436
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3441,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "72ed6a46830a6fa0cfdb17b17c572f72c99ef45e791377c6b3ac46bc6a9f6d36",
-      "start": 3441
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3442,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d68d28565fc96ed85ded11455af80d0f71af7a412de81f9fd84830ba4c9bca09",
-      "start": 3442
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3447,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f1cb6b508e46418b5c2f4e9b274d0383027427b91c5847d2192cc120e73945e1",
-      "start": 3447
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3461,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7d8562f8c36465a3db5930b7ea1978ab59ddfc271f43ffe27277c643a97b15c2",
-      "start": 3461
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3465,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7385c0d02464d3b69395c4ce7f7ba1c69a80af8935439ee6d7e3da5ee0b449ef",
-      "start": 3465
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3469,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "a840ef8ec37da591419994510a647c4391de049ffa5cff09f2c6315bee5e146a",
-      "start": 3469
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3471,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "e576fb2ca4c7436cd3ebe5dbf5a277b52ffe36fd9d16d36e8a7605f52c46c731",
-      "start": 3471
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3484,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d4b058f03bd93140add95c12cdeb20f36ec857c210d21fa7aeb95a4b2d75fe41",
-      "start": 3484
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3490,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "16235bcf28b79eda4ba0fdf3d88f17fd8065cade47273546a6d2b143febbc544",
-      "start": 3490
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3521,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "90a3424483fcbe711d29a3b06153dc3c293e0bfc270e547162c3f5b75b648e6e",
-      "start": 3521
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3531,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9991915c19bd08e2a07352449ba995391faae4a63e0a9873cd91d619bdfd73b7",
-      "start": 3531
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3548,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d6053036d2b44e2b9ec1059cf903b9a4ec75df08a1f15f23b540444626372d62",
-      "start": 3548
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3557,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "33a804be37e148fc86a23c0a1c0f8edac6bdd195292509a75e64bfd8e2532e21",
-      "start": 3557
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3558,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "6c2ff29125e030053ea4b5bf867d513c0d29facad81a443cfc745b309497369d",
-      "start": 3558
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3563,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "2aa96a19ff2de3518e2565f5b83f07db07f3597e782975cb81017c31a4043c72",
-      "start": 3563
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3564,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5546a07baf3bc68954a8076012a7f64360f11ebfb22ba08c44df7d011719881a",
-      "start": 3564
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3568,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "ba3fd1f43bc2656a58ae4fd0876bff668841bca94e9c499fa8bb73ffcfa45026",
-      "start": 3568
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3573,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f4108dae08536c559ac1d64f422f2eb7663d51ae2646221ebc48f18c633b4792",
-      "start": 3573
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3584,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "1d36c8e9b59b9b767a63db2c850b579c3cbb5b04ba64ea178adbac5d769a4690",
-      "start": 3584
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3596,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "c7b3f51f7802ce179d62e8f4dc186743a919bf9cb72c3f4bb00f502c62d7d10f",
-      "start": 3596
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3605,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5977f5f557865f3f0c94d5517dba8b414b6f4e028eaa0063de8cc588c47affc3",
-      "start": 3605
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3615,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "50aed5c2b8b5ba44cdd15fbdd9a8b27cc928f0d5aedd23343afda8b76ad27e5b",
-      "start": 3615
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3617,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "beff3cd8b4ba07074d10145b1fe8d9802d42fc1e0c5c7dd1412fd8cd7beb2c51",
-      "start": 3617
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3618,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "211f435221b12b8bc0e3165a1bb5dda6d2dde457f3b69bfe371b059b40ae9485",
-      "start": 3618
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3620,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "33e0edeaa97055f91ae73b45bbb5e1bbb7ffdc367b1874f9d1d903563123e695",
-      "start": 3620
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3633,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "2792c3a2812f8b12885ecf78948efd71b67db04beaa288ca9804c5e02cada9e4",
-      "start": 3633
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3648,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5ad44c4b34d27eaf2966d8314160f1fc3f7afa630d79645c038fde618df13872",
+      "end": 3669,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "b55e5fb128b45fc6e49facd47965221d2b6d6eb5fcf9c3b747e11f25c43b49dc",
       "start": 3648
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3657,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5531bb052766a34b7eda9086a59fede4c52cce5c155b998bcf1d9ba71878f438",
-      "start": 3657
+      "end": 3688,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "440a203b225d23d8a872dd82efa2f62080e151b8186f0d7cb6cfa45ef4597bdb",
+      "start": 3648
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3661,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "6c001275237680fbcbe3ed3c1623ea5f014bfcb32af06d8729632627e894bebe",
-      "start": 3661
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3663,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f9d235679f0fb30685fe97821c9c92a2671fd75e7835db73d445cfd763fca509",
-      "start": 3663
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3675,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "3fee0a5481936b9eb6c4902db9906b43d392090f3f5bfca9684689b3ebfc9be3",
-      "start": 3675
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3685,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5a2b566cd056a7a5d68b070fed55fa664c1a571ac5135a2923e10dbd409009f8",
-      "start": 3685
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3743,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f4b69f1a8c6390d13ce3b177fdb6274d3690cf28a319804bbd1f2d138675145a",
-      "start": 3743
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3746,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d0efc9b366d97735239a82b6181283a13820dbef2a16e18bd26f8ab16254f793",
-      "start": 3746
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3747,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d32640222101421407c74da6bf2f230eb58bf3d6cc91476160e073d86899ea01",
-      "start": 3747
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3750,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "caeef59de4bdd1baede6eb14c1b7a40429507aa1ba0ae2b7cb9aaedebdddae1b",
-      "start": 3750
+      "end": 3664,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "b217ddc690f03263e07df385d531a43fafcc7eb2173bddb9eb8736a97cda0904",
+      "start": 3649
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
       "end": 3752,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f29f2dcd884cb4df73e3797691380eebd89aa44ecd64117c7c045b1bd20007cb",
-      "start": 3752
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "3a4a931b8756c4bcbabd49e09b220160c048a614f230f4177f9f674e37608a13",
+      "start": 3746
     },
     {
       "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3755,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0ce2f7360b2969da5c48866f15c9c648ed5a3c102d2f4cbcd75249d83264d1fc",
-      "start": 3755
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3766,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d15274d605b004a7f232979af6d55da63f7efe95e7c20522e8260b947b700dd4",
-      "start": 3758
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3764,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "af344d60735b87b2fbc1ec3c412bf2af98088de8a0e5824841936d79ba33f54e",
-      "start": 3764
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3770,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "81a376a62c02c06d108068820df74e29d2da14db208cb0d80a868b5c5ee020c6",
+      "end": 3810,
+      "path": "reference/mangaka_ni_narou.html",
+      "sha256": "17ba43fd57b11c0134362f1f35b9bb0f992147e3a82280f098b65fa7994c23eb",
       "start": 3770
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3771,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "320e819a6cf19e93b33ba4551c494ed4a1c3a70c2ca8bfc3c6b421872187f047",
-      "start": 3771
+      "blob": "fe36be0c1858fd8d30aec5c3b195d7bbbc63ea0d",
+      "end": 13,
+      "path": "scripts/check-local.mjs",
+      "sha256": "5d24332ca31bf67209a4a6e4b965ab0e157e1e723030c4ff3ab92ccee6165fee",
+      "start": 11
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3782,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9fc0ee5e37120170b01a64eeec16dc34e40618c48c1aaf1dd303bc6e0db3e079",
-      "start": 3772
+      "blob": "fe36be0c1858fd8d30aec5c3b195d7bbbc63ea0d",
+      "end": 52,
+      "path": "scripts/check-local.mjs",
+      "sha256": "5df324fddf637294bd004dc843361574b9b64fb53b51d8ad3062ad89eae2772a",
+      "start": 40
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3778,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0aa344a00927292475f031bd9e23eda5ef5fb1d7929f76e85c5950ffd85191aa",
-      "start": 3778
+      "blob": "fe36be0c1858fd8d30aec5c3b195d7bbbc63ea0d",
+      "end": 64,
+      "path": "scripts/check-local.mjs",
+      "sha256": "7a6e96c8a634f9e3cd04109ab23a6f457c819bf5ae26e3c8517d4352c3d41553",
+      "start": 50
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3791,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9f8da97f020823bd715069639473b24f0a18cd1b9aa864d9d697d992ceca3c6e",
-      "start": 3783
+      "blob": "57319a25abeaee13cf5f22d2225204313170e6b5",
+      "end": 2,
+      "path": "scripts/pack-art.mjs",
+      "sha256": "e408c90769d12f64890abc75c3eb0f4e0fcd4e3d66926b51744c13649c0fe5e7",
+      "start": 2
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3789,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "095bdbf1dd122a221c4553082142551e13385b0d5fcbef70627e670799be1d9e",
-      "start": 3789
+      "blob": "420f8b2b9feaccb871ea42557cad5213bbe1e31b",
+      "end": 32,
+      "path": "scripts/stage.mjs",
+      "sha256": "dba137a534d63aba36bbad5337f895c8634e515001c3f568695a851ed62f5c3f",
+      "start": 21
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3801,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "61c1249ae694291b9490cf6bd1f503fbcf8b8dc469abcd186c8ddd9b3cab8948",
-      "start": 3792
+      "blob": "420f8b2b9feaccb871ea42557cad5213bbe1e31b",
+      "end": 32,
+      "path": "scripts/stage.mjs",
+      "sha256": "c7b93edbd192b1a68d88a220cae8204b68ff4f3e88af7ec49de7506dc2220dc1",
+      "start": 23
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3796,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "db1f292f888c49a2619106981efc2a4ca4614646617c1a4147028067df5c7215",
-      "start": 3796
+      "blob": "420f8b2b9feaccb871ea42557cad5213bbe1e31b",
+      "end": 39,
+      "path": "scripts/stage.mjs",
+      "sha256": "cae263c9386c35e587da6d194e6ebfedea90d4d00e940cc1c9c5e6c8aa6c252f",
+      "start": 34
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3800,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "3d6c822115b4512530ac7f127896c607d60e2ab915de33fe983b6dd5378cd153",
-      "start": 3800
+      "blob": "420f8b2b9feaccb871ea42557cad5213bbe1e31b",
+      "end": 53,
+      "path": "scripts/stage.mjs",
+      "sha256": "d8eb3146116c1245f4967b295f969cb66d16605236d1c87b43366678235cbd5b",
+      "start": 34
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3802,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "3fd89d33c6f9a6bd5c16491c211a90984dd9e594137c9f0686b0887587718dc5",
-      "start": 3802
+      "blob": "420f8b2b9feaccb871ea42557cad5213bbe1e31b",
+      "end": 49,
+      "path": "scripts/stage.mjs",
+      "sha256": "10835b79293f95608e28a0c02e5dfb884ffc0d457e71338dcb09dfe03e862e06",
+      "start": 43
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3804,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "90e0427fdb7505e62dbfce2ef1f671b3cec5434f43a1548ab4b13822514ac8f7",
-      "start": 3804
+      "blob": "8e5f08c8b0497d13410ef26e774d9d05160d0c5a",
+      "end": 2,
+      "path": "src/panel-plan.mjs",
+      "sha256": "f9aaf29631d3fc0941bdbbd04ab64f3233c1518b82c13ab16e1170023e2ae8b4",
+      "start": 1
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3805,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "eda69c001ad49ee2dc16bc32a092f9074589baa4aaaee6cd94ca468cf1267911",
-      "start": 3805
+      "blob": "8e5f08c8b0497d13410ef26e774d9d05160d0c5a",
+      "end": 6,
+      "path": "src/panel-plan.mjs",
+      "sha256": "a0b17cf2b23a34b8e8d4e47a805e481d5e60f00a96a984c3496acc27f43f0051",
+      "start": 2
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3809,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "6097636bb6aa6b46a2778ae031d00a13d273035f73d73ae8bf1c85c1f3f4fa48",
-      "start": 3806
+      "blob": "8e5f08c8b0497d13410ef26e774d9d05160d0c5a",
+      "end": 10,
+      "path": "src/panel-plan.mjs",
+      "sha256": "58d14fe086c4b79d6d02a4847a38fc45b5d65dd7b29f97ff9a0947978811a316",
+      "start": 9
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3807,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "730f459cc6fce7c0cd826a9c3a7c4bb73d502a2f0099f35dbe5fde89bb96df8a",
-      "start": 3807
+      "blob": "8e5f08c8b0497d13410ef26e774d9d05160d0c5a",
+      "end": 32,
+      "path": "src/panel-plan.mjs",
+      "sha256": "00a56d6ea7e2c71372eaac4c25036c7ba48d8106542c7631f39237140daf4e55",
+      "start": 10
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3808,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "87c5cd8aa7c947f4c3d206eab548e68331a3b25ef598ba1912b38d1d21c70c1a",
-      "start": 3808
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 1,
+      "path": "src/worker.js",
+      "sha256": "bfbdf68f2b2cbd4bc5e4c60ca29ffa4c86ba31b563205ab2a9ac4f7669b44b59",
+      "start": 1
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3814,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "1b821c04ac7c74d58276e78b5606eda143c7a1ed4cf79e61ab8646dc8c25ffbe",
-      "start": 3814
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 160,
+      "path": "src/worker.js",
+      "sha256": "5a121aff034fbd6f2a21031b019cac32f27490de5a1b82d8b6623e334f25e412",
+      "start": 144
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3839,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7023bd86242b3bd69ff7d7700951dceae193d18f52e796c829ff8184cd29a57c",
-      "start": 3839
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 163,
+      "path": "src/worker.js",
+      "sha256": "ffee1fe6518e63a82480f79bd9e9d5a88abdbf48ea89d02016dd20588b34178b",
+      "start": 144
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3840,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f2c7fef9ce39252a698bb19bb44ccef673b9b897a96a78d927b77df915a53e83",
-      "start": 3840
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 152,
+      "path": "src/worker.js",
+      "sha256": "c93f123d8f4167c7799c70f0e49ed2ad79bbf33e7551d34d194643d66ef5c8be",
+      "start": 151
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3849,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "6f784328a47f813b0e4d2bc12454f9ecb63ef56e4e73d6529633b25a11c7b288",
-      "start": 3840
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 185,
+      "path": "src/worker.js",
+      "sha256": "ffcf98c32330da896599872e96251341c4b46aca088c375252b5d12ad4b04bff",
+      "start": 178
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3854,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "6fe4d344ade0fa3d01cec21647fbab270538555d3d9be80307d8c8f61c51be0e",
-      "start": 3854
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 197,
+      "path": "src/worker.js",
+      "sha256": "5ef49f47781e1cd1a881ffc6b3257181add52d1b4ee1027970114917798a4146",
+      "start": 187
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3857,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "8a118064b6cee5425f50e293cdfeca5a097132dbca76027cd1db648c873b32c2",
-      "start": 3854
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 197,
+      "path": "src/worker.js",
+      "sha256": "9c36e0449c9efc64c53d86fc6ab740450c362dea5c5039bc1d486a6af3a2cae9",
+      "start": 192
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3860,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "a0e276b98af13e0044a1b8d9ea3736c5542d2402ffc03366043a1d14081095b7",
-      "start": 3860
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 209,
+      "path": "src/worker.js",
+      "sha256": "cc245fa5ccbc9115d230eadd025f0f96e51a6c80023ba89767096e0ac951adf3",
+      "start": 205
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3861,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "ec778dda77ddc970bb8120a840be9640302febdf4b9db3f36a16466199504da8",
-      "start": 3861
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 245,
+      "path": "src/worker.js",
+      "sha256": "2c6347766f28d5d6d24adb92e72289452e25f0864d601a18063676a2d2c928a7",
+      "start": 217
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3928,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f7a60470a173ebd61eb71b21a32a782b5bf87e2d0a866b116fd8a1a76f89323a",
-      "start": 3928
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 229,
+      "path": "src/worker.js",
+      "sha256": "e584d4870aa34a0b6d78be397e42a958c02e3e048f4aa2ab3b79cf6411652b5c",
+      "start": 224
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3948,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f4108dae08536c559ac1d64f422f2eb7663d51ae2646221ebc48f18c633b4792",
-      "start": 3948
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 245,
+      "path": "src/worker.js",
+      "sha256": "af31d44e2cb4bc24e18d6142927fd08ce92816a92fb039adbf6ad81bdfd75c90",
+      "start": 243
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 3961,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "3dae52e46dc09844b27e3c3a5acb00fdd427211ffdf3e3d32af2ed08db97453e",
-      "start": 3961
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 253,
+      "path": "src/worker.js",
+      "sha256": "e2b383238a369cc447a97d25149cd69774de1abd9e6437bf2d70ab4bc48da982",
+      "start": 243
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4006,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5463180896677e54ecc772fff8ff37eac922fdf3687b97f500af7fef73ad59bb",
-      "start": 4006
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 259,
+      "path": "src/worker.js",
+      "sha256": "8dbd06c68fa056ef186bb3236f9321410b2c6299417d5093b3a45e21a1cc1f2f",
+      "start": 254
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4124,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5c06ae82f25cae50ba0637eb14ddf559c7bfd2828173af2de39c7725175bc02a",
-      "start": 4124
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 411,
+      "path": "src/worker.js",
+      "sha256": "94e420ef90bd1262c7b8986d142dc8476772834afdc2b226a7644ceadc0624f8",
+      "start": 409
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4146,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "8f85042ab3171166bff6ac4e6f06877473595bb5a6e0423fd74ebead97da82fa",
-      "start": 4124
+      "blob": "4144d2fed99ed3703abd9a71de1339916c16079d",
+      "end": 453,
+      "path": "src/worker.js",
+      "sha256": "aa01e39ae9d9b16ead5534ccf7a8c630c552b462042ce5bc5f7add7a5aa8b9e9",
+      "start": 434
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4130,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "2b3220927ee47b19ec9adb91b11a3ce9071a3fad574a0bdef43a1f3ef4ad941c",
-      "start": 4130
+      "blob": "671ff8bc9130556a82f503127b6db5682a217987",
+      "end": 5,
+      "path": "test/client.test.mjs",
+      "sha256": "e1df832749caf5dbb6f960f766d6bcfeeb5600b2d83f8530c2d7f70eb11650fa",
+      "start": 1
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4139,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "62c58e0318a21d41a67ed04b1a4e1f32561350bc47bf865858942f62f258d6b1",
-      "start": 4139
+      "blob": "8891ac837ccc07b83b0955c7b220dd3239d519ce",
+      "end": 12,
+      "path": "test/expiry.test.mjs",
+      "sha256": "e14d39562fda4b0c03c81f4f2499683c5173f1e7d8f08c092ca6c7336a007ebe",
+      "start": 10
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4140,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "07a9fb4f0fc480a6a914b4fb9b9d18166691c1d29e9769da73fcd5bb9ad5ba2e",
-      "start": 4140
+      "blob": "331ed19dbc6ab91c8c84dc0000a900661e0335d4",
+      "end": 5,
+      "path": "test/lobby.test.mjs",
+      "sha256": "435da46b5d506363ac747177bde4f643d5c5442db8394b2f2c57afde3e6632fd",
+      "start": 5
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4145,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "945d617163ea45fa9b5ebc4dac3b2d03b258fe4961b8e57ae4f48e633deae6c9",
-      "start": 4145
+      "blob": "331ed19dbc6ab91c8c84dc0000a900661e0335d4",
+      "end": 120,
+      "path": "test/lobby.test.mjs",
+      "sha256": "02d355fad52e1ed819e43af5ce8f94ceb9b1772d0bb73d4abced44ec712d3a01",
+      "start": 92
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4148,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "6c10fc819f58297d5252a0f0479f0b01caece548e66e9cb360842f172a8d48b0",
-      "start": 4148
+      "blob": "331ed19dbc6ab91c8c84dc0000a900661e0335d4",
+      "end": 453,
+      "path": "test/lobby.test.mjs",
+      "sha256": "aec644c3a148a998b0372304af9376625561baef1b2be77ecbd5433c27ac3111",
+      "start": 449
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4155,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "6083ae4f739988ccf42700a3f9c41a8714e3cd1b01838d5bdb849f7f1f08b284",
-      "start": 4155
+      "blob": "7d15ad277e4a7fdb37b8ed777fa4f1e7aa69291f",
+      "end": 9,
+      "path": "test/panel-plan.test.mjs",
+      "sha256": "f7cc79f37068dee314521d19a091ef7a2737c66ccb67be8ae432b7a36deb936f",
+      "start": 1
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4159,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "dd7d12c1daad622e0bdf3f46795029c6b3213d0edd6672e9ca6f76330d668adb",
-      "start": 4159
+      "blob": "7d15ad277e4a7fdb37b8ed777fa4f1e7aa69291f",
+      "end": 27,
+      "path": "test/panel-plan.test.mjs",
+      "sha256": "0187b7192cf7e7abe2b0f885b49b292d2e2eff6ffa68c92b92fa8e5d9a212b0e",
+      "start": 5
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4167,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "87557f25cc5c86941f9fe4fcc424dda4cbb93f35faba639321b26593ce053eb6",
-      "start": 4167
+      "blob": "7d15ad277e4a7fdb37b8ed777fa4f1e7aa69291f",
+      "end": 49,
+      "path": "test/panel-plan.test.mjs",
+      "sha256": "573982772d307eae738f8104dfc9d56eefd3f73ce15d074abfcc848201adc3e5",
+      "start": 30
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4169,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "8d3dca1b5088d6f1f61f643885b93850c2b2e642b11a8941e6dc42e4445cafaf",
-      "start": 4169
+      "blob": "7d15ad277e4a7fdb37b8ed777fa4f1e7aa69291f",
+      "end": 61,
+      "path": "test/panel-plan.test.mjs",
+      "sha256": "b44ff4ab47f48e02f40620608e7633340c4192126f7d8b3827a6d8add9188902",
+      "start": 51
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4197,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9e80d710d23bbc59dacf61c4d3c830e1b6e96b6c727b278c13db902c43d00a71",
-      "start": 4185
+      "blob": "8c99ef3291426f6ecc31d9e15afe93d83989b35c",
+      "end": 37,
+      "path": "test/room.test.mjs",
+      "sha256": "dc2708d332f4a600d2fa4afb5c9875feac587754fb0d2698ea18e0c8eb14cc98",
+      "start": 9
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4190,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "88aa6f9ece8a7cf160268656d7c479cea1f2c1f7716226e2dfc459a7f00ed28e",
-      "start": 4190
+      "blob": "8c99ef3291426f6ecc31d9e15afe93d83989b35c",
+      "end": 16,
+      "path": "test/room.test.mjs",
+      "sha256": "584920e3da65b51f1482695be39d548565185ace332933cbb06515900f40a2cf",
+      "start": 10
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4206,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "b5091c3f4d966cf563a741a68a4f428db6a3c502fcbca9907e3390c8a4bec250",
-      "start": 4199
+      "blob": "8c99ef3291426f6ecc31d9e15afe93d83989b35c",
+      "end": 37,
+      "path": "test/room.test.mjs",
+      "sha256": "38759e826f56d43d38e8eb4d0d46140f66d9c8ea348feb08fedf4ce5e2f4546f",
+      "start": 27
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4208,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "36712b1f06e9db0e046b67d72c109198ee098737ebf8b052bb8d52734b459f6e",
-      "start": 4208
+      "blob": "8c99ef3291426f6ecc31d9e15afe93d83989b35c",
+      "end": 203,
+      "path": "test/room.test.mjs",
+      "sha256": "ae81c3022a2c8b9bd133971410c028db5ca7e0733a7b07f66cdbf2b403cb93f4",
+      "start": 192
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4220,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "3bb1208e57819617421fe50bbcd6077f52e6c6e2266bad7e0cd1e834124b4ebf",
-      "start": 4220
+      "blob": "8c99ef3291426f6ecc31d9e15afe93d83989b35c",
+      "end": 257,
+      "path": "test/room.test.mjs",
+      "sha256": "a36664b728588c4fa7c765ad0f342d536335f0a6ebc2f8f88ea68de8487f16b0",
+      "start": 234
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4225,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "661993970329cd6dcc3fb1dee745b97b1ea14ac5602c5cce7c6e7d7f04b3514a",
-      "start": 4225
+      "blob": "8c99ef3291426f6ecc31d9e15afe93d83989b35c",
+      "end": 357,
+      "path": "test/room.test.mjs",
+      "sha256": "daaab0d64018deaaa419bbd5b53706c3c1ede7b96cdb0b014693941aa989acf2",
+      "start": 285
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4228,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "bacddb9cd2a5119d0348e74692fa9a454454c1d28b336d54ab196ab35767dfe3",
-      "start": 4228
+      "blob": "10d3ffb6ea4e4c5e8e0b7c86c6457ef3c19eb99e",
+      "end": 5,
+      "path": "test/studio.test.mjs",
+      "sha256": "435da46b5d506363ac747177bde4f643d5c5442db8394b2f2c57afde3e6632fd",
+      "start": 5
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4283,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "c2e44dc3cdb23f18adb25d69c39b17e1486fa22220a8ab9761c2ebc4c65020fd",
-      "start": 4283
+      "blob": "10d3ffb6ea4e4c5e8e0b7c86c6457ef3c19eb99e",
+      "end": 22,
+      "path": "test/studio.test.mjs",
+      "sha256": "6f36a58ef87ba314a9929c18934bd4aecd671e66dc82798dbe66958176e47d2f",
+      "start": 17
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4292,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "a576dc1ea9b5fd0184d5f9ebf6bb25062d4ed6083c6c73b497752935cbe43579",
-      "start": 4292
+      "blob": "10d3ffb6ea4e4c5e8e0b7c86c6457ef3c19eb99e",
+      "end": 63,
+      "path": "test/studio.test.mjs",
+      "sha256": "3b4fa596fadf1ee9f6e53b3878c14f357de4362162a49523c1520ed14ecea19f",
+      "start": 54
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4294,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f4108dae08536c559ac1d64f422f2eb7663d51ae2646221ebc48f18c633b4792",
-      "start": 4294
+      "blob": "10d3ffb6ea4e4c5e8e0b7c86c6457ef3c19eb99e",
+      "end": 104,
+      "path": "test/studio.test.mjs",
+      "sha256": "3b7e22c38d0e6d845e7c7d7b5a34b91863b5bfd5ec3f0e6011d89e471389ea5c",
+      "start": 66
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4378,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "a96e384fe68c607b9c402d7213ccd3191ec0bc0f78a7e05ba3bd2863b75085ff",
-      "start": 4378
+      "blob": "10d3ffb6ea4e4c5e8e0b7c86c6457ef3c19eb99e",
+      "end": 238,
+      "path": "test/studio.test.mjs",
+      "sha256": "b0a34a98de6fd5523a4f56c09ae621a6af2948983a96a3d0af287c027fc233d4",
+      "start": 227
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4412,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "218d892ec78c2c70ea2549d8199b022e25902f786dbf2d1ceba30ce7f64fcb9f",
-      "start": 4412
+      "blob": "1fdd405d27b02fa5337ed92ac7703d451f2b5d8b",
+      "end": 12,
+      "path": "wrangler.jsonc",
+      "sha256": "c2e3c5ff714fbb95a9f2c319b0fa4a36dfd164ada947fc59044c5f49d7d8b3bf",
+      "start": 1
     },
     {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4456,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "096c08abd16c8f774e038c54ba5693956b6001c5640a750bd1340b9cc1145261",
-      "start": 4456
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4537,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "2a07718a1df1f68e36d963d11a210fd47d12fc432f7bb231393c86092bd5b484",
-      "start": 4537
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4646,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5924299d299496e2a7e8150d82d71f0b05c260c6c304d217957f68e81d0e83a1",
-      "start": 4646
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4677,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "c8bd2bfbcf4746d8efa931a5305f03a943696d1b1f77751fbd81941636bc78ae",
-      "start": 4677
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 4770,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f695f55b4aa25ec81b567addd98dfe5f2d3c1467d0e64e2fef21ba442590bf3e",
-      "start": 4770
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5027,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d7d809e464faeedacc005741d23546f4c7494ceef065524c1b18b17ce3cc55b0",
-      "start": 5027
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5038,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "ed4f4b70f57f0e6d36ae46b0f2e228526c21ad606fb8f9656a723b4d734e4b47",
-      "start": 5038
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5041,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "72ed6a46830a6fa0cfdb17b17c572f72c99ef45e791377c6b3ac46bc6a9f6d36",
-      "start": 5041
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5047,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "51d360c252a0a800507b5de811a0b5db870d0bbb70ca3dc0d1a36831d56c2f87",
-      "start": 5047
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5048,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "441ef6b430cbff5429a678f35023ba9b2b1871ce216bbf5bb99b275202042dad",
-      "start": 5048
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5084,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "70d073d5c0cf46c561b5985ba414bfa7b4349329f6a99fab588766edba04957b",
-      "start": 5084
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5099,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "64782bc785c3ee94a810dcbecf57be44a9be88032cf8d117f9c69a3638e1423f",
-      "start": 5099
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5112,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "136b2365c298d3943ded9c94eacff5aac99e7e7d3f44817e662d912bc0a559bc",
-      "start": 5112
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5128,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "31490cf77a85a36d4d7420ad4757ff6e8b01d08ce86a57e92bbd5a21ef81c4ed",
-      "start": 5128
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5129,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0adbd1c27999e5463b10acafe6d1493fcf8ae735d1303f312955f319cbeeb84d",
-      "start": 5129
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5134,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "e5cb502402fa9223aa12bdd37fa3c950dcc8228afe05e2a0525773dcb035c077",
-      "start": 5134
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5164,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "52c53c64019df305d0f561f012297b9fe876324a77fb66d9b828ab471c9e41b2",
-      "start": 5164
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5175,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "2e53f690c48b5f6a147542bd08971c78cff6e9f556647ba4c3548c5a0a2c2794",
-      "start": 5175
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5191,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "29b0ddb0eaead6c6ecf558c4118ded0011eed0ff65d1cfe76340977961aac229",
-      "start": 5191
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5205,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "d50b0c356524923162ed4194456527c51fd369a04a67e8e3a434b56965da65ab",
-      "start": 5205
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5269,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "34fc1cdaf64a81ecb8b8b1c60a4c19aa49dba60f4dce46575e417bca49fc4f91",
-      "start": 5269
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5276,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "2aed7b1d21f0a81b6720045748afeea57197402e743f22e9174ff3b7b6430af9",
-      "start": 5276
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5279,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "7a1f9438bdedca6a84f9589c570bef18281f50f71ca72db522f1b616972176ce",
-      "start": 5279
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5302,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f29f2dcd884cb4df73e3797691380eebd89aa44ecd64117c7c045b1bd20007cb",
-      "start": 5302
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5306,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f4108dae08536c559ac1d64f422f2eb7663d51ae2646221ebc48f18c633b4792",
-      "start": 5306
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5324,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "de83aec9971c74455e20e992fbef9f92756d0ba0907427572875609a30df2d21",
-      "start": 5324
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5345,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9a5bcf2b9bc984bf4f0646f049ec326b2fa941c19c28bbbff74fbbb225cd7e32",
-      "start": 5345
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5422,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "9f828fbc0b211fad2b746a4cf183cb96bc8e475769354f0390d112d6b779ba68",
-      "start": 5422
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5426,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "32e902dc0448529ea07dc1e5f3bfd4428fc1007cbe6a0ce0370e21429871022e",
-      "start": 5426
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5434,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "4a18ef5952822f52f24e4fd6c6d0fdc13d76bc72d8d8b6756506dece7cfb2c33",
-      "start": 5434
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5441,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "a1a935667f33343a58d8faeedd751f6797038d9de09caf4a91621d5caf7d83ae",
-      "start": 5441
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5449,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "70de5cf8f1e3bea5b1c54db037f8b94f13e68af03d3c9781063005d04f02d488",
-      "start": 5441
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5448,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "f29f2dcd884cb4df73e3797691380eebd89aa44ecd64117c7c045b1bd20007cb",
-      "start": 5448
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5453,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "c14f144a4e66fc10238959e952f74f8c5c887679c56df3e104c91bc6adc10e6f",
-      "start": 5453
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5454,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "ccd1facccdab4e555e79da03f745268d78c9aa9c1f3c38a223680e65a3f36a07",
-      "start": 5454
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5457,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "069c4e53f10ac70860660399df6bd00eb1ab3b525334e8971872ca1d63edd8be",
-      "start": 5457
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5465,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "4550328e30f43e40e5152fd8b3e8f3587db4224ba4d759a21d1d7f8e2880c521",
-      "start": 5459
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5472,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "5cec6c787dcd8f60f62ce7da0e4dbe638493bd75b05596fa10b51102b5ccc66f",
-      "start": 5468
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5469,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "8ebb0412f2d2f07fdb86ec2291b45faf92e216838668fae37cd69e982f89dd96",
-      "start": 5469
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5532,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "86a0f852fa1bc2766dcda588e8d934c1cde9e3676d487d76538627e9e36d956d",
-      "start": 5532
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5548,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "0b7ab89c5c06b19137620aff5a79c90203f48d33b6c728f67279223c689e33b0",
-      "start": 5548
-    },
-    {
-      "blob": "de762dcb562a3234fcfb43d16e613e7b10364aef",
-      "end": 5560,
-      "path": "reference/mangaka_ni_narou .html",
-      "sha256": "69d3ca1a4f1fa2799183c629c03f2d0a873daf975cfc8f935db990f1a05b242a",
-      "start": 5560
+      "blob": "1fdd405d27b02fa5337ed92ac7703d451f2b5d8b",
+      "end": 12,
+      "path": "wrangler.jsonc",
+      "sha256": "38fc7a7a1704dd58692fe668f46d9b63dd76667fc7718d9050079c03d3122129",
+      "start": 7
     }
   ],
   "language": "ja",
-  "revision": "c34a21bcea5fd4f2ffa20897842a62cb3a5c05f8",
+  "revision": "e90e9cf1bc715ea6c2574b7f6a7bc7707e249aa9",
   "schema_version": 1,
-  "source_fingerprint": "be72892df8abbf0ed1075840cb376b16acfa8cc33ff9107756444b4fa53ed62d"
+  "source_fingerprint": "6641daba2c498b03c484400bcbe9dd45975bb1cf3381bb7ec360ac6ccba4b14f"
 }
 ```
