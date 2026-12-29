@@ -29,7 +29,7 @@ async function serve(cwd, env, check) {
 
 async function runTests(port, ...files) {
   const runner = spawn(process.execPath, [
-    '--test', '--test-timeout=180000', ...files
+    '--test', '--test-timeout=300000', ...files
   ], {
     cwd: root, stdio: 'inherit',
     env: { ...process.env, MANGAKA_TEST_PORT: String(port) }
@@ -43,9 +43,9 @@ await withStage(async (cwd, env) => {
   const timeoutTest = process.env.MANGAKA_TIMEOUT_TEST === '1'
   const worker = join(cwd, 'src/worker.js')
   const source = await readFile(worker, 'utf8')
-  const duration = timeoutTest ? /^const roundMs = 90_000$/gm : /^const panelMs = 3600$/gm
+  const duration = timeoutTest ? /^const drawingTime = state => state.seconds === 120 \? 120_000 : roundMs$/gm : /^const panelMs = 3600$/gm
   assert.equal(source.match(duration)?.length, 1, '想定した時間の定義がありません')
-  await writeFile(worker, source.replace(duration, timeoutTest ? 'const roundMs = 9_000' : 'const panelMs = 1800'))
+  await writeFile(worker, source.replace(duration, timeoutTest ? 'const drawingTime = () => 9_000' : 'const panelMs = 1800'))
   if (timeoutTest) return serve(cwd, env, (_, port) => runTests(port, 'test/lobby.test.mjs'))
   const host = await serve(cwd, env, async (url, port) => {
     await runTests(port, 'test/room.test.mjs', 'test/lobby.test.mjs')

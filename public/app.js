@@ -9,6 +9,118 @@ let room = new URLSearchParams(location.search).get('room')
 const invite = new URLSearchParams(location.hash.slice(1)).get('invite')
 const key = () => 'manga:' + room
 let auth = room && JSON.parse(sessionStorage.getItem(key()))
+// The room token, not the pen name, authenticates a returning seat.
+const transferKey = new URLSearchParams(location.hash.slice(1)).get('move')
+if (transferKey) auth = null
+const readLocal = key => {
+  try { return JSON.parse(localStorage.getItem(key)) } catch { return null }
+}
+function writeLocal(key, data) {
+  try {
+    if (data == null) localStorage.removeItem(key)
+    else localStorage.setItem(key,JSON.stringify(data))
+    return true
+  } catch { return false }
+}
+function savedKeys(prefix) {
+  try { return Object.keys(localStorage).filter(k=>k.startsWith(prefix)) } catch { return [] }
+}
+const device = readLocal('mk-device') || globalThis.crypto?.randomUUID?.()
+if (device) writeLocal('mk-device', device)
+const resumeKey = () => 'mk-seat:'+room+':'+auth.token
+const draftKey = () => 'mk-draft:'+room+':'+auth.token
+function cacheSeat(s) {
+  if (!s.expiresAt || !auth) return
+  const info = {room, auth, name:s.players[s.seat], expiresAt:s.expiresAt}
+  writeLocal(resumeKey(), info)
+  sessionStorage.setItem(key(),JSON.stringify(auth))
+}
+function rememberLayer() {
+  if (!auth || !sheet || !pending(sheet) || sheet.restoring || sheet.frozen || !studio.draft ||
+      studio.revision === sheet.cached || !studio.revision) return
+  const data = studio.draft()
+  if (!data) return
+  if (writeLocal(draftKey(),{game:sheet.game,round:sheet.round,expiresAt:state.deadline,seq:sheet.seq,data}))
+    sheet.cached = studio.revision
+}
+if (window.addEventListener) window.addEventListener('pagehide',rememberLayer)
+function resumeMenu() {
+  for (const k of savedKeys('mk-draft:')) if (!(readLocal(k)?.expiresAt > Date.now())) writeLocal(k,null)
+  let count = 0
+  for (const k of savedKeys('mk-seat:')) {
+    const saved = readLocal(k)
+    if (!(saved?.expiresAt > Date.now())) { writeLocal(k,null); continue }
+    if (room && saved.room !== room) continue
+    const b = document.createElement('button')
+    b.textContent = saved.name+'先生として戻る　'+saved.room.slice(0,5)
+    b.onclick = () => {
+      room = saved.room
+      auth = saved.auth
+      sessionStorage.setItem(key(), JSON.stringify(auth))
+      connect()
+    }
+    $('returns').append(b)
+    count++
+  }
+  if (count) {
+    const other = document.createElement('button')
+    other.textContent = '別の人として参加する'
+    other.onclick = () => {
+      $('returns').hidden = true
+      $('enter').hidden = false
+      $('name').focus()
+    }
+    $('returns').append(other)
+    $('enter').hidden = true
+  }
+}
+function showTransfer({key,until}) {
+  const link = new URL(location.href)
+  link.hash = new URLSearchParams({move:key})
+  $('moveURL').value = link.href
+  $('handoff').hidden = false
+  const code = new TransferQR(0,0)
+  code.addData(link.href)
+  code.make()
+  const canvas = $('qr')
+  const n = code.getModuleCount()
+  canvas.width = canvas.height = (n+8)*6
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.fillStyle = '#000'
+  for (let y=0;y<n;y++) for (let x=0;x<n;x++) if (code.isDark(y,x)) ctx.fillRect((x+4)*6,(y+4)*6,6,6)
+  setTimeout(()=>{ if ($('moveURL').value === link.href) $('handoff').hidden = true },Math.max(0,until-serverNow()))
+}
+function members(s,replay) {
+  $('membership').hidden = replay
+  $('recruit').hidden = !replay || s.seat !== 0 || s.players.length < 2 || !s.continuing.every(Boolean)
+  text('roomNo',s.number ? 'ルーム '+s.number.slice(0,4)+' '+s.number.slice(4) : '')
+  if (replay) return
+  if ($('rename').dataset.name !== s.players[s.seat]) {
+    $('rename').dataset.name = $('rename').value = s.players[s.seat]
+    $('creditName').checked = s.named
+  }
+  if (!s.seat && !auth.invite) {
+    api(path()+'/invite',{game:s.game}).then(r=>r.json()).then(({invite})=>{
+      if (closed || state.seat) return
+      auth.invite = invite
+      const link = new URL(location.href)
+      link.hash = new URLSearchParams({invite})
+      $('invite').value = link.href
+      $('invite').parentElement.hidden = state.players.length >= 4
+      cacheSeat(state)
+    }).catch(()=>{})
+  }
+  $('release').replaceChildren()
+  s.release?.forEach((id,i)=>{
+    if (!id) return
+    const b = document.createElement('button')
+    b.textContent = i ? s.players[i]+'の席を空ける' : '主催者を引き継ぐ'
+    b.onclick = ()=>{ if (confirm(s.players[i]+'の席を空けますか？')) act('/release',{id}) }
+    $('release').append(b)
+  })
+}
 let state, busy = false, polling = false, closed = false
 let lastChange = Date.now(), lastPoll = 0, pollTimer, serverOffset = 0
 const base = '/api/rooms'
@@ -17,6 +129,8 @@ const studio = window.createStudio($('studio'))
 const screening = window.createScreening($('show'), {
   now: () => serverNow(),
   load: async (index,game) => (await api(path()+'/panel/'+index+'?game='+game)).blob(),
+  protect:active=>api(path()+'/saving',{game:state.game,active}),
+  like: (index, reaction) => act('/like',{index, reaction}),
   reveal: index => act('/reveal',{index}), resume: () => act('/continue'), notice
 })
 
@@ -24,8 +138,12 @@ function closeRoom(left = false) {
   if (closed && !left) return
   closed = true
   clearInterval(pollTimer)
+  if (auth) {
+    writeLocal(resumeKey(),null)
+    writeLocal(draftKey(),null)
+  }
   sessionStorage.removeItem(key())
-  for (const id of ['entry','lobby','work','show','end']) $(id).hidden = true
+  for (const id of ['entry','lobby','reading','work','show','end','depart']) $(id).hidden = true
   $('left').hidden = !left
   $('ended').hidden = left
   clearTimeout(cueTimer)
@@ -35,7 +153,7 @@ function closeRoom(left = false) {
 }
 
 async function api(url, body, timeout = 10000) {
-  const headers = {'Content-Type':'application/json'}
+  const headers = {'Content-Type':'application/json','X-Mangaka-Credits':'1'}
   if (auth) headers.Authorization = 'Bearer ' + auth.token
   const res = await fetch(url, {
     method:body ? 'POST' : 'GET', body:JSON.stringify(body), headers,
@@ -53,6 +171,7 @@ async function api(url, body, timeout = 10000) {
     403:'招待URLまたは操作できる人を確認してください。',
     404:'部屋が見つかりません。招待URLを確認してください。',
     409:auth ? '進行状況が変わりました。画面を確認してください。' : '満席または開始済みです。',
+    429:'しばらく待ってからお試しください。',
     413:'原稿が大きすぎます。1 MiB以内にしてください。'
   }[res.status] || '通信できません。もう一度お試しください。')
 }
@@ -63,11 +182,17 @@ function controls() {
   if (!state) return
   const host = state.seat === 0
   const flags = state.phase === 'lobby' ? state.ready : state.continuing
-  for (const el of document.querySelectorAll('#cards button,#roll,#free button,#keyword'))
-    el.disabled = busy || !host
+  const voting = state.ballot && !state.ballot.result
+  $('openVote').disabled = busy || !host || state.players.length < 2 ||
+    (state.phase === 'show' && !flags.every(Boolean))
+  for (const el of document.querySelectorAll('#roll,#free button,#keyword'))
+    el.disabled = busy || !host || !!state.ballot
+  for (const card of document.querySelectorAll('#cards button'))
+    card.disabled = busy || (state.ballot ? !voting || serverNow() >= state.ballot.until : !host)
+  $('duration').disabled = busy || !host
   $('panelCount').disabled = busy || !host || state.panelOptions.length < 2
   $('leave').disabled = $('ready').disabled = $('end').disabled = busy
-  $('start').disabled = busy || !host || state.players.length < 2 || !flags.every(Boolean)
+  $('start').disabled = busy || !!voting || !host || state.players.length < 2 || !flags.every(Boolean)
   screening.busy(busy)
   clock()
 }
@@ -80,9 +205,12 @@ const maxPngLength = 22 + 4 * Math.ceil(1048576 / 3)
 
 function newSheet(s) {
   studio.reset()
+  const local = readLocal(draftKey())
+  const editable = local?.game === s.game && local.round === s.round && local.expiresAt === s.deadline &&
+    local.seq >= s.draftSeq && serverNow() < s.deadline ? local.data : null
   $('submit').disabled = false
   sheet = {
-    game:s.game, round:s.round, restoring:s.draftSeq > 0,
+    game:s.game, round:s.round, restoring:!!editable || s.draftSeq > 0, editable,
     seq:s.draftSeq || 0, saved:0, saveAt:0, retryAt:0,
     // A reload after the deadline must never submit a fresh blank canvas.
     joinedLate:serverNow() >= s.deadline
@@ -94,6 +222,23 @@ async function restoreDraft(page) {
   page.loading = true
   text('draftStatus', '下書きを復元中…')
   try {
+    if (page.editable) {
+      try {
+        const bytes = Uint8Array.from(atob(page.editable.raster.split(',')[1]), c=>c.charCodeAt(0))
+        const image = await createImageBitmap(new Blob([bytes],{type:'image/png'}))
+        try {
+          if (!pending(page)) return
+          studio.restore(image,page.editable)
+        } finally { image.close() }
+        page.restoring = false
+        page.saved = -1
+        text('draftStatus','編集可能な下書きを復元')
+        return
+      } catch {
+        page.editable = null
+        if (!page.seq) { page.restoring = false; return }
+      }
+    }
     const res = await api(path()+'/draft?game='+page.game+'&round='+page.round)
     const image = await createImageBitmap(await res.blob())
     try {
@@ -117,6 +262,8 @@ async function saveDraft(page) {
   page.saving = true
   page.saveAt = performance.now() + 3000
   const seq = ++page.seq
+  page.cached = undefined
+  rememberLayer()
   try {
     const png = studio.png()
     if (png.length > maxPngLength) {
@@ -164,6 +311,15 @@ async function submitAtDeadline(page) {
 }
 
 function clock() {
+  if (!closed && state?.phase === 'reading') text('readTime', Math.max(0,Math.ceil((state.readUntil-serverNow())/1000)))
+  if (!closed && state?.ballot && !state.ballot.result) {
+    const seconds = Math.max(0, Math.ceil((state.ballot.until - serverNow()) / 1000))
+    const label = seconds ? '投票 残り' + seconds + '秒' : '投票終了・集計中'
+    if ($('voteTime').textContent !== label) {
+      text('voteTime', label)
+      if (!seconds) for (const card of $('cards').children) card.disabled = true
+    }
+  }
   if (closed || state?.phase !== 'draw') return
   const page = sheet
   const now = serverNow()
@@ -191,8 +347,72 @@ function clock() {
 }
 setInterval(clock, 150)
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) rememberLayer()
   if (document.hidden && sheet && pending(sheet) && serverNow() < state.deadline) saveDraft(sheet)
 })
+
+function ballotPanel(s) {
+  const ballot = s.ballot
+  const voting = ballot && !ballot.result
+  $('lobby').classList.toggle('voting', !!voting)
+  $('openVote').hidden = s.seat !== 0 || !!ballot
+  $('votePanel').hidden = !ballot
+  $('voteTime').hidden = !voting
+  $('free').hidden = $('roll').hidden = s.seat !== 0 || !!ballot
+  text('themeLabel', voting ? '共通のお題' : ballot ? '投票結果' : '選択中')
+  $('result').hidden = !ballot?.result
+  if (!ballot) return
+  if (voting) {
+    const mine = ballot.mine == null ? '未投票' : 'あなたの票：' + s.themes[ballot.mine].title
+    text('voteStatus', ballot.cast + '/' + s.players.length + '人が投票済み　' + mine)
+  } else {
+    const {winner, counts} = ballot.result
+    const theme = s.phase === 'show' ? s.nextTheme : s.theme
+    const id = winner ?? s.themes.findIndex(t=>t.title === theme.title)
+    $('art').dataset.id = id < 0 ? 6 : id
+    // The demo assigns theme_0 to free entries. Label it so the picture
+    // cannot be mistaken for an extra character in the writing prompt.
+    const custom = id < 0 || id === 6
+    text('artCaption',custom ? '自由お題の共通イラスト' : '')
+    const art = $('art')
+    art.setAttribute('aria-label',custom ? '自由お題の共通イラスト' : theme.title)
+    if (art.dataset.ballot !== String(ballot.id)) {
+      art.dataset.ballot = String(ballot.id)
+      const picture = new Image()
+      const show = () => {
+        art.dataset.status = 'loading'
+        text('artState','絵を読み込んでいます…')
+        $('artRetry').hidden = true
+        picture.src = '/themeimage.webp'
+        picture.decode().then(()=>{
+          if (art.dataset.ballot !== String(ballot.id)) return
+          const cell = custom ? 0 : id
+          const size = picture.naturalWidth / 4.08
+          const x = (picture.naturalWidth - size) * [.12,.5,.88][cell%3]
+          const y = (picture.naturalHeight - size) * (cell < 3 ? .09 : .91)
+          const ctx = art.getContext('2d')
+          ctx.clearRect(0,0,art.width,art.height)
+          ctx.drawImage(picture,x,y,size,size,0,0,art.width,art.height)
+          art.dataset.status = 'ready'
+          text('artState','')
+        }).catch(()=>{
+          if (art.dataset.ballot !== String(ballot.id)) return
+          art.dataset.status = 'error'
+          text('artState','絵を読み込めませんでした')
+          $('artRetry').hidden = false
+        })
+      }
+      $('artRetry').onclick = show
+      show()
+    }
+    text('winner',theme.title)
+    text('description',theme.sub)
+    const tied = winner != null && counts.filter(n => n === counts[winner]).length > 1
+    text('outcome','お題決定！ '+(counts[winner] ?? 0)+'票'+(tied ? '（同票のため抽選）' : ''))
+    text('voteStatus', winner == null ? '全員未投票のため、元のお題に決定' :
+      (tied ? '最多同票のため抽選' : '最多票') + 'で決定！ ' + s.themes[winner].title + '（' + counts[winner] + '票）')
+  }
+}
 
 function lobby(s) {
   const replay = s.phase === 'show'
@@ -202,7 +422,18 @@ function lobby(s) {
   const length = replay ? s.nextPanelCount ?? s.panelCount : s.panelCount
   $('invite').parentElement.hidden = !auth.invite || replay || s.seat !== 0 || count === 4
   $('leave').hidden = replay
-  text('leaveHelp', replay ? '' : '端末を替えるときは招待URLを手元に残し、退出してから入り直してください。通信が切れただけでは席は空きません。')
+  text('leaveHelp', replay ? '約30秒通信が途切れると結果画面に戻ります。再び参加を選んでください。' : '端末を替えるときは「別の端末に移る」を使ってください。画面を閉じるなどで通信が約30秒途切れると、席を残して準備を解除します。再読み込みで戻れたら、再度「準備完了」を押してください。2分以上応答がない席は主催者が解放できます。')
+  $('duration').value = String(s.seconds ?? 90)
+  const remaining = flags.filter(flag => !flag).length
+  members(s,replay)
+  ballotPanel(s)
+  const voting = s.ballot && !s.ballot.result
+  const step = voting ? 'カードを選んで1人1票！ 全員投票か20秒で確定' :
+    !replay && !flags[s.seat] ? '① あなたも「準備完了」を押してください' :
+    count < 2 ? '参加者をもう1人招待してください' :
+    remaining ? (replay ? '次の話への参加待ち' : 'あなたは準備完了') + '（あと' + remaining + '人）' :
+    s.seat === 0 ? '全員準備完了！「執筆開始！」を押してください' : '全員準備完了！主催者の開始を待ちましょう'
+  if ($('nextStep').textContent !== step) text('nextStep', step)
   $('ready').hidden = replay
   $('ready').setAttribute('aria-pressed', String(flags[s.seat]))
   text('ready', flags[s.seat] ? '準備を取り消す' : '準備完了')
@@ -210,32 +441,34 @@ function lobby(s) {
   if ($('panelCount').dataset.players !== String(count)) {
     $('panelCount').dataset.players = count
     $('panelCount').replaceChildren(...s.panelOptions.map((n,i) =>
-      new Option((i ? n === 3 ? '短編' : '長編' : '標準')+'　'+n+'コマ（'+n/count+'回）', n)))
+      new Option((i ? n === 3 ? '短編' : '長編' : '標準')+'　'+n+'コマ（1人'+n/count+'枚）', n)))
   }
   $('panelCount').value = String(length)
   Array.from($('seats').children).forEach((el,i) => {
     el.classList.toggle('me', i === s.seat)
     el.querySelector('span').textContent = s.players[i] ? '' : '？'
     el.querySelector('b').textContent = s.players[i] || '空席'
+    el.classList.toggle('prepared', !!flags[i])
     el.querySelector('small').textContent = !s.players[i] ? '' :
-      (i === 0 ? '主催者　' : '') + (flags[i] ? '準備完了' : replay ? '上映中' : '準備中')
+      (i === 0 ? '主催者　' : '') + (flags[i] ? '✓ 準備完了' : s.away?.[i] ? '離席中（席を保持）' : replay ? '上映中' : '準備中')
   })
-  text('start', count < 2 ? 'あと1人で開始可' : s.seat ? '主催者が開始します' :
+  text('start', voting ? '投票終了を待っています' : count < 2 ? 'あと1人で開始可' : s.seat ? '主催者が開始します' :
     !flags.every(Boolean) ? '準備待ち '+flags.filter(Boolean).length+'/'+count : '執筆開始！')
-  text('current', theme.title)
-  $('free').hidden = $('roll').hidden = s.seat !== 0
+  text('current', voting ? '投票中' : theme.title)
+  while ($('cards').children.length > s.themes.length) $('cards').lastChild.remove()
   s.themes.forEach(({title,sub},id) => {
     let b = $('cards').children[id]
     if (!b) {
       b = document.createElement('button')
       b.type = 'button'
       for (const tag of ['span','b','small']) b.append(document.createElement(tag))
-      b.onclick = () => act('/theme',{id})
+      b.onclick = () => state.ballot ? act('/vote',{id,ballot:state.ballot.id}) : act('/theme',{id})
       $('cards').append(b)
     }
+    if (id === 6) b.children[0].title = '自由お題の共通イラスト'
     b.children[1].textContent = title
-    b.children[2].textContent = sub
-    b.setAttribute('aria-pressed', title === theme.title)
+    b.children[2].textContent = s.ballot?.result ? s.ballot.result.counts[id] + '票　' + sub : sub
+    b.setAttribute('aria-pressed', voting ? id === s.ballot.mine : title === theme.title)
   })
 }
 
@@ -250,6 +483,10 @@ function render(s) {
   if (prev?.phase === 'draw' && s.phase !== 'draw') studio.lock(true)
   lastChange = Date.now()
   state = s
+  cacheSeat(s)
+  if (s.phase !== 'draw' || s.submitted[s.seat] || (prev && prev.round !== s.round)) writeLocal(draftKey(),null)
+  $('reading').hidden = s.phase !== 'reading'
+  $('depart').hidden = !s.showDone || s.continuing[s.seat]
   const waiting = s.phase === 'lobby' || s.phase === 'show' && s.continuing[s.seat]
   $('entry').hidden = true
   $('lobby').hidden = !waiting
@@ -257,13 +494,30 @@ function render(s) {
   $('show').hidden = waiting || s.phase !== 'show'
   $('end').hidden = s.phase !== 'show' || s.seat !== 0 || !s.showDone
   const length = waiting ? s.nextPanelCount ?? s.panelCount : s.panelCount
-  text('format', s.players.length+'人の編集部　'+(s.players.length > 1 ? length+'コマ' : '招待受付中'))
+  text('format', s.players.length < 2 ? 'あと1人以上招待しよう' :
+    s.players.length+'人で全'+length+'コマ'+(waiting ? '（1人'+length/s.players.length+'枚）' : ''))
   if (prev?.phase !== s.phase || prev?.round !== s.round || prev?.continuing[s.seat] !== s.continuing[s.seat]) {
     notice('')
     window.scrollTo(0,0)
   }
-  if (waiting) lobby(s)
-  else if (s.phase === 'draw') {
+  if (waiting) {
+    lobby(s)
+    if (s.ballot && !s.ballot.result && prev?.ballot?.id !== s.ballot.id)
+      $('votePanel').scrollIntoView({block:'start'})
+    if (s.ballot?.result && (!prev?.ballot?.result || prev?.continuing[s.seat] !== s.continuing[s.seat])) $('result').scrollIntoView({block:'center'})
+    if (prev?.ballot && !s.ballot) {
+      if (!s.ballot) notice('参加者が変わったため、投票をリセットしました。')
+      $('nextStep').scrollIntoView({block:'center'})
+    }
+  } else if (s.phase === 'reading') {
+    text('readTopic', s.theme.title)
+    text('readSub', s.theme.sub)
+    text('readRole', 'あなたの指示　' + s.role)
+    text('readPrompt', s.prompt)
+    $('reading').scrollIntoView({block:'center'})
+  } else if (s.phase === 'draw') {
+    text('readPrompt', '')
+
     if (prev?.phase !== 'draw' || prev.game !== s.game || prev.round !== s.round) {
       screening.clear()
       newSheet(s)
@@ -292,7 +546,11 @@ async function refresh() {
   if (!state || state.version <= s.version) serverOffset = Number(res.headers.get('X-Server-Time')) - (started + received) / 2
   render(s)
   clearTimeout(cueTimer)
-  if (!closed && state?.phase === 'show' && state.showAt && !state.showDone) {
+  if (!closed && state?.phase === 'reading') {
+    cueTimer = setTimeout(poll, Math.max(100, state.readUntil-serverNow()+25))
+  } else if (!closed && state?.ballot && !state.ballot.result && state.ballot.until > serverNow()) {
+    cueTimer = setTimeout(poll, state.ballot.until - serverNow() + 25)
+  } else if (!closed && state?.phase === 'show' && state.showAt && !state.showDone) {
     // Poll close to each scheduled reveal, independent of the regular heartbeat.
     const cue = state.showAt + state.revealed * state.panelMs
     cueTimer = setTimeout(poll, Math.max(100, cue - serverNow() + 25))
@@ -326,7 +584,7 @@ function connect() {
   pollTimer = setInterval(() => {
     const now = Date.now()
     const awaitingStart = state?.players.length >= 2 &&
-      (state.phase === 'lobby' ? state.ready[state.seat] : state.continuing[state.seat])
+      (state.phase === 'lobby' || state.continuing[state.seat])
     if (awaitingStart || state?.phase === 'draw' || now - lastChange < 120000 || now - lastPoll >= 10000) poll()
   }, 1000)
   poll()
@@ -341,7 +599,13 @@ async function act(action, body = {}) {
     if (!action) {
       const name = $('name').value.trim()
       if (!name) return notice('名前を入力してください。')
-      const res = room ? await api(path()+'/join',{name,invite}) : await api(base,{name})
+      const number = $('number').value.replace(/[ -]/g,'')
+      const target = room ? path()+'/join' : number ? '/api/number' : base
+      const retryKey = 'mk-request:'+(room || number || 'new')
+      const joinKey = sessionStorage.getItem(retryKey) || globalThis.crypto?.randomUUID?.()
+      if (joinKey) sessionStorage.setItem(retryKey,joinKey)
+      const res = await api(target,{name,invite,number,joinKey,device,named:$('named').checked,public:$('listed').checked})
+      sessionStorage.removeItem(retryKey)
       auth = await res.json()
       if (room && invite) auth.invite = invite
       room ||= auth.room
@@ -364,6 +628,8 @@ async function act(action, body = {}) {
       body = {id:n%6}
     }
     const response = await api(path()+action, {...body, game})
+    if (action === '/transfer') showTransfer((await response.json()).transfer)
+    if (action === '/depart') return closeRoom(true)
     if (action === '/end' && (await response.json()).ended) return closeRoom()
     if (action === '/leave' && (await response.json()).left) {
       if (auth.invite) {
@@ -379,6 +645,7 @@ async function act(action, body = {}) {
     if (action === '/submit' && (state.phase !== 'draw' || state.round !== body.round ||
         state.submitted[state.seat] || sheet.frozen)) return
     if (!closed) notice(err.name === 'Error' ? err.message : '通信に失敗しました。状態を確認して再試行してください。')
+    if (action === '/duration') $('duration').value = state.seconds ?? 90
     if (action === '/length') $('panelCount').value = state.nextPanelCount ?? state.panelCount
   } finally { busy = false; controls() }
 }
@@ -390,10 +657,12 @@ $('free').onsubmit = e => {
   if (keyword) act('/theme',{keyword})
   else notice('キーワードを入力してください。')
 }
+$('duration').onchange = e => act('/duration',{seconds:Number(e.target.value)})
 $('panelCount').onchange = e => act('/length',{panelCount:Number(e.target.value)})
 $('ready').onclick = () => act('/ready',{ready:!state.ready[state.seat]})
 $('roll').onclick = () => act('/roll')
-$('start').onclick = () => act('/start')
+$('openVote').onclick = () => act('/ballot')
+$('start').onclick = () => act('/start',{ballot:state.ballot?.id})
 $('hidePrompt').onclick = () => showPrompt($('prompt').hidden)
 $('submit').onclick = () => {
   const png = studio.finishPng()
@@ -418,8 +687,53 @@ async function copyLink(input) {
 }
 $('copy').onclick = () => copyLink($('invite'))
 $('copyLeft').onclick = () => copyLink($('leftInvite'))
+$('profile').onclick = () => act('/profile',{name:$('rename').value.trim(),named:$('creditName').checked})
+$('transfer').onclick = () => act('/transfer')
+$('moveCopy').onclick = () => copyLink($('moveURL'))
+$('recruit').onclick = () => {
+  if (confirm('全員が続行を選択しました。前作を削除して参加者を募集しますか？')) act('/recruit')
+}
+$('depart').onclick = () => {
+  if (!screening.saving && confirm('保存は済みましたか？ 退出後はこの作品を開けません。')) act('/depart')
+}
+$('claim').onclick = async () => {
+  $('claim').disabled = true
+  try {
+    auth = await (await api(path()+'/claim',{key:transferKey,device})).json()
+    sessionStorage.setItem(key(), JSON.stringify(auth))
+    connect()
+  } catch { notice('移動できません。期限切れ・使用済み・開始済みを確認してください。') }
+}
+$('number').oninput = () => {
+  text('go',$('number').value ? '番号で参加' : 'ルームを作る')
+}
+$('numberLabel').hidden = !!room
+if (transferKey) {
+  history.replaceState(null,'','/?room='+encodeURIComponent(room))
+  $('enter').hidden = true
+  $('claim').hidden = false
+  text('hint','引き継ぐと移動元の端末では操作できなくなります。')
+} else if (!auth) {
+  resumeMenu()
+  if (!room) api('/api/open').then(r=>r.json()).then(({enabled,rooms,reportEmail})=>{
+    if (!enabled) return
+    $('visibility').hidden = false
+    for (const row of rooms) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = row.number.slice(0,4)+' '+row.number.slice(4)+'　'+row.count+'人　募集'+Math.floor(row.elapsed/60000)+'分'
+      button.onclick = ()=>{ $('number').value=row.number; $('number').oninput() }
+      $('directory').append(button)
+    }
+    const report = document.createElement('a')
+    report.href = 'mailto:' + reportEmail + '?subject=' + encodeURIComponent('漫画家になろう 迷惑行為の連絡') +
+      '&body=' + encodeURIComponent('ルーム番号、日時、状況をお知らせください。招待URLや移動URLは記載しないでください。')
+    report.textContent = '迷惑行為の連絡先'
+    $('directory').append(report)
+  }).catch(()=>{})
+}
 if (auth) connect()
-else if (room) {
+else if (room && !transferKey) {
   $('formatChoice').hidden = true
   text('hint','名前を入力して招待されたルームに参加しましょう。')
   text('go','ルームに参加')

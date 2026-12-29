@@ -19,7 +19,17 @@
 }
 #cinema {
   position:fixed; inset:0; z-index:10; display:grid; place-items:center;
-  pointer-events:auto; touch-action:none; isolation:isolate; overflow:hidden;
+  pointer-events:auto; isolation:isolate; overflow:hidden;
+  grid-template-rows:minmax(0,1fr) auto; padding:48px 0 12px; gap:14px;
+}
+#show .reactions { display:flex; justify-content:center; gap:10px; margin:7px auto 10px }
+#show .like { background:white; color:var(--ink); padding:2px 7px; min-width:44px; font-size:20px }
+#show .like.received { background:var(--gold); transform:rotate(-5deg) }
+#show .like[aria-pressed=true] { border-color:var(--red); box-shadow:2px 2px var(--red) }
+#show #credit .reactions { margin:5px 0 }
+#show #credit .instruction {
+  color:var(--ink); padding:5px 10px; font-size:clamp(14px,2.2vw,20px);
+  max-height:25svh; overflow:auto; overscroll-behavior:contain
 }
 #cinema::before {
   content:""; position:absolute; inset:0; z-index:-1;
@@ -30,22 +40,22 @@
 }
 #cinema.dimming::before { opacity:0 }
 #spotlight {
-  display:grid; place-items:center; width:min(94vw,95svh,1080px); aspect-ratio:4/3;
+  display:grid; place-items:center; max-width:min(94vw,1080px); height:100%; aspect-ratio:4/3;
   background:white; outline:5px solid var(--ink); box-shadow:10px 10px 0 var(--ink);
-  margin-top:-3svh; will-change:transform;
+  max-height:min(70.5vw,810px); will-change:transform;
 }
 #spotlight img { display:block; width:100%; height:auto }
 #credit {
-  position:absolute; top:calc(48.5% + min(35.25vw,35.625svh,405px) + 12px);
+  width:min(94vw,950px);
   background:var(--ink); color:white; border-left:10px solid var(--red);
   padding:5px 18px; font-size:clamp(14px,2.6vw,23px); max-width:94vw;
-  transform:skew(-6deg); box-shadow:4px 4px var(--gold);
+  box-shadow:4px 4px var(--gold);
 }
 #filmTime { position:absolute; bottom:0; width:100%; height:7px; background:var(--red); transform-origin:left }
 #sound { position:fixed; right:10px; top:max(5px,env(safe-area-inset-top)); z-index:12; font-size:13px; padding:5px 10px; min-height:34px; background:white }
 #show:has(#cinema:not([hidden])) #sound { opacity:.92 }
 @media(max-height:520px){
-  #spotlight { width:min(90vw,84svh) }
-  #credit { top:calc(80% + 8px); padding:2px 10px; font-size:13px }
+  #cinema { padding-top:36px }
+  #credit { padding:2px 10px; font-size:13px }
   #sound { min-height:26px; font-size:11px; padding:2px 6px }
 }

@@ -10,6 +10,7 @@
 <script defer src="/parts.js"></script>
 <script defer src="/studio.js"></script>
 <script defer src="/screening.js"></script>
+<script defer src="/qr.js"></script>
 <script defer src="/app.js"></script>
 <main>
 <header>
@@ -20,14 +21,22 @@
 <section id="entry">
 <h2>ひとり1コマずつ、みんなで1話！</h2>
 <p id="hint">ルームを作って、仲間を1〜3人招待しよう。</p>
+<div id="returns"></div>
+<button type="button" id="claim" hidden>この端末で席を引き継ぐ</button>
 <form id="enter">
+<label id="numberLabel">番号で参加する場合は8桁を入力<input id="number" inputmode="numeric" maxlength="9" placeholder="1234 5678"></label>
+<label hidden id="visibility"><input type="checkbox" id="listed">公開ルームにする</label>
+<div id="directory"></div>
 <label for="name">ペンネーム</label>
 <input id="name" maxlength="16" required autocomplete="nickname" placeholder="例　アカネ先生">
+<label><input id="named" type="checkbox" checked>作品に名前を載せる</label>
 <button id="go" aria-describedby="hint" type="submit">ルームを作る</button>
 </form>
-<p class="explain">原稿とペンネームは参加者で共有し、全員がPNGで保存できます。部屋の期限は24時間です。作画中は下書きを自動保存します。タブを閉じると席に戻れません。</p>
+<p class="explain">全員が作者名入りのPNGを保存できます。名前を載せない場合は「作者1」などと表示します。同じブラウザーでは最長24時間、席に戻れます。共有端末では退出してください。</p>
 </section>
 <section id="lobby" hidden>
+<footer><div><strong id="nextStep" role="status"></strong><span id="themeLabel">選択中</span>　<b id="current"></b>
+<button id="openVote" type="button" hidden>みんなで投票（20秒）</button></div><button id="ready" type="button">準備完了</button><button id="start" type="button" disabled>執筆開始！</button></footer>
 <aside>
 <h2>参加メンバー</h2>
 <div id="seats">
@@ -37,28 +46,65 @@
 <div><span></span><b></b><small></small></div>
 </div>
 <div class="row"><input id="invite" aria-label="招待URL" readonly><button id="copy" type="button">招待URLをコピー</button></div>
+<p id="roomNo"></p>
+<div id="membership">
+<details><summary>名前・作者表記・端末の変更</summary>
+<label>ペンネーム<input id="rename" maxlength="16"></label>
+<label><input id="creditName" type="checkbox">作品に名前を載せる</label>
+<button id="profile">変更を保存</button>
+<button id="transfer">別の端末に移る</button>
+<div id="handoff" hidden>本人専用・5分以内に移動先で確認してください。URLを他人に渡さないでください。
+<input readonly id="moveURL" aria-label="移動用URL"><button id="moveCopy">URLをコピー</button><canvas id="qr" aria-label="移動用QRコード"></canvas></div></details>
+<div id="release"></div></div>
+<button hidden id="recruit">前作を削除して追加募集へ</button>
 <label id="formatChoice">作品の長さ<select id="panelCount"></select></label>
-<p class="explain">主催者がお題を選び、参加者全員が準備完了したら主催者が開始。自分の指示だけを見て、同時に描きます。人数が変わると標準の長さに戻ります。各回90秒。時間切れになると、描いたところまで自動で提出します。早く描けたら「脱稿」を押そう！</p>
+<label>1回の作画時間（主催者が選択）<select id="duration"><option value="120">120秒（標準）</option><option value="90">90秒</option></select></label>
+<details class="explain"><summary>遊び方・時間切れについて</summary>
+主催者が直接選ぶか、みんなで投票します。1人1票で、全員の投票または20秒経過で確定します。最多票が同数なら抽選、全員未投票なら元のお題です。投票後は選び直せません。入退室があると投票はリセットされます。人数が変わると作品の長さは標準に戻ります。<br>
+① 投票結果を確認したら、主催者を含め全員が「準備完了」を押します。<br>
+② 主催者が「執筆開始！」を押したら、初回は10秒間お題と自分だけの指示を読んでから、全員同時に描きます。他の人の絵は上映まで秘密です。<br>
+③ 描けたら「脱稿」で提出。時間切れで自動提出し、届かなければ保存済みの下書き、なければ空きコマになります。<br>
+④ 全員の作画が終わると、絵と指示を順に自動上映します。
+</details>
 <div class="row"><button type="button" id="leave">退出して席を空ける</button></div>
 <p class="explain" id="leaveHelp"></p>
 </aside>
 <article>
+<div id="votePanel" hidden>
+<strong id="voteTime" role="timer"></strong>
+<span id="voteStatus" role="status"></span>
+</div>
 <div class="row"><h2>共通のお題</h2><button id="roll" type="button">ルーレット！</button></div>
+<section id="result" aria-live="polite" hidden>
+<strong id="outcome"></strong>
+<canvas id="art" width="320" height="320" role="img"></canvas>
+<small id="artCaption"></small><span id="artState" role="status"></span>
+<button id="artRetry" hidden type="button">絵を再読み込み</button>
+<h3 id="winner"></h3>
+<p id="description"></p>
+</section>
 <div id="cards"></div>
 <form id="free" class="row">
 <input id="keyword" aria-label="自由お題のキーワード" maxlength="24" required placeholder="キーワード">
 <button type="submit">自由お題を作る</button>
 </form>
 </article>
-<footer><div>選択中　<b id="current"></b></div><button id="ready" type="button">準備完了</button><button id="start" type="button" disabled>執筆開始！</button></footer>
+</section>
+<section id="reading" hidden>
+<strong>作画開始まであと <b id="readTime"></b> 秒</strong>
+<h2 id="readTopic"></h2>
+<p id="readSub"></p>
+<h3 id="readRole"></h3>
+<p id="readPrompt"></p>
 </section>
 <section id="work" aria-labelledby="topic" hidden>
 <div class="story"><h2 id="topic"></h2><strong id="role"></strong><span id="round"></span></div>
 <div class="timer">残り <b id="clock"></b> 秒　締切 <span id="deadline"></span><button id="hidePrompt" type="button">指示を隠す</button></div>
 <p id="prompt"></p>
 <div id="studio"></div>
-<div id="finish"><div id="progress"><span id="tally" role="status"></span><small id="draftStatus" role="status"></small></div><button id="submit" type="button">完成！ 脱稿</button></div>
+<div id="finish"><div id="progress"><span id="tally" role="status"></span><small>時間切れで自動提出</small><small id="draftStatus" role="status"></small></div><button id="submit" type="button">完成！ 脱稿</button></div>
 </section>
+<button type="button" id="depart" hidden>退出する</button>
 <section id="show" hidden></section>
 <button id="end" hidden type="button">やめる（部屋を解散）</button>
 <section id="left" hidden>

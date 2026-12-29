@@ -1,5 +1,5 @@
 // One set of decoded images per screening. Never request an unrevealed panel.
-window.createScreening = function (container, {load, reveal, resume, notice, now}) {
+window.createScreening = function (container, {load, reveal, resume, notice, now, like, protect}) {
   const element = (tag, value = '') => {
     const node = document.createElement(tag)
     node.textContent = value
@@ -20,23 +20,50 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     controls.append(node)
     return node
   }
-  let state, cards = [], locked = false, saving = false, open = false
+  let state, cards = [], locked = false, saving = false
   const next = button('next', 'めくる', () => reveal(state.revealed))
-  const spoilers = button('spoilers', '種明かし', () => {
-    open = !open
-    for (const [i, card] of cards.entries()) {
-      if (open) {
-        const instruction = element('p', state.prompts[i])
-        instruction.className = 'instruction'
-        card.frame.append(instruction)
-      } else card.frame.querySelector('.instruction')?.remove()
-    }
-    spoilers.textContent = open ? '指示を隠す' : '種明かし'
-    spoilers.setAttribute('aria-pressed', String(open))
-  })
   const save = button('save', 'PNGで保存', download)
-  const again = button('continue', '続ける', () => resume())
-  const hint = element('p', '「続ける」で同じ部屋のロビーへ。次の話を始めると前の作品は消えます。先に保存してください。')
+  let hidden = false
+  const toggle = button('toggleReactions','反応を隠す',()=>{
+    hidden = !hidden
+    container.classList.toggle('hide-reactions',hidden)
+    toggle.textContent = hidden ? '反応を表示' : '反応を隠す'
+  })
+  const reactions = {'👍':'いいね','👏':'拍手','😆':'おもしろい'}
+
+  function reactionBar(index) {
+    const group = element('div')
+    group.className = 'reactions'
+    group.setAttribute('role','group')
+    group.setAttribute('aria-label', (index + 1) + 'コマ目にリアクション')
+    for (const icon of Object.keys(reactions)) {
+      const node = element('button', icon)
+      node.className = 'like'
+      node.type = 'button'
+      node.onclick = () => like(index, icon)
+      group.append(node)
+    }
+    return group
+  }
+
+  function syncLike(group, index) {
+    const legacy = state.likes?.[index]
+    const response = state.reactions?.[index]
+    group.hidden = !legacy && !response
+    if (group.hidden) return
+    const mine = response ? response.mine : legacy.mine ? '👍' : null
+    for (const node of group.children) {
+      const icon = node.textContent
+      node.hidden = !response && icon !== '👍'
+      node.disabled = locked || !!mine
+      const used = response ? response.used.includes(icon) : legacy.count > 0
+      node.classList.toggle('received', used)
+      node.setAttribute('aria-label', reactions[icon] + (mine === icon ? 'を送りました' : used ? '（反応あり）' : ''))
+      node.setAttribute('aria-pressed', String(mine === icon))
+    }
+  }
+  const again = button('continue', 'もう一回遊ぶ（ロビーへ）', () => resume())
+  const hint = element('p', '下の完成見本を確認して、続行・退出前に保存してください。次話の開始、追加募集、解散、部屋の期限で前作は消えます。端末に保存した画像は残ります。SNS掲載前に他の作者に確認してください。')
   const stage = element('div')
   stage.id = 'cinema'
   stage.hidden = true
@@ -124,6 +151,7 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     stage.hidden = true
     spotlight.classList.remove('landing')
     spotlight.replaceChildren()
+    credit.replaceChildren()
     for (const el of [stage,spotlight,bar,credit]) {
       for (const anim of el.getAnimations()) anim.cancel()
     }
@@ -145,7 +173,10 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     spotlight.dataset.panel = String(index + 1)
     spotlight.replaceChildren(card.image || element('span','原稿を受信できませんでした'))
-    credit.textContent = card.caption
+    const prompt = element('div', card.instruction.textContent)
+    prompt.className = 'instruction'
+    card.stageLike = reactionBar(index)
+    credit.replaceChildren(element('div', card.caption), prompt, card.stageLike)
     stage.hidden = false
     const landMs = duration * 0.15
     const holdMs = Math.max(0,remaining - duration * 0.25)
@@ -177,9 +208,6 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
   function clear() {
     settle()
     state = null
-    open = false
-    spoilers.textContent = '種明かし'
-    spoilers.setAttribute('aria-pressed', 'false')
     for (const card of cards) if (card.url) URL.revokeObjectURL(card.url)
     cards = []
     board.replaceChildren()
@@ -193,11 +221,17 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     sound.hidden = done || !state.showAt
     next.disabled = locked
     next.textContent = (state.revealed + 1) + 'コマ目をめくる'
-    counter.textContent = done ? '全コマ公開！' :
+    counter.textContent = done ? (state.likes ? '全コマ公開！ 絵文字で各コマに反応できます' : '全コマ公開！') :
       !state.revealed && state.showAt ? 'まもなく上映開始！' :
       state.revealed + ' / ' + state.panelCount + (state.showAt ? ' コマ上映中' : ' コマ公開')
-    spoilers.hidden = save.hidden = again.hidden = hint.hidden = !done
-    save.disabled = !done || !ready || saving
+    save.hidden = again.hidden = hint.hidden = !done
+    for (const [i, card] of cards.entries()) {
+      if (!card.instruction) continue
+      card.instruction.hidden = !card.instruction.textContent
+      syncLike(card.like, i)
+      if (playing === card) syncLike(card.stageLike, i)
+    }
+    save.disabled = !done || !ready || saving || locked
     again.disabled = locked || saving
   }
 
@@ -234,7 +268,7 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
       for (let i = 0; i < s.panelCount; i++) {
         const frame = element('figure')
         const label = roles ? '【' + roles[i] + '】' : ''
-        const caption = (i + 1) + 'コマ目' + label + '　作画　' + s.players[i % s.players.length]
+        const caption = (i + 1) + 'コマ目' + label + '　作画　' + (s.credits?.[i] ?? s.players[i % s.players.length])
         const art = element('div', '？')
         art.className = 'panel-art'
         frame.append(element('figcaption', caption), art)
@@ -247,6 +281,14 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     state = s
     for (let i = 0; i < s.revealed; i++) {
       const card = cards[i]
+      if (!card.instruction) {
+        card.instruction = element('p')
+        card.instruction.className = 'instruction'
+        card.like = reactionBar(i)
+        card.frame.append(card.instruction, card.like)
+      }
+      // An older Worker only supplies prompts at the end of the show.
+      if (s.prompts?.[i]) card.instruction.textContent = s.prompts[i]
       if (card.requested) continue
       card.requested = true
       if (s.panels[i].blank) present(card,i)
@@ -256,17 +298,37 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     if (justFinished) container.scrollIntoView({block:'start',behavior:'instant'})
   }
 
+  // Measure the export font, keeping emoji and combining sequences intact.
+  function wrap(ctx, prompt) {
+    const lines = []
+    let line = ''
+    for (const {segment} of new Intl.Segmenter('ja').segment(prompt)) {
+      if (line && ctx.measureText(line + segment).width > 760) {
+        lines.push(line)
+        line = ''
+      }
+      line += segment
+    }
+    return [...lines, line]
+  }
+
   async function download() {
     if (saving || !state || !cards.every(card => card.ready)) return
     saving = true
     update()
     try {
-      // Fixed layout per panel count, independent of the screen width and spoiler toggle.
+      if (protect) await protect(true)
+      // Reserve enough space in every row for the longest instruction.
       const canvas = document.createElement('canvas')
       const columns = cards.length === 4 ? 2 : 3
       canvas.width = 40 + columns * 820
-      canvas.height = 150 + 680 * Math.ceil(cards.length / columns)
       const ctx = canvas.getContext('2d', {willReadFrequently:true})
+      const promptFont = '700 26px sans-serif'
+      ctx.font = promptFont
+      const lines = state.prompts.map(prompt => wrap(ctx, prompt))
+      const promptHeight = 36 * Math.max(...lines.map(row => row.length))
+      const rowHeight = 680 + promptHeight
+      canvas.height = 150 + rowHeight * Math.ceil(cards.length / columns)
       ctx.fillStyle = '#fff7df'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = '#16131c'
@@ -276,14 +338,20 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
       ctx.font = '900 58px sans-serif'
       ctx.fillText(title.textContent, canvas.width / 2, 114, canvas.width - 120)
       for (const [i, card] of cards.entries()) {
-        const x = 30 + i % columns * 820, y = 140 + Math.floor(i / columns) * 680
+        const x = 30 + i % columns * 820, y = 140 + Math.floor(i / columns) * rowHeight
         ctx.fillStyle = '#16131c'
-        ctx.fillRect(x - 5, y - 5, 810, 660)
+        ctx.fillRect(x - 5, y - 5, 810, 660 + promptHeight)
         ctx.fillStyle = 'white'
         ctx.font = '700 28px sans-serif'
         ctx.fillText(card.caption, x + 400, y + 638, 760)
+        ctx.fillStyle = '#fff2b3'
+        ctx.fillRect(x, y + 655, 800, promptHeight)
+        ctx.fillStyle = '#16131c'
+        ctx.font = promptFont
+        lines[i].forEach((line, j) => ctx.fillText(line, x + 400, y + 682 + 36 * j, 760))
         if (card.image) ctx.drawImage(card.image, x, y)
         else {
+          ctx.fillStyle = 'white'
           ctx.fillRect(x, y, 800, 600)
           ctx.fillStyle = '#16131c'
           ctx.fillText('原稿を受信できませんでした', x + 400, y + 310)
@@ -300,9 +368,10 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     } catch {
       notice('PNGを作成できませんでした。もう一度お試しください。')
     } finally {
+      if (protect) await protect(false).catch(()=>{})
       saving = false
       update()
     }
   }
-  return { render, clear, busy(value) { locked = value; update() } }
+  return { render, clear, get saving() { return saving }, busy(value) { locked = value; update() } }
 }
