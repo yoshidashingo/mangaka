@@ -33,6 +33,11 @@ async function pixels(locator) {
   })
 }
 
+async function openTab(page, name) {
+  const tab = page.locator('button[data-tab=' + name + ']')
+  if (await tab.isVisible()) await tab.click()
+}
+
 async function draw(page, seat, round) {
   const paper = page.locator('#paper')
   await paper.scrollIntoViewIfNeeded()
@@ -62,18 +67,35 @@ async function draw(page, seat, round) {
   }))
   for (const dx of [-0.09,0.09]) await stroke([[cx+dx,0.38],[cx+dx,0.48]])
   await stroke([[cx-0.11,0.62],[cx,[0, 0.71, 0.55, 0.62][round]],[cx+0.11,0.62]])
-  if (touch) await touch.detach()
   const handDrawn = await pixels(paper)
   assert.notDeepEqual(handDrawn, blank)
   // Keep editable parts selected when submitting. Screens and downloads
   // must match the flattened paper even for auto-submit and restored drafts.
   if (seat === 0) {
+    await openTab(page, 'bubble')
     await page.locator('[data-part=normal]').click()
     await page.locator('#dialogue').fill('第' + round + '話！')
     await page.locator('#vertical').check()
     await page.locator('[data-op=apply]').click()
   } else {
-    await page.locator('[data-op=effect]').tap()
+    await openTab(page, 'effect')
+    await page.locator('[data-effect=focus]').click()
+    const point = page.locator('.ink-center')
+    await point.scrollIntoViewIfNeeded()
+    const handle = await point.boundingBox()
+    const x = handle.x + handle.width/2, y = handle.y + handle.height/2
+    const before = await pixels(paper)
+    await touch.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x,y}]})
+    await touch.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:x+40,y:y-24}]})
+    // Hold still before lifting: a fast release counts as a fling, and Chromium
+    // then swallows the click of the next tap.
+    await page.waitForTimeout(150)
+    await touch.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:x+40,y:y-24}]})
+    await touch.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]})
+    assert.ok(Math.abs((await point.boundingBox()).x - handle.x - 40) < 2)
+    assert.notDeepEqual(await pixels(paper), before)
+    await touch.detach()
+    await openTab(page, 'sfx')
     await page.locator('[data-sfx]').nth(seat).tap()
   }
   assert.ok(await page.locator('.ink-selection').isVisible())
@@ -83,7 +105,20 @@ async function draw(page, seat, round) {
 }
 
 async function save(page, panels, missingIndex = -1) {
+  // Compare the actual export draw calls to the displayed prompts, including wrapped lines.
+  await page.evaluate(() => {
+    window.exportedLines = []
+    const proto = CanvasRenderingContext2D.prototype
+    const original = proto.fillText
+    proto.fillText = function (text, x, y, ...args) {
+      if (this.font.includes('26px')) window.exportedLines.push({text, x, y})
+      return original.call(this, text, x, y, ...args)
+    }
+    window.restoreText = () => { proto.fillText = original }
+  })
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()])
+  const exported = await page.evaluate(() => { window.restoreText(); return window.exportedLines })
+  const prompts = await page.locator('#board .instruction').allTextContents()
   const bytes = await readFile(await download.path())
   assert.match(download.suggestedFilename(), /\.png$/i)
   assert.equal(bytes.subarray(0,8).toString('hex'), '89504e470d0a1a0a')
@@ -106,17 +141,22 @@ async function save(page, panels, missingIndex = -1) {
     const ink = (...rect) => ctx.getImageData(...rect).data.some((v,i) => i%4 === 0 && v < 80)
     const labels = [ink(0,0,image.width,130)]
     for (let i=0; i<count; i++) {
-      const x=30 + i%cols*820, y=140 + Math.floor(i/cols)*680
+      const x=30 + i%cols*820, y=140 + Math.floor(i/cols)*(image.height-150)/Math.ceil(count/cols)
       checks.push(await digest(x, y, 800, 600))
-      labels.push(ink(x,y+601,800,48))
+      labels.push(ink(x,y+601,800,48), ink(x,y+656,800,34))
     }
     return {checks, labels}
   }, {encoded:bytes.toString('base64'), count:panels.length})
   for (const [i, expected] of panels.entries()) {
+    const cols = panels.length === 4 ? 2 : 3
+    const stride = (height - 150) / Math.ceil(panels.length / cols)
+    const top = 140 + Math.floor(i / cols) * stride
+    const lines = exported.filter(p => p.x === 430 + i % cols * 820 && p.y >= top + 655 && p.y < top + stride)
+    assert.equal(lines.map(p => p.text).join(''), prompts[i])
     if (i === missingIndex) assert.notDeepEqual(result.checks[i], expected)
     else assert.deepEqual(result.checks[i], expected)
   }
-  assert.deepEqual(result.labels, Array(panels.length+1).fill(true))
+  assert.deepEqual(result.labels, Array(2*panels.length+1).fill(true))
   return {width, height, checkedPanels:result.checks.length}
 }
 
@@ -184,14 +224,7 @@ async function restoreDraft(page, expected, savedDraft) {
     response.request().method() === 'POST' && response.request().postDataJSON().png === png)
   const saved = page.locator('#draftStatus').filter({hasText:'下書き保存済み'})
   await saved.waitFor()
-  await Promise.all([
-    page.waitForResponse(response => {
-      const url = new URL(response.url())
-      return response.request().method() === 'GET' && response.ok() &&
-        url.pathname.endsWith('/draft') && url.searchParams.get('round') === '2'
-    }),
-    page.reload()
-  ])
+  await page.reload()
   await page.locator('#work[data-round="2"]').waitFor()
   await saved.waitFor()
   assert.deepEqual(await pixels(page.locator('#paper')), expected)
@@ -220,36 +253,38 @@ async function observeAudio(page) {
   }
 }
 
-async function watchShow(pages, panels, audio) {
+async function watchShow(pages, panels, audio, rotation=0) {
   await Promise.all(pages.map(async (page, seat) => {
     await page.locator('#show').waitFor()
     assert.ok(await page.locator('#next').isHidden())
-    const images = page.locator('#board .revealed img')
+    const images = page.locator('#reel .revealed img')
     assert.equal(await images.count(), 0)
     for (const [i, panel] of panels.entries()) {
-      // Sample at frame cadence so we catch the short landing transition.
       await page.waitForFunction(number => {
         const s = document.getElementById('spotlight')
-        return s?.dataset.panel === String(number) && !s.classList.contains('landing') &&
-          s.getClientRects().length > 0
+        return s?.dataset.panel === String(number) && s.getClientRects().length > 0
       }, i + 1)
-      assert.equal(await images.count(), i)
-      assert.equal(await page.locator('#save:visible:enabled,#spoilers:visible:enabled').count(), 0)
-      await page.waitForFunction(number => {
-        const s = document.getElementById('spotlight')
-        return s?.dataset.panel === String(number) && s.classList.contains('landing')
-      }, i + 1)
-      await images.nth(i).waitFor()
+      assert.equal(await page.locator('#reel li:not(.revealed)').count(), panels.length - i - 1)
+      assert.equal(await page.locator('#reel [aria-current=true] b').innerText(), String(i + 1))
+      assert.equal(await page.locator('#credit .like:visible').count(), rotation && seat === 1 ? 0 : 3)
+      assert.equal(await page.locator('#save:visible:enabled').count(), 0)
       assert.equal(await images.count(), i + 1)
+      assert.deepEqual(await pixels(page.locator('#spotlight img')), panel)
       assert.deepEqual(await pixels(images.nth(i)), panel)
-      assert.ok((await page.locator('#board figcaption').nth(i).innerText()).endsWith(names[i % pages.length]))
+      const seatShown = String((i+rotation) % pages.length)
+      assert.equal(await page.locator('.band-author .face').getAttribute('data-seat'), seatShown)
     }
     await page.locator('#save:enabled').waitFor()
+    for (const [i, panel] of panels.entries()) {
+      assert.deepEqual(await pixels(page.locator('#board .revealed img').nth(i)), panel)
+      assert.equal(await page.locator('#board .face').nth(i).getAttribute('data-seat'), String((i+rotation) % pages.length))
+      assert.ok((await page.locator('#board figcaption').nth(i).innerText()).endsWith(names[(i+rotation) % pages.length]))
+    }
     assert.ok(await page.locator('#spotlight').isHidden())
     assert.ok(await page.locator('#next').isHidden())
     audio[seat](panels.length)
   }))
-  console.log(panels.length + 'コマの自動上映・着地・Web Audioノード数を全席で確認')
+  console.log(panels.length + 'コマの自動上映・一覧・Web Audioノード数を全席で確認')
 }
 
 async function play(pages, origin, count, newPage) {
@@ -261,6 +296,11 @@ async function play(pages, origin, count, newPage) {
     // Do not print the invite if navigation fails.
     await page.goto(url).catch(() => assert.fail('入室画面に移動できません'))
     await page.locator('#name').fill(names[i])
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    assert.ok(await page.locator('#rules').isHidden())
+    await page.locator('#rulesHome').click()
+    assert.equal(await page.locator('#rules li:visible').count(), 5)
+    await page.locator('#rulesClose').click()
     if (i === 0) await screenshot(page, prefix + '-entry')
     await page.locator('#go').click()
     await page.locator('#lobby').waitFor()
@@ -287,6 +327,7 @@ async function play(pages, origin, count, newPage) {
     old.once('dialog', dialog => dialog.accept())
     await old.locator('#leave').click()
     await old.locator('#left').waitFor()
+    assert.equal(await old.locator('#left').getByRole('button').count(), 0)
     await lastSeat.filter({hasText:'空席'}).waitFor()
     for (const page of [host, guest]) {
       await page.locator('#ready[aria-pressed=false]').waitFor()
@@ -307,20 +348,31 @@ async function play(pages, origin, count, newPage) {
   }
   const returning = pages.at(-1)
   assert.ok(await host.locator('#start').isDisabled(), '入室だけでは開始できない')
+  assert.match(await guest.locator('#nextStep').innerText(), /あなたも/)
+  assert.ok(await guest.locator('#duration').isDisabled())
+  if (n === 4 && !timeoutTest) {
+    assert.equal(await host.locator('#duration').inputValue(), '120')
+    await host.locator('#duration').selectOption('90')
+    await guest.waitForFunction(() => document.querySelector('#duration').value === '90')
+  }
   const length = host.locator('#lobby #panelCount')
   const choices = n === 3 ? ['6','3'] : n === 2 ? ['4','6'] : ['4']
   assert.deepEqual(await length.locator('option').evaluateAll(opts => opts.map(o => o.value)), choices)
   assert.equal(await length.inputValue(), choices[0])
   if (String(count) !== choices[0]) await length.selectOption(String(count))
   const card = host.locator('#cards button').nth(1)
-  const title = await card.locator('b').innerText()
+  let title = await card.locator('b').textContent()
+  await host.locator('#choose').click()
   await card.click()
+  await host.locator('#decide').click()
   for (const other of pages.slice(1)) {
     assert.equal(await other.locator('#panelCount:visible:enabled').count(), 0)
     assert.equal(await other.locator('#cards button:visible:enabled').count(), 0)
   }
   for (const page of pages) {
     await page.locator('#current').filter({hasText:title}).waitFor()
+    assert.equal(await page.locator('#format').innerText(), n+'人で全'+count+'コマ（1人'+count/n+'枚）')
+    await page.locator('#nextStep').filter({hasText:"準備完了"}).waitFor()
     assert.deepEqual(await page.locator('#seats b').allTextContents(), seats)
     assert.ok(await page.locator('#start').isDisabled())
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
@@ -342,6 +394,8 @@ async function play(pages, origin, count, newPage) {
   assert.ok(await host.locator('#start').isDisabled(), '全員が準備完了するまで開始できない')
   await ready(returning)
   await host.locator('#start:enabled').waitFor()
+  assert.equal(await host.locator('#seats .prepared small').count(), n)
+  assert.match(await host.locator('#seats .me small').innerText(), /✓ 準備完了/)
   for (const page of pages.slice(1)) assert.ok(await page.locator('#start').isDisabled())
   await Promise.all([
     returning.waitForResponse(seatsReady(pages.map(() => true))),
@@ -350,11 +404,57 @@ async function play(pages, origin, count, newPage) {
   await returning.locator('#lobby').waitFor()
   assert.equal(await returning.locator('.me b').innerText(), names[n - 1])
   assert.equal(await returning.locator('#current').innerText(), title)
+  assert.ok(await returning.locator('#picker').isHidden())
+  if (n === 4) {
+    // Real duration, including a vote change, a reload and one abstention.
+    title = await host.locator('#cards button b').nth(2).textContent()
+    await host.locator('#openVote').click()
+    await Promise.all(pages.map(async (page, seat) => {
+      await page.locator('#voteTime').waitFor()
+      assert.ok(await page.locator('#start').isDisabled())
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      if (seat === 3) return
+      const choose = async id => {
+        await page.locator('#cards button').nth(id).click()
+        await page.locator('#cards button[aria-pressed=true] b').filter({
+          hasText:await page.locator('#cards button b').nth(id).innerText()
+        }).waitFor()
+      }
+      await choose(seat === 0 ? 2 : 0)
+      if (seat === 1) {
+        await choose(2)
+        await page.reload()
+        await page.locator('#cards button[aria-pressed=true] b').filter({hasText:title}).waitFor()
+      }
+    }))
+    await screenshot(guest, 'vote-mobile')
+    await screenshot(host, 'vote')
+    await Promise.all(pages.map(page => page.locator('#current').filter({hasText:title}).waitFor({timeout:26000})))
+    await host.locator('#start:enabled').waitFor()
+    for (const page of pages) {
+      await page.locator('#result').waitFor()
+      assert.ok(await page.locator('#picker').isHidden(), '投票が終わると待合室に戻る')
+      assert.equal(await page.locator('#winner').innerText(), title)
+      assert.match(await page.locator('#outcome').innerText(), /2票/)
+      await page.locator('#art[data-status=ready]').waitFor()
+      assert.ok(await page.locator('#art').evaluate(c=>c.toDataURL().length>8000))
+      assert.ok((await page.innerText('#description')).trim())
+    }
+    for (const page of pages) assert.equal(await page.locator('#cards button:enabled').count(), 0)
+    console.log('4人の20秒投票、変更・再読込・棄権・最多票と全員の確定お題を確認')
+  }
   const audio = await Promise.all(pages.map(observeAudio))
   const submissions = timeoutTest ? await trackSubmissions(pages) : null
   await screenshot(host, prefix + '-lobby')
   await host.locator('#start').click()
 
+  const instructions = await Promise.all(pages.map(async page => {
+    await page.locator('#reading').waitFor()
+    assert.ok(await page.locator('#work').isHidden())
+    assert.equal(await page.locator('#readTopic').innerText(), title)
+    return page.locator('#readPrompt').innerText()
+  }))
+  assert.equal(new Set(instructions).size, n)
   const panels = []
   for (let r = 1; r <= count / n; r++) {
     const prompts = new Set(), deadlines = new Set()
@@ -385,8 +485,21 @@ async function play(pages, origin, count, newPage) {
   await watchShow(pages, panels, audio)
   submissions?.verify()
   await screenshot(host, prefix + '-show')
+  assert.equal(await host.locator('#spoilers').count(), 0)
+  assert.equal(await host.locator('#save').innerText(), 'PNGで保存')
+  assert.equal(await host.locator('#continue').innerText(), '続ける')
+  const row = page => page.locator('#board .reactions').first()
+  assert.deepEqual(await row(guest).locator('button').allTextContents(), ['👍','👏','😆'])
+  await row(guest).getByRole('button', {name:'拍手'}).click()
+  await row(host).locator('.received').filter({hasText:'👏'}).waitFor()
+  await row(guest).locator('[aria-pressed=true]').filter({hasText:'👏'}).waitFor()
+  assert.equal(await row(guest).locator('button:enabled').count(), 0)
+  assert.doesNotMatch(await row(host).innerText(), /[0-9]/)
+  await guest.locator('#toggleReactions').click()
+  assert.ok(await row(guest).isHidden())
+  assert.ok(await row(host).isVisible())
   const saved = await Promise.all(pages.map(async page => {
-    await page.locator('#spoilers').click()
+    assert.ok(await page.locator('#board .instruction').first().isVisible())
     await page.locator('#board .instruction').nth(count - 1).waitFor()
     assert.equal(await page.locator('#board .instruction').count(), count)
     return save(page, panels)
@@ -394,7 +507,8 @@ async function play(pages, origin, count, newPage) {
   for (const file of saved) {
     assert.deepEqual(file, saved[0])
     assert.equal(file.width, count === 4 ? 1680 : 2500)
-    assert.equal(file.height, count === 3 ? 830 : 1510)
+    const extra = (file.height - 150) / (count === 3 ? 1 : 2) - 680
+    assert.ok(extra > 0 && extra % 36 === 0)
   }
   if (n === 3 && count === 3) {
     // Simulate an unreadable second panel on one device only.
@@ -411,6 +525,8 @@ async function play(pages, origin, count, newPage) {
   for (const [i, page] of pages.entries()) {
     await page.locator('#lobby').waitFor()
     assert.ok(page.url() === room, '同じ部屋のロビーに戻る')
+    assert.equal(await page.locator('#format').innerText(), n+'人で全'+count+'コマ（1人'+count/n+'枚）')
+    await page.locator('#nextStep').filter({hasText:"準備完了"}).waitFor()
     assert.deepEqual(await page.locator('#seats b').allTextContents(), seats)
     assert.equal(await page.locator('#start').isEnabled(), i === 0)
     if (i !== 0) assert.equal(await page.locator('#end:visible:enabled').count(), 0)
@@ -418,8 +534,10 @@ async function play(pages, origin, count, newPage) {
   if (n === 3 && count === 6) {
     // Try the short story in the same room, with new prompts and blank canvases.
     await length.selectOption('3')
+    await host.locator('#choose').click()
     await host.locator('#free #keyword').fill('放課後')
     await host.locator('#free button').click()
+    await host.locator('#decide').filter({hasText:'このお題にする'}).click()
     await Promise.all(pages.map(async p => {
       await p.locator('#current').filter({hasText:'放課後の大波乱'}).waitFor()
       assert.equal(await p.locator('#panelCount').inputValue(), '3')
@@ -427,14 +545,15 @@ async function play(pages, origin, count, newPage) {
     await host.locator('#start').click()
     const short = await Promise.all(pages.map(async (p,i) => {
       await p.locator('#work[data-round="1"]').waitFor()
-      assert.equal(await p.locator('#role').innerText(), '序破急'[i])
+      assert.equal(await p.locator('#role').innerText(), '序破急'[(i+2)%3])
       assert.equal(await p.locator('#topic').innerText(), '放課後の大波乱')
       assert.ok(await p.locator('#paper').evaluate(c =>
         c.getContext('2d').getImageData(0,0,800,600).data.every(v => v === 255)))
       return draw(p, i, 1)
     }))
     await Promise.all(pages.map(p => p.locator('#submit').click()))
-    await watchShow(pages, short, audio)
+    short.push(short.shift())
+    await watchShow(pages, short, audio, 1)
     await Promise.all(pages.map(p => save(p, short)))
     await guest.locator('#continue').click()
     await guest.locator('#lobby').waitFor()
@@ -446,7 +565,7 @@ async function play(pages, origin, count, newPage) {
   console.log(count + 'コマの' + n + '人分の作画・公開画像と保存PNGを照合', saved[0])
 }
 
-const scenarios = timeoutTest ? [[3,6]] : [[3,6], [3,3], [2,4], [2,6], [4,4]]
+const scenarios = timeoutTest ? [[3,6]] : [[4,4], [3,6], [3,3], [2,4], [2,6]]
 for (const [n, count] of scenarios) {
   const title = timeoutTest ? '独立Chromium 3台で手動・時間切れ自動提出・下書き復元と回収・上映・PNG保存' :
     '独立Chromium ' + n + '台で招待・主催者のお題変更・復帰・作画・提出・上映・PNG保存・継続・解散 ' + count + 'コマ'

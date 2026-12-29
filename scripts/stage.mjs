@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 export const root = resolve(import.meta.dirname, '..')
-const assets = ['_headers', 'app.js', 'background.webp', 'badge.webp', 'canvas.webp', 'icon.webp', 'index.html', 'ink.js', 'logo.webp', 'parts.js', 'screening.css', 'screening.js', 'studio.css', 'studio.js', 'style.css', 'themeimage.webp']
+const assets = ['_headers', 'app.js', 'background.webp', 'badge.webp', 'canvas.webp', 'icon.webp', 'index.html', 'ink.js', 'logo.webp', 'parts.js', 'qr.js', 'screening.css', 'screening.js', 'studio.css', 'studio.js', 'style.css', 'themeimage.webp']
 for (const dir of ['src', 'public']) {
   if (!lstatSync(join(root, dir)).isDirectory()) throw Error(`Expected a directory, not a link: ${dir}`)
 }
@@ -26,6 +26,7 @@ if (!isDeepStrictEqual(config, {
   workers_dev: false,
   preview_urls: false,
   compatibility_date: '2026-09-01',
+  version_metadata: { binding: 'VERSION' },
   assets: { directory: 'public' },
   durable_objects: { bindings: [{ name: 'ROOM', class_name: 'Room' }] },
   migrations: [{ tag: 'v1', new_sqlite_classes: ['Room'] }]

@@ -48,10 +48,12 @@ async function views(r, tokens, players, started = false) {
     assert.ok(Number.isSafeInteger(x.version) && x.version >= 0);
     assert.deepEqual(x.players, players);
     assert.equal(x.seat, i);
-    assert.equal(x.themes.length, 6);
+    assert.ok([6,7].includes(x.themes.length));
     x.themes.forEach(theme); theme(x.theme);
     if (started) {
-      assert.ok(Number.isSafeInteger(x.deadline));
+      assert.equal(x.phase, 'reading');
+      assert.equal(x.deadline, null);
+      assert.ok(Number.isSafeInteger(x.readUntil));
       assert.equal(typeof x.role, 'string'); assert.ok(x.role);
       assert.equal(typeof x.prompt, 'string'); assert.ok(x.prompt);
     } else {
@@ -111,7 +113,7 @@ test('T01 参加人数ごとに標準のコマ数に戻り、主催者だけが�
   await check([4]);
   await no(p + '/length', 'POST', h.token, {panelCount:6});
   await no(p + '/length', 'POST', h.token, {panelCount:3});
-  assert.deepEqual((await ok(p, 'GET', guest)).ready, [true,false,false,false]);
+  assert.deepEqual((await ok(p, 'GET', guest)).ready, [false,false,false,false]);
 });
 
 test('T02 主催者のみお題変更、競合、全員準備後の開始、共通締切と本人の指示', async () => {
@@ -146,6 +148,8 @@ test('T02 主催者のみお題変更、競合、全員準備後の開始、共�
   await ok(`${path(h.room)}/theme`, 'POST', h.token, { keyword });
   xs = await views(h.room, ts, names);
   assert.ok(xs[0].theme.title.includes(keyword));
+  assert.equal(xs[0].themes.length,7)
+  assert.deepEqual(xs[0].themes[6],xs[0].theme)
   const picks = cards.map((_, i) => i).filter(i => JSON.stringify(cards[i]) !== JSON.stringify(xs[0].theme));
   const baseVersion = xs[0].version;
   const edits = await Promise.all([
@@ -169,12 +173,12 @@ test('T02 主催者のみお題変更、競合、全員準備後の開始、共�
   ]);
   assert.equal(starts.filter(x => x.ok).length, 1);
   assert.equal(starts.filter(x => x.status >= 400 && x.status < 500).length, 1);
-  const begun = await views(h.room, ts, names, true), deadline = begun[0].deadline;
+  const begun = await views(h.room, ts, names, true), readUntil = begun[0].readUntil;
   await no(readyPath, 'POST', a, {ready:false});
   assert.ok(begun[0].version > versionAtStart);
-  assert.ok(deadline >= started + 89_000 && deadline <= Date.now() + 91_000);
+  assert.ok(readUntil >= started + 10_000 && readUntil <= Date.now() + 10_000);
   assert.deepEqual(begun[0].theme, themeAtStart);
-  assert.ok(begun.every(x => x.deadline === deadline));
+  assert.ok(begun.every(x => x.readUntil === readUntil));
   assert.equal(new Set(begun.map(x => JSON.stringify(x.theme))).size, 1);
   const prompts = begun.map(x => x.prompt);
   assert.deepEqual(new Set(begun.map(x => x.role)), new Set(['1コマ目', '2コマ目', '3コマ目']));
@@ -182,7 +186,7 @@ test('T02 主催者のみお題変更、競合、全員準備後の開始、共�
   for (const x of begun) for (const p of prompts) if (p !== x.prompt) assert.ok(!JSON.stringify(x).includes(p));
   await no(`${path(h.room)}/theme`, 'POST', b, { id: 0 });
   const final = await views(h.room, ts, names, true);
-  assert.ok(final.every(x => x.version === begun[0].version && x.deadline === deadline && JSON.stringify(x.theme) === JSON.stringify(begun[0].theme)));
+  assert.ok(final.every(x => x.version === begun[0].version && x.readUntil === readUntil && JSON.stringify(x.theme) === JSON.stringify(begun[0].theme)));
   for (const p of ['/', '/app.js', '/style.css']) {
     const html = await fetch(base + p).then(r => r.text());
     for (const secret of prompts) assert.ok(!html.includes(secret));
@@ -192,7 +196,11 @@ test('T02 主催者のみお題変更、競合、全員準備後の開始、共�
 test('T08-A ヘルスチェック、静的ヘッダーと配信範囲', async () => {
   const health = await fetch(base + '/api/health');
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true });
+  const { ok, release, version } = await health.json();
+  assert.match(release, /^\d+\.\d+\.\d+$/);
+  assert.equal(ok, true);
+  assert.equal(typeof version.id, 'string');
+  assert.ok(!Number.isNaN(Date.parse(version.timestamp)));
   assert.equal(health.headers.get('cache-control'), 'no-store');
   const home = await fetch(base + '/');
   assert.equal(home.headers.get('referrer-policy'), 'no-referrer');
@@ -244,9 +252,17 @@ for (const [playerCount, panelCount] of [[2,4], [2,6], [3,6], [3,3], [4,4]]) {
     const prompts = [];
     await deny('theme', 1, {id:1});
     await deny('theme', 1, {keyword:'候補'});
+    await deny('duration', 1, {seconds:120});
+    await deny('duration', 0, {seconds:360});
+    await post('duration', 0, {seconds:120});
+    assert.equal((await state(1)).seconds, 120);
     await post('length', 0, {game:1, panelCount});
     for (let i = 0; i < playerCount; i++) await post('ready', i, {ready:true, game:1});
     await post('start', 0);
+    const reading = await state(0);
+    assert.equal(reading.phase, 'reading');
+    await wait(Math.max(0, reading.readUntil - Date.now() + 25));
+
     await deny('length', 0, {game:1, panelCount});
     await no(p + '/join', 'POST', null, {name:'追加', invite:h.invite});
     await deny('end', 0);
@@ -256,6 +272,8 @@ for (const [playerCount, panelCount] of [[2,4], [2,6], [3,6], [3,3], [4,4]]) {
     await deny('submit', 0, {round:1, png:'data:text/plain,hello'});
     for (let round = 1; round <= panelCount / playerCount; round++) {
       const views = await Promise.all(tokens.map((_, i) => state(i)));
+      assert.ok(views.every(v => v.deadline > Date.now() + 110000));
+      await deny("duration", 0, {seconds:90});
       const roles = tokens.map((_, i) => {
         const index = (round - 1) * playerCount + i;
         return panelCount === 6 ? (index + 1) + 'コマ目' : (panelCount === 4 ? '起承転結' : '序破急')[index];
@@ -281,7 +299,8 @@ for (const [playerCount, panelCount] of [[2,4], [2,6], [3,6], [3,3], [4,4]]) {
     assert.ok(Number.isSafeInteger(first.showAt) && first.showAt > Date.now());
     assert.ok([1800, 3600].includes(first.panelMs));
     assert.equal(first.showDone, false);
-    assert.ok(!first.prompts);
+    assert.deepEqual(first.prompts, []);
+    await deny('like', 0, {index:0});
     for (const seat of [0,1]) {
       const manual = await req(p + '/reveal', 'POST', tokens[seat], {index:0});
       assert.equal(manual.status, 409);
@@ -294,7 +313,13 @@ for (const [playerCount, panelCount] of [[2,4], [2,6], [3,6], [3,3], [4,4]]) {
       assert.equal(v.revealed, index + 1);
       assert.equal(v.panels.length, index + 1);
       assert.equal(v.showDone, false);
-      assert.ok(!v.prompts);
+      assert.deepEqual(v.prompts, prompts.slice(0, index + 1));
+      assert.deepEqual((await state(0)).prompts, v.prompts);
+      await deny('like', 0, {index:index+1});
+      await post('like', 1, {index});
+      await post('like', 1, {index});
+      assert.deepEqual((await state(0)).likes[index], {count:1,mine:false});
+      assert.deepEqual((await state(1)).likes[index], {count:1,mine:true});
       if (index + 1 === panelCount) {
         await deny('continue', 0);
         await deny('end', 0);
@@ -307,6 +332,12 @@ for (const [playerCount, panelCount] of [[2,4], [2,6], [3,6], [3,3], [4,4]]) {
     const finished = await state(0);
     assert.equal(finished.showDone, true);
     assert.deepEqual(finished.prompts, prompts);
+    await deny('like', 0, {index:0,reaction:'unknown'});
+    await post('like', 0, {index:0,reaction:'😆'});
+    await post('like', 0, {index:0,reaction:'👏'});
+    if (playerCount > 2) await post('like', 2, {index:0,reaction:'😆'});
+    assert.deepEqual((await state(0)).reactions[0], {used:['👍','😆'],mine:'😆'});
+    assert.deepEqual((await state(1)).reactions[0], {used:['👍','😆'],mine:'👍'});
     await deny('ready', 1, {ready:true, game:1});
     await deny('end', 1);
     await deny('theme', 0, {id:2});
@@ -337,16 +368,20 @@ for (const [playerCount, panelCount] of [[2,4], [2,6], [3,6], [3,3], [4,4]]) {
     await deny('submit', 0, {round:1, png:asUrl(images[0])});
     for (let index = 0; index < nextCount; index++) {
       const round = Math.floor(index / playerCount) + 1;
-      await post('submit', index % playerCount, {round, game:2, png:asUrl(images[panelCount - 1 - index % panelCount])});
+      await post('submit', (index+1) % playerCount, {round, game:2, png:asUrl(images[panelCount - 1 - index % panelCount])});
     }
     await deny('reveal', 0, {index:0, game:1});
     const replay = await state(1);
     assert.equal(replay.revealed, 0);
+    assert.deepEqual(replay.likes, []);
+    assert.deepEqual(replay.reactions, []);
+    await deny('like', 0, {index:0,game:1});
     assert.equal(replay.showDone, false);
     assert.ok(replay.showAt > first.showAt);
     await waitForSlot(replay, nextCount);
     const replayDone = await state(0);
     assert.equal(replayDone.revealed, nextCount);
+    assert.deepEqual(replayDone.reactions[0], {used:[],mine:null});
     assert.equal(replayDone.showDone, true);
     await no(p + '/panel/0?game=1', 'GET', tokens[1]);
     const res = await fetch(base + p + '/panel/0?game=2', {headers:{authorization:'Bearer ' + tokens[1]}});

@@ -10,8 +10,8 @@ function element() {
   const node = {
     children:[], dataset:{}, style:{}, hidden:false, disabled:false, textContent:'', value:'',
     classList:{add() {}, remove() {}, toggle() {}},
-    setAttribute() {}, scrollIntoView() {}, getAnimations:() => [], animate() {}, remove() {},
-    append(...items) { node.children.push(...items) },
+    setAttribute() {}, removeAttribute() {}, close() {}, focus() {}, scrollIntoView() {}, getAnimations:() => [], animate() {}, remove() {},
+    after() {}, append(...items) { node.children.push(...items) },
     replaceChildren(...items) { node.children = items; node.textContent = '' },
     querySelector:() => null
   }
@@ -21,7 +21,7 @@ function element() {
 function documentStub(extra = {}) {
   const nodes = {}
   return {
-    hidden:false, createElement:element, addEventListener() {}, querySelectorAll:() => [],
+    hidden:false, documentElement:element(), createElement:element, addEventListener() {}, querySelectorAll:() => [],
     getElementById:id => nodes[id] ??= element(), ...extra
   }
 }
@@ -46,12 +46,62 @@ function openScreening(load, decode) {
     game:1, theme:{title:'題'}, panelCount:3, players:['A','B','C'], seat:1, revealed:3,
     panels:[{},{},{}], showAt:1, panelMs:3600, showDone:true, prompts:['1','2','3']
   })
-  const controls = container.children[2].children
+  const controls = container.children[4].children
   return {
     save:controls.find(node => node.id === 'save'),
-    art:i => container.children[4].children[i].children[1]
+    art:i => container.children[2].children[i].children[1]
   }
 }
+
+test('T06 旧Workerから終了時に届く指示も公開済みコマに反映する', () => {
+  const context = vm.createContext({window:{}, document:documentStub(), setTimeout, clearTimeout})
+  vm.runInContext(source('screening.js'), context)
+  const container = element()
+  const view = context.window.createScreening(container, {now:() => 0})
+  const state = {game:1, theme:{title:'題'}, panelCount:3, players:['A','B','C'], seat:1,
+    revealed:1, panels:[{blank:true}], showDone:false}
+  view.render(state)
+  const prompt = container.children[2].children[0].children[2]
+  assert.equal(prompt.hidden, true)
+  view.render({...state, showDone:true, revealed:3, panels:Array(3).fill({blank:true}), prompts:['序','破','急']})
+  assert.equal(prompt.hidden, false)
+  assert.equal(prompt.textContent, '序')
+})
+
+test('T06 旧Workerの反応は件数を隠して親指だけを有効にする', () => {
+  const context = vm.createContext({window:{}, document:documentStub(), setTimeout, clearTimeout})
+  vm.runInContext(source('screening.js'), context)
+  const container = element()
+  let sent
+  const view = context.window.createScreening(container, {now:() => 0, like:(...args) => sent = args})
+  view.render({game:1, theme:{title:'題'}, panelCount:3, players:['A','B','C'], seat:1,
+    revealed:1, panels:[{blank:true}], showDone:false, likes:[{count:2,mine:false}]})
+  const group = container.children[2].children[0].children[3]
+  assert.deepEqual(group.children.filter(n => !n.hidden).map(n => n.textContent), ['👍'])
+  group.children[0].onclick()
+  assert.deepEqual(sent, [0,'👍'])
+})
+
+test('#60 途中から開いても、公開済み・公開中・「？」の並びが公開数と一致する', async () => {
+  const context = vm.createContext({window:{}, document:documentStub(), setTimeout, clearTimeout,
+    URL:{createObjectURL:() => 'blob:test', revokeObjectURL() {}},
+    Image:class { constructor() { Object.assign(this, element(), {naturalWidth:800, naturalHeight:600}) } async decode() {} }
+  })
+  vm.runInContext(source('screening.js'), context)
+  const container = element(), loaded = []
+  // The second panel is nearly over, so nothing is replayed.
+  const view = context.window.createScreening(container, {now:() => 7100, load:async index => { loaded.push(index); return {} }})
+  view.render({game:1, theme:{title:'題'}, panelCount:3, players:['同名','同名','C'], credits:['同名','同名','C'], artists:[1,0,null],
+    seat:1, revealed:2, panels:[{},{}], prompts:['序','破'], showAt:1, panelMs:3600, showDone:false})
+  await flush()
+  assert.deepEqual(loaded, [0,1])
+  const [, , board, stage] = container.children
+  const tiles = stage.children[3].children
+  assert.deepEqual(tiles.map(tile => tile.children[1].textContent), ['','','？'])
+  assert.equal(stage.children[1].children[0].children[0].dataset.panel, '2')
+  // Two authors share a name, and the third one is anonymous.
+  assert.deepEqual(board.children.map(frame => frame.children[0].children[1].children[0].dataset.seat), [1,0,''])
+})
 
 test('T07 壊れた原稿が1枚あっても、残りをPNGで保存できる', async () => {
   let decoded = 0
@@ -77,21 +127,29 @@ test('T07 原稿の通信に失敗したら、再読込が成功するまで保�
   assert.equal(view.save.disabled, false)
 })
 
-function openApp(fetch) {
+function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localhost', moved = []} = {}) {
   const timeouts = []
   const context = vm.createContext({
     window:{
       createStudio:() => ({reset() {}, lock() {}, png:() => 'data:image/png;base64,AA', revision:1}),
       createScreening:() => ({busy() {}, clear() {}, render() {}}), scrollTo() {}
     },
-    document:documentStub(), location:{search:'?room=r', hash:'#invite=test', origin:'http://localhost'},
+    document:documentStub(),
+    location:{hostname, pathname:'/', search:'?room=r', hash, origin:'http://localhost', replace(url) { moved.push(url) }},
     sessionStorage:{getItem:() => null, setItem() {}, removeItem() {}},
+    localStorage:Object.setPrototypeOf(stored, {getItem(k) { return Object.hasOwn(stored,k) ? stored[k] : null },
+      setItem(k,v) { stored[k] = String(v) }, removeItem(k) { delete stored[k] }}),
     history:{replaceState() {}}, performance:{now:() => 0},
     AbortSignal:{timeout(ms) { assert.ok(ms >= 0); timeouts.push(ms); return {} }},
     setInterval() {}, clearInterval() {}, setTimeout() {}, clearTimeout() {},
-    URL, URLSearchParams, Error, fetch
+    URL, URLSearchParams, Error, fetch, crypto:globalThis.crypto
   })
-  vm.runInContext(source('app.js'), context)
+  try { vm.runInContext(source('app.js'), context) }
+  catch (error) {
+    if (!/^moved to /.test(error.message)) throw error
+    // The rest of the page never ran, so there is nothing to set up.
+    return {run:code => vm.runInContext(code, context), timeouts}
+  }
   const run = code => vm.runInContext(code, context)
   run("auth = {token:'t'}; serverOffset = 0")
   return {run, timeouts}
@@ -172,4 +230,145 @@ test('T05 自動提出の失敗後、状態取得が止まっていても450ms�
   assert.equal(uploads.length, 2)
   assert.equal(uploads[1], uploads[0])
   assert.equal(app.run('sheet.done'), true)
+})
+
+test('お題は「このお題にする」を押すまで送らず、失敗したら選択を残す', async () => {
+  const sent = []
+  let ok = false
+  const app = openApp(async (url, options) => {
+    if (options.method === 'GET') return {ok:true, headers:new Map([['X-Server-Time','0']]), json:async () => ({version:1})}
+    sent.push([url, JSON.parse(options.body)])
+    return {ok, status:500}
+  })
+  app.run(`state = {phase:'lobby', version:1, game:1, seat:0, players:['A','B'], ready:[false,false], panelOptions:[4,6],
+    themes:['甲','乙','丙'].map(title => ({title, sub:''})), theme:{title:'甲'}}
+    themeCards(state)
+    $('cards').children[1].onclick()`)
+  assert.deepEqual(sent, [])
+  await app.run("$('decide').onclick()")
+  assert.deepEqual(sent, [['/api/rooms/r/theme', {id:1, game:1}]])
+  assert.equal(app.run('pick'), 1)
+  ok = true
+  await app.run("$('decide').onclick()")
+  assert.equal(sent.length, 2)
+  assert.equal(app.run('pick'), null)
+  // Choosing the current theme again needs no request.
+  app.run("$('cards').children[0].onclick()")
+  await app.run("$('decide').onclick()")
+  assert.equal(sent.length, 2)
+})
+
+test('席の引き継ぎが失敗してもボタンを押し直せて、同じ試行IDを送る', async () => {
+  const sent = []
+  const app = openApp(async (url, options) => {
+    if (url.endsWith('/claim')) { sent.push(JSON.parse(options.body)); throw new TypeError('lost') }
+    return {ok:false, status:500}
+  })
+  await app.run("$('claim').onclick()")
+  assert.equal(app.run("$('claim').disabled"), false)
+  await app.run("$('claim').onclick()")
+  assert.equal(sent.length, 2)
+  assert.ok(sent[0].attempt)
+  assert.equal(sent[1].attempt, sent[0].attempt)
+})
+
+test('引き継ぎ中に再読み込みしても同じキーと試行IDで再開する', async () => {
+  const sent = [], stored = {}
+  const fetch = async (url, options) => {
+    if (url.endsWith('/claim')) { sent.push(JSON.parse(options.body)); throw new TypeError('lost') }
+    return {ok:false, status:500}
+  }
+  await openApp(fetch, {hash:'#move=k1', stored}).run("$('claim').onclick()")
+  const reloaded = openApp(fetch, {hash:'', stored})
+  assert.equal(reloaded.run("$('claim').hidden"), false)
+  await reloaded.run("$('claim').onclick()")
+  assert.deepEqual([sent[1].key, sent[1].attempt], ['k1', sent[0].attempt])
+})
+
+test('擬音は種類ごとの絵柄で描き、文字を直しても、絵柄の記録がない下書きでも絵柄を保つ', () => {
+  const context = vm.createContext({window:{}, Path2D:class { constructor(d) { this.d = d } }})
+  vm.runInContext(source('parts.js'), context)
+  const parts = context.window.mangaParts
+  const colors = part => {
+    const used = [], stack = []
+    const ctx = new Proxy({fillStyle:''}, {
+      get:(target, key) => key === 'fill' || key === 'fillText' ? () => used.push(target.fillStyle) :
+        key === 'save' ? () => stack.push({...target}) : key === 'restore' ? () => Object.assign(target, stack.pop()) :
+        key in target ? target[key] : () => {}
+    })
+    parts.draw(ctx, part)
+    assert.equal(stack.length, 0)
+    return used.join()
+  }
+  const make = text => parts.create('sfx', text, 400, 300)
+  assert.equal(parts.stamps.length, 6)
+  assert.equal(new Set(parts.stamps.map(text => colors(make(text)))).size, 6)
+  for (const text of parts.stamps) {
+    const part = make(text), box = JSON.stringify(parts.bounds(part)), drawn = colors(part)
+    delete part.art
+    assert.equal(colors(part), drawn)
+    part.art = text
+    for (const words of ['ばーん', 'あ\n\nい', '長'.repeat(40), '!']) {
+      part.text = words
+      assert.ok(colors(part))
+      assert.equal(JSON.stringify(parts.bounds(part)), box)
+    }
+  }
+  const old = {...make('ゴゴゴ'), text:'ゴゴゴ…', art:undefined}
+  assert.deepEqual(parts.bounds(old), parts.bounds(make('ゴゴゴ')))
+  // A chosen pen colour still tints the lettering, as it did before. Black keeps the artwork.
+  const plain = colors(make('ドン!!'))
+  assert.equal(colors({...make('ドン!!'), ink:'#151219'}), plain)
+  assert.match(colors({...make('ドン!!'), ink:'#155acb'}), /#155acb/)
+})
+
+test('期限の切れた引き継ぎの記録は読み込み時に消す', () => {
+  const stored = {'mk-claim:x':JSON.stringify({key:'k', attempt:'a', until:1}),
+    'mk-claim:y':JSON.stringify({key:'k', attempt:'a', until:Date.now() + 60000})}
+  openApp(async () => ({ok:false, status:500}), {stored})
+  assert.deepEqual(Object.keys(stored).filter(k => k.startsWith('mk-claim:')), ['mk-claim:y'])
+})
+
+test('旧URLは、席や下書きが残る端末を除いて新ドメインへ移す', () => {
+  const open = options => {
+    const moved = []
+    let requests = 0
+    const {run} = openApp(async () => { requests++; return {ok:true, json:async () => ({})} },
+      {hostname:'mangaka.section-9.workers.dev', moved, ...options})
+    // A page that is leaving takes no taps and starts nothing.
+    if (moved.length) assert.deepEqual([run('document.documentElement.inert'), requests], [true, 0])
+    return moved
+  }
+  assert.deepEqual(open(), ['https://mangaka.yuru.games/?room=r#invite=test'])
+  assert.deepEqual(open({stored:{'mk-seat:r':JSON.stringify({expiresAt:Date.now() + 60000})}}), [])
+  assert.equal(open({stored:{'mk-seat:r':JSON.stringify({expiresAt:Date.now() - 1})}}).length, 1)
+  assert.deepEqual(open({hostname:'mangaka.yuru.games'}), [])
+})
+
+test('復元した下書きは端末の連番の続きから送る', () => {
+  const stored = {}
+  const app = openApp(async () => ({ok:false, status:500}), {stored})
+  const seq = app.run(`room = 'r'
+    writeLocal(draftKey(), {game:1, round:1, expiresAt:60000, seq:3, data:{raster:'x'}})
+    state = {phase:'draw', game:1, round:1, deadline:60000, draftSeq:1}
+    newSheet(state)
+    sheet.seq`)
+  assert.equal(seq, 3)
+})
+
+test('右下の版表示は番号だけで、package.json と一致する', async () => {
+  const {version:release} = JSON.parse(source('../package.json'))
+  assert.match(source('../src/worker.js'), new RegExp("^const release = '" + release.replaceAll('.', '\\.') + "'$", 'm'))
+  const app = openApp(async url => ({ok:true, json:async () => url === '/api/health'
+    ? {ok:true, release, version:{id:'0123456789', timestamp:'2026-12-29T00:00:00Z'}} : {}}))
+  await new Promise(done => setImmediate(done))
+  assert.equal(app.run("$('version').textContent"), 'v' + release)
+})
+
+test('全角の部屋番号は半角にして受け付け、変換の途中では書き換えない', () => {
+  const app = openApp(async () => ({ok:true, json:async () => ({})}))
+  app.run("$('number').value='１２３４　５６７８'; $('number').oninput({isComposing:true})")
+  assert.equal(app.run("$('number').value"), '１２３４　５６７８')
+  app.run("$('number').oninput()")
+  assert.equal(app.run("$('number').value"), '12345678')
 })
