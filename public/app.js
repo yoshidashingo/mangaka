@@ -1,3 +1,20 @@
+// The game moved to mangaka.yuru.games. A browser stays on the old address only
+// while it still holds a seat or an unsent drawing, which are kept per address
+// (at most 24 hours). /api is not moved, so open tabs keep working.
+function holdsOldSeat() {
+  try {
+    if (Object.keys(sessionStorage).some(k => k.startsWith('manga:'))) return true
+    return Object.keys(localStorage).some(k => {
+      if (!/^mk-(seat|draft|claim):/.test(k)) return false
+      try {
+        const saved = JSON.parse(localStorage.getItem(k))
+        return (saved.expiresAt ?? saved.until) > Date.now()
+      } catch { return false }
+    })
+  } catch { return false }
+}
+if (location.hostname === 'mangaka.section-9.workers.dev' && !holdsOldSeat())
+  location.replace('https://mangaka.yuru.games' + location.pathname + location.search + location.hash)
 const $ = id => document.getElementById(id)
 const text = (id, value) => $(id).textContent = value
 let actionNotice = ''
