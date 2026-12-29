@@ -145,7 +145,11 @@ function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localho
     URL, URLSearchParams, Error, fetch, crypto:globalThis.crypto
   })
   try { vm.runInContext(source('app.js'), context) }
-  catch (error) { if (!/^moved to /.test(error.message)) throw error }
+  catch (error) {
+    if (!/^moved to /.test(error.message)) throw error
+    // The rest of the page never ran, so there is nothing to set up.
+    return {run:code => vm.runInContext(code, context), timeouts}
+  }
   const run = code => vm.runInContext(code, context)
   run("auth = {token:'t'}; serverOffset = 0")
   return {run, timeouts}
