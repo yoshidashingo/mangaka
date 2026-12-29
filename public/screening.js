@@ -353,7 +353,7 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
         node.onclick = () => {
           node.disabled = true
           node.textContent = '読込中…'
-          fetchPanel(card, index, game)
+          return fetchPanel(card, index, game)
         }
         return node
       }
