@@ -759,10 +759,6 @@ else if (room && !transferKey) {
   }
 }
 // The corner label is only a hint for testers; the game never waits for it.
-fetch('/api/health').then(res => res.json()).then(({version}) => {
-  if (!version) return
-  const at = new Date(version.timestamp).toLocaleString('ja-JP', {
-    timeZone:'Asia/Tokyo', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'
-  })
-  text('version', 'v ' + version.id.slice(0, 8) + '　' + at)
+fetch('/api/health').then(res => res.json()).then(({release}) => {
+  if (release) text('version', 'v' + release)
 }).catch(() => {})

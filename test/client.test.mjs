@@ -249,3 +249,12 @@ test('復元した下書きは端末の連番の続きから送る', () => {
     sheet.seq`)
   assert.equal(seq, 3)
 })
+
+test('右下の版表示は番号だけで、package.json と一致する', async () => {
+  const {version:release} = JSON.parse(source('../package.json'))
+  assert.match(source('../src/worker.js'), new RegExp("^const release = '" + release.replaceAll('.', '\\.') + "'$", 'm'))
+  const app = openApp(async url => ({ok:true, json:async () => url === '/api/health'
+    ? {ok:true, release, version:{id:'0123456789', timestamp:'2026-12-29T00:00:00Z'}} : {}}))
+  await new Promise(done => setImmediate(done))
+  assert.equal(app.run("$('version').textContent"), 'v' + release)
+})
