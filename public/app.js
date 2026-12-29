@@ -422,7 +422,8 @@ function lobby(s) {
   const length = replay ? s.nextPanelCount ?? s.panelCount : s.panelCount
   $('invite').parentElement.hidden = !auth.invite || replay || s.seat !== 0 || count === 4
   $('leave').hidden = replay
-  text('leaveHelp', replay ? '約30秒通信が途切れると結果画面に戻ります。再び参加を選んでください。' : '端末を替えるときは「別の端末に移る」を使ってください。画面を閉じるなどで通信が約30秒途切れると、席を残して準備を解除します。再読み込みで戻れたら、再度「準備完了」を押してください。2分以上応答がない席は主催者が解放できます。')
+  $('leaveHelp').hidden = !replay
+  text('leaveHelp', '約30秒通信が途切れると結果画面に戻ります。再び参加を選んでください。')
   $('duration').value = String(s.seconds ?? 90)
   const remaining = flags.filter(flag => !flag).length
   members(s,replay)
@@ -632,11 +633,6 @@ async function act(action, body = {}) {
     if (action === '/depart') return closeRoom(true)
     if (action === '/end' && (await response.json()).ended) return closeRoom()
     if (action === '/leave' && (await response.json()).left) {
-      if (auth.invite) {
-        $('returnLink').href = $('invite').value
-        $('leftInvite').value = $('invite').value
-        $('leftDetails').hidden = false
-      }
       history.replaceState(null,'','/')
       return closeRoom(true)
     }
@@ -686,7 +682,6 @@ async function copyLink(input) {
   }
 }
 $('copy').onclick = () => copyLink($('invite'))
-$('copyLeft').onclick = () => copyLink($('leftInvite'))
 $('profile').onclick = () => act('/profile',{name:$('rename').value.trim(),named:$('creditName').checked})
 $('transfer').onclick = () => act('/transfer')
 $('moveCopy').onclick = () => copyLink($('moveURL'))

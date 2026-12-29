@@ -67,7 +67,7 @@
 ④ 全員の作画が終わると、絵と指示を順に自動上映します。
 </details>
 <div class="row"><button type="button" id="leave">退出して席を空ける</button></div>
-<p class="explain" id="leaveHelp"></p>
+<p class="explain" id="leaveHelp" hidden></p>
 </aside>
 <article>
 <div id="votePanel" hidden>
@@ -109,12 +109,6 @@
 <button id="end" hidden type="button">やめる（部屋を解散）</button>
 <section id="left" hidden>
 <h2>退出しました</h2>
-<p>別の端末で同じ招待URLを開くと、開始前の空席に再参加できます。</p>
-<div id="leftDetails" hidden>
-<input id="leftInvite" aria-label="再参加用の招待URL" readonly>
-<button type="button" id="copyLeft">招待URLをコピー</button>
-<a id="returnLink">この端末で入り直す</a>
-</div>
 <a href="/">トップに戻る</a>
 </section>
 <section id="ended" hidden><h2>この部屋は終了しました</h2><p>主催者による解散、期限切れ、または参加資格の失効です。</p><a href="/">新しい部屋を作る</a></section>

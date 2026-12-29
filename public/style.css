@@ -148,7 +148,6 @@ aside .row { margin-top:17px; display:grid; grid-template-columns:1fr; gap:6px }
 #leave { background:white; color:var(--red); border-color:var(--ink) }
 #left { background:white; border:4px solid var(--ink); box-shadow:6px 6px var(--ink) }
 #left a { display:block; margin-top:15px }
-#copyLeft { margin-top:10px }
 
 #nextStep { display:block; margin-bottom:6px; color:#83221a; font-size:17px }
 #ready[aria-pressed=false] { background:#ffce33 }
