@@ -34,7 +34,7 @@ async function pixels(locator) {
 }
 
 async function openTab(page, name) {
-  const tab = page.locator('[data-tab=' + name + ']')
+  const tab = page.locator('button[data-tab=' + name + ']')
   if (await tab.isVisible()) await tab.click()
 }
 

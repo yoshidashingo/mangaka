@@ -25,7 +25,7 @@ test('作画スタジオ', async t => {
   const op = name => page.click('[data-op="' + name + '"]')
   // Narrow screens keep the tools behind four tabs. Wide screens show them all.
   const open = async name => {
-    const tab = page.locator('[data-tab="' + name + '"]')
+    const tab = page.locator('button[data-tab="' + name + '"]')
     if (await tab.isVisible()) await tab.click()
   }
   const mode = async name => {

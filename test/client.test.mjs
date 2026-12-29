@@ -342,3 +342,11 @@ test('右下の版表示は番号だけで、package.json と一致する', asyn
   await new Promise(done => setImmediate(done))
   assert.equal(app.run("$('version').textContent"), 'v' + release)
 })
+
+test('全角の部屋番号は半角にして受け付け、変換の途中では書き換えない', () => {
+  const app = openApp(async () => ({ok:true, json:async () => ({})}))
+  app.run("$('number').value='１２３４　５６７８'; $('number').oninput({isComposing:true})")
+  assert.equal(app.run("$('number').value"), '１２３４　５６７８')
+  app.run("$('number').oninput()")
+  assert.equal(app.run("$('number').value"), '12345678')
+})

@@ -245,7 +245,8 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     // Catch up silently after a reload or a sleeping tab, without replaying old cues.
     if (remaining < state.panelMs * 0.35) return
     const last = index === state.panelCount - 1
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return hit(last)
+    // A blank panel arrives before the stage is shown, so there is nothing to measure yet.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !frame.getBoundingClientRect().width) return hit(last)
 
     // The "?" turns over in the strip, and the picture grows out of it.
     const from = card.tile.getBoundingClientRect(), to = frame.getBoundingClientRect()
@@ -349,7 +350,11 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
       const retry = () => {
         const node = element('button', '原稿を再読込')
         node.type = 'button'
-        node.onclick = () => fetchPanel(card, index, game)
+        node.onclick = () => {
+          node.disabled = true
+          node.textContent = '読込中…'
+          fetchPanel(card, index, game)
+        }
         return node
       }
       card.art.replaceChildren(retry())

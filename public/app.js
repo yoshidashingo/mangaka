@@ -560,7 +560,11 @@ function render(s) {
   if (waiting) {
     const opened = s.ballot && !s.ballot.result && prev?.ballot?.id !== s.ballot.id
     // Voting starts on the cards for everyone. A result or a reset returns to the lobby.
-    if (opened) showPicker(true)
+    if (opened) {
+      // The vote is short: nothing may cover it.
+      $('rules').close()
+      showPicker(true)
+    }
     else if (prev?.ballot && !prev.ballot.result && !(s.ballot && !s.ballot.result)) showPicker(false)
     lobby(s)
     if (opened) $('votePanel').scrollIntoView({block:'start'})
@@ -778,11 +782,15 @@ $('claim').onclick = async () => {
     notice('移動できませんでした。通信を確認して、もう一度押してください。期限切れ・使用済み・開始済みの場合は移動できません。')
   }
 }
-$('number').oninput = () => {
-  const digits = $('number').value.replace(/\D/g,'').slice(0,8)
+$('number').oninput = e => {
+  // Leave an unfinished IME conversion alone; compositionend comes back here.
+  if (e?.isComposing) return
+  // A Japanese IME types full-width digits.
+  const digits = $('number').value.normalize('NFKC').replace(/\D/g,'').slice(0,8)
   if ($('number').value !== digits) $('number').value = digits
   text('go',$('number').value ? '番号で参加' : 'ルームを作る')
 }
+$('number').oncompositionend = () => $('number').oninput()
 $('join').onclick = e => {
   if ($('number').value) return
   e.preventDefault()
