@@ -127,14 +127,15 @@ test('T07 原稿の通信に失敗したら、再読込が成功するまで保�
   assert.equal(view.save.disabled, false)
 })
 
-function openApp(fetch, {hash = '#invite=test', stored = {}} = {}) {
+function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localhost', moved = []} = {}) {
   const timeouts = []
   const context = vm.createContext({
     window:{
       createStudio:() => ({reset() {}, lock() {}, png:() => 'data:image/png;base64,AA', revision:1}),
       createScreening:() => ({busy() {}, clear() {}, render() {}}), scrollTo() {}
     },
-    document:documentStub(), location:{search:'?room=r', hash, origin:'http://localhost'},
+    document:documentStub(),
+    location:{hostname, pathname:'/', search:'?room=r', hash, origin:'http://localhost', replace(url) { moved.push(url) }},
     sessionStorage:{getItem:() => null, setItem() {}, removeItem() {}},
     localStorage:Object.setPrototypeOf(stored, {getItem(k) { return Object.hasOwn(stored,k) ? stored[k] : null },
       setItem(k,v) { stored[k] = String(v) }, removeItem(k) { delete stored[k] }}),
@@ -321,6 +322,18 @@ test('期限の切れた引き継ぎの記録は読み込み時に消す', () =>
     'mk-claim:y':JSON.stringify({key:'k', attempt:'a', until:Date.now() + 60000})}
   openApp(async () => ({ok:false, status:500}), {stored})
   assert.deepEqual(Object.keys(stored).filter(k => k.startsWith('mk-claim:')), ['mk-claim:y'])
+})
+
+test('旧URLは、席や下書きが残る端末を除いて新ドメインへ移す', () => {
+  const open = options => {
+    const moved = []
+    openApp(async () => ({ok:true, json:async () => ({})}), {hostname:'mangaka.section-9.workers.dev', moved, ...options})
+    return moved
+  }
+  assert.deepEqual(open(), ['https://mangaka.yuru.games/?room=r#invite=test'])
+  assert.deepEqual(open({stored:{'mk-seat:r':JSON.stringify({expiresAt:Date.now() + 60000})}}), [])
+  assert.equal(open({stored:{'mk-seat:r':JSON.stringify({expiresAt:Date.now() - 1})}}).length, 1)
+  assert.deepEqual(open({hostname:'mangaka.yuru.games'}), [])
 })
 
 test('復元した下書きは端末の連番の続きから送る', () => {

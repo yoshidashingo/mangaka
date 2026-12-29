@@ -87,6 +87,10 @@ async function draw(page, seat, round) {
     const before = await pixels(paper)
     await touch.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x,y}]})
     await touch.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:x+40,y:y-24}]})
+    // Hold still before lifting: a fast release counts as a fling, and Chromium
+    // then swallows the click of the next tap.
+    await page.waitForTimeout(150)
+    await touch.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:x+40,y:y-24}]})
     await touch.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]})
     assert.ok(Math.abs((await point.boundingBox()).x - handle.x - 40) < 2)
     assert.notDeepEqual(await pixels(paper), before)

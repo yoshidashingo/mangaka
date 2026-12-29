@@ -276,6 +276,10 @@ test('作画スタジオ', async t => {
           const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
           await touch('touchStart',[{x:startX,y:startY}])
           for(let i=1;i<=4;i++) await touch('touchMove',[{x:startX+dx*i/4,y:startY+dy*i/4}])
+          // Hold still before lifting: a fast release counts as a fling, and Chromium
+          // then swallows the click of the next tap.
+          await page.waitForTimeout(150)
+          await touch('touchMove',[{x:startX+dx,y:startY+dy}])
           await touch('touchEnd',[])
         }
         const original = await png()

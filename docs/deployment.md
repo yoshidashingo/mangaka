@@ -32,6 +32,8 @@ npm run preflight
 - ルーム作成には回数制限がありません。URLを広く共有する前に、制限の要否を決めます。
 - 既存の `v1` 以外のマイグレーションを追加するときは、別に承認を得ます。
 - 画面右下には、`v0.0.1` のような版の番号だけが出ます。どのビルドかは `/api/health` の `version.id`(WorkerのバージョンID)で識別します。配備後に、`/api/health` の `release` が今回の版の番号と、`version.id` が配備コマンドの `Current Version ID` と一致することを確認します。
+- 公開先は `https://mangaka.yuru.games` です。旧URL `mangaka.section-9.workers.dev` は、席や下書きが残る端末を除いて新ドメインへ移します(`public/app.js` の先頭)。新ドメインがHTTPSで遊べないうちは配備しません。
+- 配備用の一時コピーには `routes: [{ "pattern": "mangaka.yuru.games", "custom_domain": true }]` も足します。ドメインとDNSの変更は Sec9 Works が担当するため、配備の順番を事前にそろえます。
 - 配備後の試遊では、全員がページを読み直し、新しいルームで始めます。
 - 実機での筆圧、タッチ、ソフトキーボードの操作を確認します。
 
