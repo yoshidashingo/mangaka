@@ -11,7 +11,7 @@ function element() {
     children:[], dataset:{}, style:{}, hidden:false, disabled:false, textContent:'', value:'',
     classList:{add() {}, remove() {}, toggle() {}},
     setAttribute() {}, removeAttribute() {}, close() {}, focus() {}, scrollIntoView() {}, getAnimations:() => [], animate() {}, remove() {},
-    append(...items) { node.children.push(...items) },
+    after() {}, append(...items) { node.children.push(...items) },
     replaceChildren(...items) { node.children = items; node.textContent = '' },
     querySelector:() => null
   }
@@ -46,22 +46,22 @@ function openScreening(load, decode) {
     game:1, theme:{title:'題'}, panelCount:3, players:['A','B','C'], seat:1, revealed:3,
     panels:[{},{},{}], showAt:1, panelMs:3600, showDone:true, prompts:['1','2','3']
   })
-  const controls = container.children[2].children
+  const controls = container.children[4].children
   return {
     save:controls.find(node => node.id === 'save'),
-    art:i => container.children[4].children[i].children[1]
+    art:i => container.children[2].children[i].children[1]
   }
 }
 
 test('T06 旧Workerから終了時に届く指示も公開済みコマに反映する', () => {
-  const context = vm.createContext({window:{}, document:documentStub()})
+  const context = vm.createContext({window:{}, document:documentStub(), setTimeout, clearTimeout})
   vm.runInContext(source('screening.js'), context)
   const container = element()
   const view = context.window.createScreening(container, {now:() => 0})
   const state = {game:1, theme:{title:'題'}, panelCount:3, players:['A','B','C'], seat:1,
     revealed:1, panels:[{blank:true}], showDone:false}
   view.render(state)
-  const prompt = container.children[4].children[0].children[2]
+  const prompt = container.children[2].children[0].children[2]
   assert.equal(prompt.hidden, true)
   view.render({...state, showDone:true, revealed:3, panels:Array(3).fill({blank:true}), prompts:['序','破','急']})
   assert.equal(prompt.hidden, false)
@@ -69,17 +69,38 @@ test('T06 旧Workerから終了時に届く指示も公開済みコマに反映�
 })
 
 test('T06 旧Workerの反応は件数を隠して親指だけを有効にする', () => {
-  const context = vm.createContext({window:{}, document:documentStub()})
+  const context = vm.createContext({window:{}, document:documentStub(), setTimeout, clearTimeout})
   vm.runInContext(source('screening.js'), context)
   const container = element()
   let sent
   const view = context.window.createScreening(container, {now:() => 0, like:(...args) => sent = args})
   view.render({game:1, theme:{title:'題'}, panelCount:3, players:['A','B','C'], seat:1,
     revealed:1, panels:[{blank:true}], showDone:false, likes:[{count:2,mine:false}]})
-  const group = container.children[4].children[0].children[3]
+  const group = container.children[2].children[0].children[3]
   assert.deepEqual(group.children.filter(n => !n.hidden).map(n => n.textContent), ['👍'])
   group.children[0].onclick()
   assert.deepEqual(sent, [0,'👍'])
+})
+
+test('#60 途中から開いても、公開済み・公開中・「？」の並びが公開数と一致する', async () => {
+  const context = vm.createContext({window:{}, document:documentStub(), setTimeout, clearTimeout,
+    URL:{createObjectURL:() => 'blob:test', revokeObjectURL() {}},
+    Image:class { constructor() { Object.assign(this, element(), {naturalWidth:800, naturalHeight:600}) } async decode() {} }
+  })
+  vm.runInContext(source('screening.js'), context)
+  const container = element(), loaded = []
+  // The second panel is nearly over, so nothing is replayed.
+  const view = context.window.createScreening(container, {now:() => 7100, load:async index => { loaded.push(index); return {} }})
+  view.render({game:1, theme:{title:'題'}, panelCount:3, players:['同名','同名','C'], credits:['同名','同名','C'], artists:[1,0,null],
+    seat:1, revealed:2, panels:[{},{}], prompts:['序','破'], showAt:1, panelMs:3600, showDone:false})
+  await flush()
+  assert.deepEqual(loaded, [0,1])
+  const [, , board, stage] = container.children
+  const tiles = stage.children[3].children
+  assert.deepEqual(tiles.map(tile => tile.children[1].textContent), ['','','？'])
+  assert.equal(stage.children[1].children[0].children[0].dataset.panel, '2')
+  // Two authors share a name, and the third one is anonymous.
+  assert.deepEqual(board.children.map(frame => frame.children[0].children[1].children[0].dataset.seat), [1,0,''])
 })
 
 test('T07 壊れた原稿が1枚あっても、残りをPNGで保存できる', async () => {

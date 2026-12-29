@@ -136,7 +136,8 @@ const screening = window.createScreening($('show'), {
   load: async (index,game) => (await api(path()+'/panel/'+index+'?game='+game)).blob(),
   protect:active=>api(path()+'/saving',{game:state.game,active}),
   like: (index, reaction) => act('/like',{index, reaction}),
-  reveal: index => act('/reveal',{index}), resume: () => act('/continue'), notice
+  reveal: index => act('/reveal',{index}), resume: () => act('/continue'), notice,
+  exits:[$('depart'), $('end')]
 })
 
 function closeRoom(left = false) {
@@ -541,6 +542,10 @@ function render(s) {
   $('lobby').hidden = !waiting
   $('work').hidden = s.phase !== 'draw'
   $('show').hidden = waiting || s.phase !== 'show'
+  // The host can still dissolve the room while waiting for the next story.
+  const docked = $('end').parentElement === $('depart').parentElement
+  if (waiting && docked) $('show').after($('end'))
+  else if (!waiting && !docked) $('depart').after($('end'))
   $('end').hidden = s.phase !== 'show' || s.seat !== 0 || !s.showDone
   const length = waiting ? s.nextPanelCount ?? s.panelCount : s.panelCount
   text('format', s.players.length < 2 ? 'あと1人以上招待しよう' :

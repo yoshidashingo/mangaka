@@ -837,6 +837,10 @@ function publicView(state, seat) {
   }
   if (phase === 'show') {
     view.credits = state.credits
+    // Icons follow the seat, never the name. The plan keeps the original seats even
+    // after someone departs. An author who hid their name gets no icon either.
+    view.artists = state.credits && state.rounds.flat().map(({seatId}, i) =>
+      state.credits[i] === '作者' + (Number(seatId) + 1) ? null : Number(seatId))
     view.prompts = prompts.slice(0, revealed)
     view.reactions = view.panels.map((_, index) => {
       const voters = state.likes?.[index] ?? []

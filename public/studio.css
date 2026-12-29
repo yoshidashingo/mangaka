@@ -7,11 +7,11 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
 .story,#studio { display:contents }
 #topic,.aux { order:1 }
 #topic {
-  display:flex; align-items:center; min-height:38px; padding:4px 174px 4px 4px; color:white; font-size:15px;
+  display:flex; align-items:center; min-height:38px; padding:4px 188px 4px 4px; color:white; font-size:15px;
   border-image:linear-gradient(var(--ink) 0 0) fill 0//0 100vw;
 }
 .aux { align-self:flex-end; height:38px; margin-top:-38px; display:flex; align-items:center; gap:8px; color:white; font-size:10px; line-height:1.25 }
-.aux > span { width:72px; text-align:right; font-variant-numeric:tabular-nums }
+.aux > span { width:86px; text-align:right; word-break:keep-all; font-variant-numeric:tabular-nums }
 #hidePrompt { min-height:32px; padding:2px 7px; font-size:12px; color:white; background:none; border:2px solid white; border-radius:0; box-shadow:none; white-space:nowrap }
 #prompt {
   order:2; margin:8px 5px 4px 0; padding:9px 14px; font-size:17px; font-weight:900; line-height:1.4; text-wrap:balance;
@@ -162,6 +162,12 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
   .timer { position:static }
 }
 @media(max-width:360px) {
+  .timer { gap:5px; font-size:12px }
+  .left { gap:3px }
+  #clock { font-size:26px }
+  .ink-sizes { gap:5px }
+  #studio .ink-sizes button { gap:2px }
+  #studio .ink-sizes [data-size="16"] i { width:15px; height:15px }
   #prompt { font-size:15px }
   #studio button,#studio :is(.ink-pens,.ink-bubbles,.ink-effects,.ink-edit) button { font-size:11px }
   .ink-history .i,.ink-tabs .i { display:none }

@@ -47,7 +47,7 @@ button:enabled:active { transform:translate(2px,2px); box-shadow:1px 1px var(--i
 #go,#start,#submit,#decide { font-size:19px; background:var(--red); color:white; padding:10px 19px }
 button:disabled,#go:disabled,#start:disabled,#submit:disabled,#decide:disabled { cursor:default; color:#514a44; background:#e4e1da; box-shadow:2px 2px var(--ink) }
 #notice { align-self:center; padding:9px 15px; margin:0 auto 18px; background:#fff4a4; font-size:14px }
-#end { background:white; align-self:center; margin-top:24px; font-size:14px }
+main > #end { background:white; align-self:center; margin-top:24px; font-size:14px }
 #finish[data-sent=true]::before {
   content:""; width:62px; height:53px; background:url("/badge.webp") 12% 8% / 324% auto no-repeat;
 }
@@ -76,7 +76,7 @@ button:disabled,#go:disabled,#start:disabled,#submit:disabled,#decide:disabled {
   z-index:11; margin:0; padding:0 4px; font-size:10px; font-weight:400; line-height:1.4;
   background:rgb(255 255 255 / 75%); pointer-events:none;
 }
-#version:empty, body:has(#cinema:not([hidden])) #version { display:none }
+#version:empty { display:none }
 
 /* Version 3: parts shared by the entry, lobby and theme screens. Icons are drawn
    here or inline in the page, because the CSP also refuses data: images. */

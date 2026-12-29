@@ -253,33 +253,34 @@ async function watchShow(pages, panels, audio, rotation=0) {
   await Promise.all(pages.map(async (page, seat) => {
     await page.locator('#show').waitFor()
     assert.ok(await page.locator('#next').isHidden())
-    const images = page.locator('#board .revealed img')
+    const images = page.locator('#reel .revealed img')
     assert.equal(await images.count(), 0)
     for (const [i, panel] of panels.entries()) {
-      // Sample at frame cadence so we catch the short landing transition.
       await page.waitForFunction(number => {
         const s = document.getElementById('spotlight')
-        return s?.dataset.panel === String(number) && !s.classList.contains('landing') &&
-          s.getClientRects().length > 0
+        return s?.dataset.panel === String(number) && s.getClientRects().length > 0
       }, i + 1)
-      assert.equal(await images.count(), i)
+      assert.equal(await page.locator('#reel li:not(.revealed)').count(), panels.length - i - 1)
+      assert.equal(await page.locator('#reel [aria-current=true] b').innerText(), String(i + 1))
       assert.equal(await page.locator('#credit .like:visible').count(), rotation && seat === 1 ? 0 : 3)
       assert.equal(await page.locator('#save:visible:enabled').count(), 0)
-      await page.waitForFunction(number => {
-        const s = document.getElementById('spotlight')
-        return s?.dataset.panel === String(number) && s.classList.contains('landing')
-      }, i + 1)
-      await images.nth(i).waitFor()
       assert.equal(await images.count(), i + 1)
+      assert.deepEqual(await pixels(page.locator('#spotlight img')), panel)
       assert.deepEqual(await pixels(images.nth(i)), panel)
-      assert.ok((await page.locator('#board figcaption').nth(i).innerText()).endsWith(names[(i+rotation) % pages.length]))
+      const seatShown = String((i+rotation) % pages.length)
+      assert.equal(await page.locator('.band-author .face').getAttribute('data-seat'), seatShown)
     }
     await page.locator('#save:enabled').waitFor()
+    for (const [i, panel] of panels.entries()) {
+      assert.deepEqual(await pixels(page.locator('#board .revealed img').nth(i)), panel)
+      assert.equal(await page.locator('#board .face').nth(i).getAttribute('data-seat'), String((i+rotation) % pages.length))
+      assert.ok((await page.locator('#board figcaption').nth(i).innerText()).endsWith(names[(i+rotation) % pages.length]))
+    }
     assert.ok(await page.locator('#spotlight').isHidden())
     assert.ok(await page.locator('#next').isHidden())
     audio[seat](panels.length)
   }))
-  console.log(panels.length + 'コマの自動上映・着地・Web Audioノード数を全席で確認')
+  console.log(panels.length + 'コマの自動上映・一覧・Web Audioノード数を全席で確認')
 }
 
 async function play(pages, origin, count, newPage) {
@@ -482,7 +483,7 @@ async function play(pages, origin, count, newPage) {
   await screenshot(host, prefix + '-show')
   assert.equal(await host.locator('#spoilers').count(), 0)
   assert.equal(await host.locator('#save').innerText(), 'PNGで保存')
-  assert.equal(await host.locator('#continue').innerText(), 'もう一回遊ぶ（ロビーへ）')
+  assert.equal(await host.locator('#continue').innerText(), '続ける')
   const row = page => page.locator('#board .reactions').first()
   assert.deepEqual(await row(guest).locator('button').allTextContents(), ['👍','👏','😆'])
   await row(guest).getByRole('button', {name:'拍手'}).click()
