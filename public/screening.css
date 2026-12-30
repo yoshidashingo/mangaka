@@ -67,7 +67,7 @@ main:has(#cinema:not([hidden])) h1 { width:76px }
 .order { position:relative; margin:0 24px 0 20px; padding:22px 16px 24px; background:#fdeebb; border:var(--line); box-shadow:5px 5px var(--ink); rotate:.8deg; text-align:left }
 .order b { position:absolute; left:12px; top:-14px; padding:1px 13px; background:var(--ink); color:white; font-size:14px; rotate:-1.4deg }
 .order .instruction { margin:0; font-size:19px; font-weight:900; line-height:1.45; text-wrap:pretty }
-#stageInstructions { position:absolute; right:10px; top:-16px; min-height:32px; margin:0; padding:2px 10px; background:white; border-radius:0; font-size:13px; white-space:nowrap }
+#stageInstructions { position:absolute; right:10px; top:-22px; min-height:32px; margin:0; padding:2px 10px; background:white; border-radius:0; font-size:13px; white-space:nowrap }
 .hide-instructions .order .instruction,.hide-instructions #board .instruction { display:none }
 #credit .reactions { align-self:flex-end; margin:-36px 34px 0 0; position:relative }
 
@@ -137,6 +137,10 @@ main:has(#cinema:not([hidden])) h1 { width:76px }
 @media(min-width:600px) and (max-width:999.98px) and (max-height:520px) {
   .band-author strong { -webkit-text-stroke-width:6px }
   .order { margin-right:30px }
+  /* The box is too narrow for the heading and the button side by side. */
+  .order { padding-top:52px }
+  .order b { white-space:nowrap }
+  #stageInstructions { top:12px }
   #credit .reactions { margin-right:44px }
   #reel b { min-width:15px; padding:0 3px; font-size:10px; line-height:14px }
   #reel span { font-size:18px }
