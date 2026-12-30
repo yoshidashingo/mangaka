@@ -9,6 +9,37 @@
 - `wrangler.jsonc` は `workers_dev` と `preview_urls` を無効にしています。公開中の試遊版は `workers.dev` のURLで配信しているため、**この設定のまま配備すると、そのURLが無効になるおそれがあります。**
 - 配信するファイルは `scripts/stage.mjs` の許可リストで固定しています。`public/` のファイルを増減したときは、リストも更新します。
 
+## インフラ構成
+
+`fd774ba` のリポジトリのファイルから確かめた内容です。
+
+| 要素 | 内容 | 根拠 |
+| --- | --- | --- |
+| Worker | 名前は `mangaka`、入口は `src/worker.js`、`compatibility_date` は `2026-09-01` | `wrangler.jsonc` |
+| 静的ファイル | `public/` を配信し、CSPなどの応答ヘッダーは `public/_headers` で指定 | `wrangler.jsonc`、`public/_headers` |
+| API | `/api/health`、`/api/open`、`/api/number`、`/api/rooms` 以下 | `src/worker.js` |
+| Durable Object | バインディング `ROOM`、クラス `Room`、SQLiteストレージ、マイグレーションは `v1` のみ | `wrangler.jsonc` |
+| 版の情報 | `version_metadata` のバインディング `VERSION` を `/api/health` で返す | `wrangler.jsonc`、`src/worker.js` |
+| URL設定 | `workers_dev` と `preview_urls` は `false`。routesと独自ドメインの指定はない | `wrangler.jsonc` |
+
+- `Room` クラスは、ルームごとのインスタンスに加え、`mangaka-directory-v1` という名前のインスタンス（参加番号の台帳）と、回数制限を数えるインスタンスにも使います（`src/worker.js`）。
+- ルーム作成、番号での参加、公開ルーム一覧には、接続元ごとに1分あたりそれぞれ10回、20回、12回の制限があります（`src/worker.js`）。公開ルーム一覧は現在無効です。
+- ルームの有効期間は作成から24時間で、Alarmで削除します（`src/worker.js`）。
+- 配備のドライランは `scripts/preflight.mjs` と `scripts/stage.mjs` の許可リストを使います。`demo/` は許可リストにも静的ファイルにも含まれません。
+
+本人確認済みの事実（2026-12-29 時点）:
+
+- 本番 `https://mangaka.yuru.games` は v0.0.3（コミット `cbe8b60`）です。
+- Workersの本番ビルド自動配信は無効です。
+- バインディングは `ROOM` のみで、環境変数はありません。
+- ゾーンの Always Use HTTPS は無効です。
+
+未確認:
+
+- 本番の `version_metadata` バインディング `VERSION` の状態（リポジトリの設定には指定があります）。
+- 本番の独自ドメインとroutesの設定内容、DNSレコード、TLS証明書の設定。
+- ログや監視、アラートの設定。
+
 ## 検証
 
 Node.js 22.19.0以上が必要です。ブラウザーの試験にはPlaywright用のChromiumも使います。
