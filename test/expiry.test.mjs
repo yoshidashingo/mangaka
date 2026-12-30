@@ -905,6 +905,36 @@ test('全席の抽選結果、10秒の私的指示と120秒の共通締切。自
   for(const row of roles) assert.deepEqual(new Set(row),new Set('序破急'))
 })
 
+test('匿名名と同じペンネームでも、掲載した作者は本人の席アイコンになる',async t=>{
+  const {request}=setup(t)
+  const h=await request('',null,{name:'作者1'})
+  const p='/'+h.room
+  const tokens=[h.token]
+  for(const name of ['B','作者3']) tokens.push((await request(p+'/join',null,{name,invite:h.invite})).token)
+  const call=(i,url='',body,status)=>request(p+url,tokens[i],body,status)
+  await call(1,'/profile',{name:'秘密の名前',named:false})
+  for(const i of [0,1,2]) await call(i,'/ready',{ready:true})
+  await call(0,'/length',{panelCount:3})
+  await call(0,'/start',{})
+  t.mock.timers.tick(10000)
+  for(const i of [0,1,2]) await call(i,'/submit',{round:1,png:drawing(i+1)})
+  t.mock.timers.tick(12400)
+  const view=await call(1)
+  assert.deepEqual(view.credits,['作者1','作者2','作者3'])
+  assert.deepEqual(view.artists,[0,null,2])
+  await call(1,'/depart',{})
+  assert.deepEqual((await call(2)).artists,[0,null,2], '退出しても変わらない')
+  // The next game rotates the order, and the record follows it.
+  for(const i of [0,2]) await call(i,'/continue',{})
+  await call(0,'/length',{panelCount:4})
+  await call(0,'/start',{})
+  for(const round of [1,2]) for(const i of [0,2]) await call(i,'/submit',{game:2,round,png:drawing(i+1)})
+  t.mock.timers.tick(30000)
+  const next=await call(0)
+  assert.equal(next.artists.length,4)
+  assert.deepEqual(next.artists.map(seat=>seat === 0 ? '作者1' : '作者3'), next.credits)
+})
+
 test('4→3→2人の続行・匿名作者の固定・保存中の保護・募集後の旧画像と指示の遮断',async t=>{
   const {request}=setup(t)
   const h=await request('',null,{name:'A'})
