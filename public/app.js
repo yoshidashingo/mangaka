@@ -3,7 +3,17 @@
 // (at most 24 hours). /api is not moved, so open tabs keep working.
 function holdsOldSeat() {
   try {
-    if (Object.keys(sessionStorage).some(k => k.startsWith('manga:'))) return true
+    // A tab's seat has no expiry of its own; the record saved beside it does.
+    // Without that record the seat may have just been taken, so the tab stays.
+    const tabHolds = Object.keys(sessionStorage).some(k => {
+      if (!k.startsWith('manga:')) return false
+      try {
+        const {token} = JSON.parse(sessionStorage.getItem(k))
+        const saved = localStorage.getItem('mk-seat:' + k.slice(6) + ':' + token)
+        return !saved || JSON.parse(saved).expiresAt > Date.now()
+      } catch { return true }
+    })
+    if (tabHolds) return true
     return Object.keys(localStorage).some(k => {
       if (!/^mk-(seat|draft|claim):/.test(k)) return false
       try {
@@ -76,7 +86,13 @@ function resumeMenu() {
   let count = 0
   for (const k of savedKeys('mk-seat:')) {
     const saved = readLocal(k)
-    if (!(saved?.expiresAt > Date.now())) { writeLocal(k,null); continue }
+    if (!(saved?.expiresAt > Date.now())) {
+      // The tab's copy goes with it, or nothing would show later that it expired.
+      const tab = 'manga:' + saved?.room
+      try { if (JSON.parse(sessionStorage.getItem(tab))?.token === saved.auth.token) sessionStorage.removeItem(tab) } catch {}
+      writeLocal(k,null)
+      continue
+    }
     if (room && saved.room !== room) continue
     const b = document.createElement('button')
     b.textContent = saved.name+'先生として戻る　'+saved.room.slice(0,5)

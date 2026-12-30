@@ -127,7 +127,13 @@ test('T07 原稿の通信に失敗したら、再読込が成功するまで保�
   assert.equal(view.save.disabled, false)
 })
 
-function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localhost', moved = []} = {}) {
+// Saved keys are the object's own, so Object.keys lists them as a browser does.
+function storage(saved) {
+  return Object.setPrototypeOf(saved, {getItem(k) { return Object.hasOwn(saved,k) ? saved[k] : null },
+    setItem(k,v) { saved[k] = String(v) }, removeItem(k) { delete saved[k] }})
+}
+
+function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localhost', moved = [], session = {}} = {}) {
   const timeouts = []
   const context = vm.createContext({
     window:{
@@ -136,9 +142,8 @@ function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localho
     },
     document:documentStub(),
     location:{hostname, pathname:'/', search:'?room=r', hash, origin:'http://localhost', replace(url) { moved.push(url) }},
-    sessionStorage:{getItem:() => null, setItem() {}, removeItem() {}},
-    localStorage:Object.setPrototypeOf(stored, {getItem(k) { return Object.hasOwn(stored,k) ? stored[k] : null },
-      setItem(k,v) { stored[k] = String(v) }, removeItem(k) { delete stored[k] }}),
+    sessionStorage:storage(session),
+    localStorage:storage(stored),
     history:{replaceState() {}}, performance:{now:() => 0},
     AbortSignal:{timeout(ms) { assert.ok(ms >= 0); timeouts.push(ms); return {} }},
     setInterval() {}, clearInterval() {}, setTimeout() {}, clearTimeout() {},
@@ -343,6 +348,20 @@ test('旧URLは、席や下書きが残る端末を除いて新ドメインへ�
   assert.deepEqual(open({stored:{'mk-seat:r':JSON.stringify({expiresAt:Date.now() + 60000})}}), [])
   assert.equal(open({stored:{'mk-seat:r':JSON.stringify({expiresAt:Date.now() - 1})}}).length, 1)
   assert.deepEqual(open({hostname:'mangaka.yuru.games'}), [])
+
+  const seat = offset => JSON.stringify({room:'old', auth:{token:'t'}, expiresAt:Date.now() + offset})
+  const session = () => ({'manga:old':JSON.stringify({token:'t'})})
+  assert.deepEqual(open({session:session(), stored:{'mk-seat:old:t':seat(60000)}}), [])
+  // Just joined: the expiry has not been saved yet.
+  assert.deepEqual(open({session:session()}), [])
+  assert.equal(open({session:session(), stored:{'mk-seat:old:t':seat(-1)}}).length, 1)
+
+  // Another live seat keeps the page here, and it clears the expired one.
+  const tab = session()
+  const stored = {'mk-seat:old:t':seat(-1), 'mk-seat:r:u':JSON.stringify({expiresAt:Date.now() + 60000})}
+  openApp(async () => ({ok:true, json:async () => ({})}),
+    {hostname:'mangaka.section-9.workers.dev', session:tab, stored}).run('resumeMenu()')
+  assert.deepEqual([Object.keys(tab), Object.keys(stored).includes('mk-seat:old:t')], [[], false])
 })
 
 test('復元した下書きは端末の連番の続きから送る', () => {
