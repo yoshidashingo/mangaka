@@ -2,48 +2,57 @@
 
 ## テスト
 
-- 配信資料は、`npm test`の確認対象としてコマ割り、期限と締切、作画、HTTP通信、複数ブラウザーでの通し、再起動後の復元を挙げています。
-  - 根拠: [docs/deployment.md:L16-L26](../../docs/deployment.md#L16-L26), [docs/deployment.md:L24-L26](../../docs/deployment.md#L24-L26)
-- `npm test`は4つのNodeテストファイルを実行した後、`scripts/check-local.mjs`を実行します。
-  - 根拠: [package.json:L6-L8](../../package.json#L6-L8)
-- `test/client.test.mjs`はNode組み込みのtest runnerをimportし、`test/expiry.test.mjs`は各DOで実SQLiteを使う旨を記し、`scripts/check-local.mjs`は`test/room.test.mjs`と`test/lobby.test.mjs`を実行します。
-  - 根拠: [test/client.test.mjs:L1-L5](../../test/client.test.mjs#L1-L5), [test/expiry.test.mjs:L10-L12](../../test/expiry.test.mjs#L10-L12), [scripts/check-local.mjs:L50-L64](../../scripts/check-local.mjs#L50-L64)
-- `test/studio.test.mjs`はPlaywrightで`createStudio`を初期化し、描画ツール、塗りつぶし、取り消し、狭い画面での描画を検査します。
-  - 根拠: [test/studio.test.mjs:L17-L22](../../test/studio.test.mjs#L17-L22), [test/studio.test.mjs:L66-L104](../../test/studio.test.mjs#L66-L104), [test/studio.test.mjs:L227-L238](../../test/studio.test.mjs#L227-L238), [test/studio.test.mjs:L5](../../test/studio.test.mjs#L5)
-- `test/panel-plan.test.mjs`は標準のコマ数候補、不正または未決定の人数・コマ数で割り当てないこと、席順や返却値の変更が他ラウンドや次の作品に波及しないことを検査します。
-  - 根拠: [test/panel-plan.test.mjs:L5-L27](../../test/panel-plan.test.mjs#L5-L27), [test/panel-plan.test.mjs:L30-L49](../../test/panel-plan.test.mjs#L30-L49), [test/panel-plan.test.mjs:L51-L61](../../test/panel-plan.test.mjs#L51-L61)
-- 通常モードのロビーテストは、3人で6コマまたは3コマ、2人で4コマまたは6コマ、4人で4コマの5シナリオを実行します。
-  - 根拠: [test/lobby.test.mjs:L449-L453](../../test/lobby.test.mjs#L449-L453)
-- 作画スタジオのテストは、Gペンで筆圧が高いほど、また速度が遅いほど線幅が増すことを確認し、丸ペンとマーカーではサンプル条件を変えても線幅が一定であることを確認します。
-  - 根拠: [test/studio.test.mjs:L54-L63](../../test/studio.test.mjs#L54-L63)
-- ロビーテストは保存したPNGをデコードし、各コマのピクセルダイジェストを期待値と照合します。欠落コマを指定した場合は、そのコマのダイジェストが期待値と異なることを確認します。
-  - 根拠: [test/lobby.test.mjs:L92-L120](../../test/lobby.test.mjs#L92-L120)
+- package.jsonのnpm testは5つのテストファイルを実行した後、scripts/check-local.mjsを実行する。
+  - 根拠: [package.json:L7-L9](../../package.json#L7-L9)
+- テストには、CSPで動かない書き方の確認、コマ数候補、招待・4席・復帰・認証と公開範囲、作画スタジオに関するケースがある。
+  - 根拠: [test/markup.test.mjs:L17-L42](../../test/markup.test.mjs#L17-L42), [test/panel-plan.test.mjs:L5-L60](../../test/panel-plan.test.mjs#L5-L60), [test/room.test.mjs:L69-L87](../../test/room.test.mjs#L69-L87), [test/studio.test.mjs:L10-L21](../../test/studio.test.mjs#L10-L21)
+- scripts/art-test.mjsは幅1280、320、390、768ピクセルの画面を用意する。
+  - 根拠: [scripts/art-test.mjs:L34-L46](../../scripts/art-test.mjs#L34-L46)
+- scripts/check-local.mjsはtest/room.test.mjsとtest/lobby.test.mjsを実行する。
+  - 根拠: [scripts/check-local.mjs:L50-L65](../../scripts/check-local.mjs#L50-L65)
+- デプロイ文書はNode.js 22.19.0以上を要件とし、ブラウザー試験にPlaywright用Chromiumを使うとしている。
+  - 根拠: [docs/deployment.md:L45-L57](../../docs/deployment.md#L45-L57)
+- `package.json` は `preflight` スクリプトを定義し、`node scripts/preflight.mjs` を実行します。
+  - 根拠: [package.json:L7-L9](../../package.json#L7-L9)
 
 ## lint
 
-- 調査結果では、`package.json`のscriptsに独立したlintスクリプトは宣言されていないと記録されています。
-  - 根拠: [package.json:L6-L9](../../package.json#L6-L9)
+該当なし: 提供されたfindingsにはlint設定やlint実行の記録がありません。 (確認した範囲: package.json, scripts/preflight.mjs, README.md)
 
 ## CI/CD
 
-該当なし: 提供された調査結果にCI設定またはCI実行結果を示す項目はありません。 (確認した範囲: ./)
+該当なし: 提供されたfindingsにはCI設定やCI実行結果の記録がありません。 (確認した範囲: package.json, scripts/preflight.mjs, docs/deployment.md)
 
 ## 文書
 
-- `docs/knowledge/README.md`はナレッジベースの入口で、機能別仕様、オンライン版受入仕様、検証記録、調査、現行ルーム仕様などへ案内し、デモ挙動の記録をソースから観測した内容として区別しています。
-  - 根拠: [docs/knowledge/README.md:L31-L45](../../docs/knowledge/README.md#L31-L45), [docs/knowledge/README.md:L43-L45](../../docs/knowledge/README.md#L43-L45)
-- `public/index.html`には、原稿とペンネームの共有、PNG保存、各回90秒の作画、時間切れ時の自動提出について利用案内があります。
-  - 根拠: [public/index.html:L28](../../public/index.html#L28), [public/index.html:L41](../../public/index.html#L41)
-- コード内コメントには、ゲーム計画の意図、検証ステージの設定制約、期限切れや古いルーム状態の扱いが記されています。
-  - 根拠: [src/panel-plan.mjs:L9-L10](../../src/panel-plan.mjs#L9-L10), [scripts/stage.mjs:L21-L32](../../scripts/stage.mjs#L21-L32), [src/worker.js:L178-L185](../../src/worker.js#L178-L185)
-- 候補ファイルが存在してもFactoryが見つからない場合、`before_commit`は候補を検査せず警告メッセージだけを返し、この分岐ではコミット拒否を返しません。
-  - 根拠: [.claude/hooks/codekb.py:L221-L227](../../.claude/hooks/codekb.py#L221-L227)
+- READMEから、デモ仕様、製品の受入条件案、判断が必要な項目を記録するナレッジベースへ案内されている。
+  - 根拠: [README.md:L34-L39](../../README.md#L34-L39)
+- docs/deployment.mdには「構成」「検証」「データの扱い」の各節がある。
+  - 根拠: [docs/deployment.md:L6-L28](../../docs/deployment.md#L6-L28), [docs/deployment.md:L43-L57](../../docs/deployment.md#L43-L57), [docs/deployment.md:L73-L86](../../docs/deployment.md#L73-L86)
+- demo/practice.htmlのJavaScriptには、スプライトシート分割や画面演出・ゲーム進行状態を示す日本語のセクション見出しがある。
+  - 根拠: [demo/practice.html:L2639-L2641](../../demo/practice.html#L2639-L2641), [demo/practice.html:L2970-L2972](../../demo/practice.html#L2970-L2972)
+- public/qr.jsにはQRCodeの著作権・MITライセンス表記とApache License 2.0の文面が含まれる。
+  - 根拠: [public/qr.js:L1-L18](../../public/qr.js#L1-L18), [public/qr.js:L22-L222](../../public/qr.js#L22-L222)
+- src/worker.jsのコメントは、リリースごとにpackage.jsonとWorker内の表示用番号を上げるよう求めている。
+  - 根拠: [src/worker.js:L3-L5](../../src/worker.js#L3-L5)
+- Factory手順書にはrunで残す証跡の節があり、requirementsとspecの独立レビュー通過後に受入条件と判断をナレッジベースへ反映すると記載されている。
+  - 根拠: [docs/knowledge/factory.md:L14-L19](../../docs/knowledge/factory.md#L14-L19), [docs/knowledge/factory.md:L18-L19](../../docs/knowledge/factory.md#L18-L19)
 
 ## 技術的負債
 
-- 配信資料は、`workers_dev`が無効な設定のまま公開試遊版がworkers.dev URLで配信されており、その設定で配備するとURLが無効になるおそれを記録しています。安全な配備用コピーを作る処理はスクリプト化されていません。
-  - 根拠: [docs/deployment.md:L8-L10](../../docs/deployment.md#L8-L10), [docs/deployment.md:L30-L35](../../docs/deployment.md#L30-L35)
-- ロックファイルには、プラットフォーム標準の`DOMException`を使うよう勧めるdeprecated表示があります。
-  - 根拠: [package-lock.json:L1791-L1797](../../package-lock.json#L1791-L1797)
-- 同じHTML文書にページ内CSS、JavaScript、`state`オブジェクトが含まれる構成から、変更時に追う範囲が広がり、保守負荷につながる可能性があります。 (推定)
-  - 根拠: [reference/mangaka\_ni\_narou.html:L1407-L1409](../../reference/mangaka_ni_narou.html#L1407-L1409), [reference/mangaka\_ni\_narou.html:L1950-L1954](../../reference/mangaka_ni_narou.html#L1950-L1954), [reference/mangaka\_ni\_narou.html:L3126-L3149](../../reference/mangaka_ni_narou.html#L3126-L3149)
+- demo/practice.htmlにはCSSとJavaScriptが同じHTMLファイル内にあり、機能が増えると変更箇所の切り分けや保守が難しくなる可能性がある。 (推定)
+  - 根拠: [demo/practice.html:L6-L9](../../demo/practice.html#L6-L9), [demo/practice.html:L1951-L1955](../../demo/practice.html#L1951-L1955), [demo/practice.html:L3180-L3182](../../demo/practice.html#L3180-L3182)
+- デプロイ文書によると、配備用の処理はまだスクリプト化されていない。
+  - 根拠: [docs/deployment.md:L61-L62](../../docs/deployment.md#L61-L62)
+- docs/deployment.mdではdemo/を配備の許可リストと静的ファイルに含めないとしている。
+  - 根拠: [docs/deployment.md:L28](../../docs/deployment.md#L28)
+- reference/mangaka\_ni\_narou.htmlには空のcatchが2箇所あり、そこで例外の原因を画面やログから追いにくくなる可能性がある。 (推定)
+  - 根拠: [reference/mangaka\_ni\_narou.html:L3746-L3753](../../reference/mangaka_ni_narou.html#L3746-L3753), [reference/mangaka\_ni\_narou.html:L5297-L5303](../../reference/mangaka_ni_narou.html#L5297-L5303)
+- 作成時刻が分からない旧部屋は、自動削除せず明示的な移行対象として残す。
+  - 根拠: [src/worker.js:L308-L315](../../src/worker.js#L308-L315)
+- 部屋要求時には状態形式と期限を検査し、状態が無効な部屋を404にする。
+  - 根拠: [src/worker.js:L397-L400](../../src/worker.js#L397-L400)
+- 検証記録はSafari、Firefox、iOS、Androidの実機やCloudflareへのデプロイ後の通信を追加確認事項として挙げている。
+  - 根拠: [docs/knowledge/verification.md:L36-L39](../../docs/knowledge/verification.md#L36-L39)
+- Factoryの正式runとモデルレビューは未実行と記録されている。
+  - 根拠: [docs/knowledge/factory.md:L4-L5](../../docs/knowledge/factory.md#L4-L5)

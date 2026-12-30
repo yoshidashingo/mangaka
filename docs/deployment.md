@@ -1,13 +1,44 @@
 # オンライン試遊版の検証と配信
 
 ルームの仕様と試し方は[オンライン試遊のルーム仕様](knowledge/zoom-trial.md)を参照してください。
-公開中の試遊版には、[作画ツール](knowledge/drawing-trial.md)の追加分がまだ入っていません（2026年12月22日時点）。
+本番は `https://mangaka.yuru.games` の v0.0.3（コミット `cbe8b60`）です（2026-12-29 本人確認）。[作画ツール](knowledge/drawing-trial.md)の追加分がすべて本番に入っているかは未確認です。
 
 ## 構成
 
 - Cloudflare Workersが `public/` の配信とAPIを担当します。1ルームに1つのSQLite Durable Object（`Room`）を使います。
-- `wrangler.jsonc` は `workers_dev` と `preview_urls` を無効にしています。公開中の試遊版は `workers.dev` のURLで配信しているため、**この設定のまま配備すると、そのURLが無効になるおそれがあります。**
+- `wrangler.jsonc` は `workers_dev` と `preview_urls` を無効にしています。公開先は `https://mangaka.yuru.games` で、旧URL `mangaka.section-9.workers.dev` からは `public/app.js` が移動させます。**この設定のまま配備すると、旧URLが無効になり、移動できなくなるおそれがあります。**
 - 配信するファイルは `scripts/stage.mjs` の許可リストで固定しています。`public/` のファイルを増減したときは、リストも更新します。
+
+## インフラ構成
+
+`fd774ba` のリポジトリのファイルから確かめた内容です。
+
+| 要素 | 内容 | 根拠 |
+| --- | --- | --- |
+| Worker | 名前は `mangaka`、入口は `src/worker.js`、`compatibility_date` は `2026-09-01` | `wrangler.jsonc` |
+| 静的ファイル | `public/` を配信し、CSPなどの応答ヘッダーは `public/_headers` で指定 | `wrangler.jsonc`、`public/_headers` |
+| API | `/api/health`、`/api/open`、`/api/number`、`/api/rooms` 以下 | `src/worker.js` |
+| Durable Object | バインディング `ROOM`、クラス `Room`、SQLiteストレージ、マイグレーションは `v1` のみ | `wrangler.jsonc` |
+| 版の情報 | `version_metadata` のバインディング `VERSION` を `/api/health` で返す | `wrangler.jsonc`、`src/worker.js` |
+| URL設定 | `workers_dev` と `preview_urls` は `false`。routesと独自ドメインの指定はない | `wrangler.jsonc` |
+
+- `Room` クラスは、ルームごとのインスタンスに加え、`mangaka-directory-v1` という名前のインスタンス（参加番号の台帳と回数制限の記録）にも使います（`src/worker.js`）。
+- ルーム作成、番号での参加、公開ルーム一覧には、接続元ごとに1分あたりそれぞれ10回、20回、12回の制限があります（`src/worker.js`）。公開ルーム一覧は現在無効です。
+- ルームの有効期間は作成から24時間で、Alarmで削除します（`src/worker.js`）。
+- 配備のドライランは `scripts/preflight.mjs` と `scripts/stage.mjs` の許可リストを使います。`demo/` は許可リストにも静的ファイルにも含まれません。
+
+本人確認済みの事実（2026-12-29 時点）:
+
+- 本番 `https://mangaka.yuru.games` は v0.0.3（コミット `cbe8b60`）です。
+- Workersの本番ビルド自動配信は無効です。
+- バインディングは `ROOM` のみで、環境変数はありません。
+- ゾーンの Always Use HTTPS は無効です。
+
+未確認:
+
+- 本番の `version_metadata` バインディング `VERSION` の状態（リポジトリの設定には指定があります）。
+- 本番の独自ドメインとroutesの設定内容、DNSレコード、TLS証明書の設定。
+- ログや監視、アラートの設定。
 
 ## 検証
 
@@ -29,7 +60,7 @@ npm run preflight
 
 - 配備は承認を得てから行い、直前に現在のバージョンを記録します。
 - 作業ツリーから直接配備しません。`scripts/stage.mjs` の許可リストを通した一時コピーで、配備先のアカウントを固定し、`workers_dev: true`、`preview_urls: false` に変えて配備します。この配備用の処理はまだスクリプトになっていません。
-- ルーム作成には回数制限がありません。URLを広く共有する前に、制限の要否を決めます。
+- ルーム作成には、接続元ごとに1分あたり10回の制限があります（`src/worker.js`）。URLを広く共有する前に、この制限で足りるかを決めます。
 - 既存の `v1` 以外のマイグレーションを追加するときは、別に承認を得ます。
 - 画面右下には、`v0.0.1` のような版の番号だけが出ます。どのビルドかは `/api/health` の `version.id`(WorkerのバージョンID)で識別します。配備後に、`/api/health` の `release` が今回の版の番号と、`version.id` が配備コマンドの `Current Version ID` と一致することを確認します。
 - 公開先は `https://mangaka.yuru.games` です。旧URL `mangaka.section-9.workers.dev` は、席や下書きが残る端末を除いて新ドメインへ移します(`public/app.js` の先頭)。新ドメインがHTTPSで遊べないうちは配備しません。
