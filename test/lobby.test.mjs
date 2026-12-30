@@ -273,6 +273,13 @@ async function watchShow(pages, panels, audio, rotation=0) {
       assert.deepEqual(await pixels(images.nth(i)), panel)
       const seatShown = String((i+rotation) % pages.length)
       assert.equal(await page.locator('.band-author .face').getAttribute('data-seat'), seatShown)
+      // One device hides the instructions on the first panel, and the next panel keeps them hidden.
+      const stagePrompt = page.locator('#credit .order .instruction')
+      if (seat === 1 && i === 1) {
+        assert.ok(await stagePrompt.isHidden())
+        assert.equal(await page.locator('#stageInstructions').innerText(), '指示を表示')
+      } else assert.ok(await stagePrompt.isVisible())
+      if (seat === 1 && i < 2) await page.locator('#stageInstructions').click()
     }
     await page.locator('#save:enabled').waitFor()
     for (const [i, panel] of panels.entries()) {
@@ -498,6 +505,16 @@ async function play(pages, origin, count, newPage) {
   await guest.locator('#toggleReactions').click()
   assert.ok(await row(guest).isHidden())
   assert.ok(await row(host).isVisible())
+  // Hiding the instructions stays on this device, and the saved picture keeps them.
+  const instruction = page => page.locator('#board .instruction').first()
+  await guest.locator('#toggleInstructions').click()
+  assert.equal(await guest.locator('#toggleInstructions').innerText(), '指示を表示')
+  assert.ok(await instruction(guest).isHidden())
+  assert.ok(await instruction(host).isVisible())
+  const hiddenSave = await save(guest, panels)
+  await guest.locator('#toggleInstructions').click()
+  assert.ok(await instruction(guest).isVisible())
+  assert.deepEqual(await save(guest, panels), hiddenSave)
   const saved = await Promise.all(pages.map(async page => {
     assert.ok(await page.locator('#board .instruction').first().isVisible())
     await page.locator('#board .instruction').nth(count - 1).waitFor()

@@ -38,6 +38,18 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     container.classList.toggle('hide-reactions',hidden)
     toggle.textContent = hidden ? '反応を表示' : '反応を隠す'
   })
+  // Instructions can be hidden on this device only: one button under the stage picture, one on the result.
+  let promptsHidden = false
+  const promptToggle = button('toggleInstructions','指示を隠す',switchInstructions)
+  const stageToggle = element('button','指示を隠す')
+  stageToggle.id = 'stageInstructions'
+  stageToggle.type = 'button'
+  stageToggle.onclick = switchInstructions
+  function switchInstructions() {
+    promptsHidden = !promptsHidden
+    container.classList.toggle('hide-instructions',promptsHidden)
+    promptToggle.textContent = stageToggle.textContent = promptsHidden ? '指示を表示' : '指示を隠す'
+  }
   const reactions = {'👍':'いいね','👏':'拍手','😆':'おもしろい'}
 
   function reactionBar(index) {
@@ -75,7 +87,7 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
   hint.className = 'keep'
   hint.append(element('summary', '続ける・退出の前に保存してください'),
     element('p', '次話の開始、追加募集、解散、部屋の期限で前作は消えます。端末に保存した画像は残ります。SNS掲載前に他の作者に確認してください。'))
-  controls.append(...exits, toggle, hint)
+  controls.append(...exits, promptToggle, toggle, hint)
 
   // The stage always shows the latest revealed panel. Motion only decorates its arrival.
   const stage = layer('cinema')
@@ -224,7 +236,7 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
     order.className = 'order'
     const prompt = element('p', card.instruction.textContent)
     prompt.className = 'instruction'
-    order.append(element('b', 'このコマの指示'), prompt)
+    order.append(element('b', 'このコマの指示'), prompt, stageToggle)
     order.hidden = !prompt.textContent
     card.stageLike = reactionBar(index)
     credit.replaceChildren(band, order, card.stageLike)
@@ -320,7 +332,7 @@ window.createScreening = function (container, {load, reveal, resume, notice, now
       !state.revealed && state.showAt ? 'まもなく上映開始！' :
       state.revealed + ' / ' + state.panelCount + (state.showAt ? ' コマ上映中' : ' コマ公開')
     controls.hidden = !done && next.hidden
-    save.hidden = again.hidden = hint.hidden = toggle.hidden = !done
+    save.hidden = again.hidden = hint.hidden = toggle.hidden = promptToggle.hidden = !done
     for (const [i, card] of cards.entries()) {
       if (!card.instruction) continue
       card.instruction.hidden = !card.instruction.textContent
