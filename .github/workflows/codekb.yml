@@ -1,0 +1,37 @@
+# 版を上げる変更は、CodeKB が最新でなければ失敗にする。モデルは呼ばず、認証情報も使わない。
+name: CodeKB
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  codekb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 版と CodeKB の対応を確認する
+        run: node scripts/codekb-gate.mjs
+      - name: 版を上げる変更では、CodeKB がソースの最新を説明していることを確認する
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          version() { node -p 'JSON.parse(require("fs").readFileSync(0)).version'; }
+          before="$(git show "$BASE:package.json" | version)"
+          after="$(version < package.json)"
+          if [ "$before" = "$after" ]; then echo "版は変わらないため、確認しません。"; exit 0; fi
+          git clone --depth 1 --branch v0.17.2 \
+            https://github.com/yoshidashingo/dark-factory.git "$RUNNER_TEMP/dark-factory"
+          result="$(python3 "$RUNNER_TEMP/dark-factory/plugins/factory/bin/factory" codekb status --repo .)" || true
+          echo "$result"
+          if ! echo "$result" | grep -q '"status": "current"'; then
+            echo "::error::版を $before から $after に上げていますが、CodeKB が最新ではありません。docs/deployment.md の「版を上げるときの CodeKB」を見てください。"
+            exit 1
+          fi
