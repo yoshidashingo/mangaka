@@ -82,7 +82,7 @@ npm run preflight
 番号は人が呼ぶための名前で、ビルドを識別できるのは `version.id` だけです。下の表で両者を対応づけます。
 
 1. 配備前に、表にある番号を使っていないことを確認します。使っていたら `npm version <次の番号> --no-git-tag-version` を実行し、`src/worker.js` の `release` も同じ値にします(修正は末尾、機能追加は中央の数字)。一致はテストで確認します。最初の配備は `0.0.1` のままです。
-2. `git status --porcelain` が空のコミットから配備します。
+2. 下の「版を上げるときの CodeKB」を済ませ、`git status --porcelain` が空のコミットから配備します。
 3. 配備後に、番号、コミット、`Current Version ID` を表へ追記します。
 
 | 版 | 配備日 | コミット | Worker Version ID |
@@ -90,3 +90,15 @@ npm run preflight
 | 0.0.3 | 2026-12-29 | `cbe8b60c68517fe76d37a7992039cd776159f0e5` | `a12a6dd0-3090-4225-ae54-683de22a6753` |
 
 0.0.3 の戻し先(直前の版)は `a880f110-dedf-4a8f-a305-2a237fa18726` です。戻すときも独自ドメインは外しません。
+
+## 版を上げるときの CodeKB
+
+版を上げる変更には、CodeKB(`codekb/docs/`)の作り直しを含めます。漏れると `npm test`、`npm run preflight`、GitHub Actions の `CodeKB` が失敗します。0.0.4 だけは、この仕組みより前の版として除きます。
+
+1. 版を上げる PR に入れるソースの変更をそろえ、版の番号の変更までコミットします。
+2. **本人の操作**: 手元の Mac の端末(サンドボックス外)で、[Dark Factory](https://github.com/yoshidashingo/dark-factory/blob/main/docs/codekb.md)の `codekb draft`、`show`、`save` を実行します。`draft` はソースの抜粋をモデルに送り、`save` は確認コードの入力を求めます。
+3. 保存された `codekb/docs/` をコミットします。このあとソースを直したら、2 からやり直します。
+4. PR はマージコミットで取り込みます。squash や rebase では CodeKB の対象コミットが履歴から消え、確認に失敗します。
+
+自動で行うのは確認だけです。下書きの作成と保存は、CI では実行しません。`npm test` と `preflight` は版と CodeKB の対応を見ます。版を上げる PR では、GitHub Actions が `codekb status` で「ソースの最新を説明しているか」まで確認します。
+
