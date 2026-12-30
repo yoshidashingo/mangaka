@@ -931,12 +931,12 @@ test('匿名名と同じペンネームでも、掲載した作者は本人の�
   for(const round of [1,2]) for(const i of [0,2]) await call(i,'/submit',{game:2,round,png:drawing(i+1)})
   t.mock.timers.tick(30000)
   const next=await call(0)
-  assert.equal(next.artists.length,4)
-  assert.deepEqual(next.artists.map(seat=>seat === 0 ? '作者1' : '作者3'), next.credits)
+  assert.deepEqual(next.artists,[0,1,0,1])
+  assert.deepEqual(next.credits,['作者1','作者3','作者1','作者3'])
 })
 
 test('退出で席が詰まっても、前の作品と次の作品の席アイコンは各作品の開始時の席になる',async t=>{
-  const {request}=setup(t)
+  const {rooms,request}=setup(t)
   const h=await request('',null,{name:'A'})
   const p='/'+h.room
   const tokens=[h.token]
@@ -966,6 +966,15 @@ test('退出で席が詰まっても、前の作品と次の作品の席アイ�
   const second=await play(2)
   assert.deepEqual(second.credits,['A','作者3','作者3','A','作者3','作者3'])
   assert.deepEqual(second.artists,[0,1,null,0,1,null], '同じ表示でも担当者ごとに分かれる')
+
+  // A rolled-back Worker starts a game without touching the record of the last one.
+  const [ctx]=rooms.values()
+  const read=()=>JSON.parse(ctx.db.prepare('SELECT data FROM room').get().data)
+  const write=state=>ctx.db.prepare('UPDATE room SET data = ?').run(JSON.stringify(state))
+  const saved=read()
+  write({...saved, artists:{game:1, seats:[2,2,2,2,2,2]}})
+  assert.deepEqual((await call(0)).artists,[0,1,null,0,1,null], '前の作品の記録は使わない')
+  write(saved)
 
   // Changing the choice takes a new lobby, and the next work follows it.
   for(const i of [0,2,3]) await call(i,'/continue',{game:2})

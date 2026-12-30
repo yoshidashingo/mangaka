@@ -703,8 +703,9 @@ export class Room {
           return player.named === false ? '作者'+(Number(seatId)+1) : player.name
         })
         // Record the choice itself: a pen name may read like an anonymous label.
-        state.artists = plan.rounds.flat().map(({seatId}) =>
-          state.seats[Number(seatId)].named === false ? null : Number(seatId))
+        // The game number keeps a record left behind by a rollback from being reused.
+        state.artists = {game:state.game, seats:plan.rounds.flat().map(({seatId}) =>
+          state.seats[Number(seatId)].named === false ? null : Number(seatId))}
         if (initial && state.game === 1) {
           state.phase = 'reading'
           state.readUntil = now + 10000
@@ -843,8 +844,9 @@ function publicView(state, seat) {
     // Icons follow the seat, never the name. The plan keeps the original seats even
     // after someone departs. An author who hid their name gets no icon either.
     // Works saved without the record keep an author hidden whenever the credit looks anonymous.
-    view.artists = state.artists ?? (state.credits && state.rounds.flat().map(({seatId}, i) =>
-      state.credits[i] === '作者' + (Number(seatId) + 1) ? null : Number(seatId)))
+    view.artists = state.artists?.game === state.game ? state.artists.seats
+      : state.credits && state.rounds.flat().map(({seatId}, i) =>
+        state.credits[i] === '作者' + (Number(seatId) + 1) ? null : Number(seatId))
     view.prompts = prompts.slice(0, revealed)
     view.reactions = view.panels.map((_, index) => {
       const voters = state.likes?.[index] ?? []
