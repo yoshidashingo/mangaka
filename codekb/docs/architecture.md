@@ -2,53 +2,77 @@
 
 ## 構成
 
-- オンライン試遊版では、Cloudflare Workersが静的ファイルの配信とAPIを担当し、各ルームに1つのSQLite Durable ObjectであるRoomを使います。
-  - 根拠: [docs/deployment.md:L6-L10](../../docs/deployment.md#L6-L10)
-- 参照用のreference/mangaka\_ni\_narou.htmlは、画面のHTML、ページ内CSS、ページ内JavaScriptを1つにまとめた構成です。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L1-L6](../../reference/mangaka_ni_narou.html#L1-L6), [reference/mangaka\_ni\_narou.html:L1407-L1409](../../reference/mangaka_ni_narou.html#L1407-L1409), [reference/mangaka\_ni\_narou.html:L1950-L1954](../../reference/mangaka_ni_narou.html#L1950-L1954)
+- 構成ではCloudflare Workersが `public/` の配信とAPIを担当し、1ルームにSQLite Durable Objectの `Room` を1つ使う。オンライン仕様は `wrangler.jsonc` で `src/worker.js` と静的 `public/` を組み合わせると記載する。
+  - 根拠: [docs/deployment.md:L8](../../docs/deployment.md#L8), [docs/knowledge/online.md:L43-L45](../../docs/knowledge/online.md#L43-L45)
 
 ## コンポーネントの関係
 
-- オンライン試遊版では、public/app.jsが同一オリジンのJSON APIを呼び、src/worker.jsがルーム処理をRoomへ転送します。src/worker.jsはsrc/panel-plan.mjsの計画関数を使い、Cloudflare Workersがpublic/を配信します。
-  - 根拠: [docs/knowledge/online.md:L43-L45](../../docs/knowledge/online.md#L43-L45), [docs/knowledge/online.md:L43-L45](../../docs/knowledge/online.md#L43-L45), [src/worker.js:L144-L160](../../src/worker.js#L144-L160), [scripts/stage.mjs:L23-L32](../../scripts/stage.mjs#L23-L32), [src/worker.js:L1](../../src/worker.js#L1), [src/panel-plan.mjs:L2-L6](../../src/panel-plan.mjs#L2-L6), [src/panel-plan.mjs:L10-L32](../../src/panel-plan.mjs#L10-L32), [docs/deployment.md:L6-L10](../../docs/deployment.md#L6-L10)
+- オンライン経路では `public/index.html` が各ブラウザースクリプトを読み込み、`public/app.js` が `public/studio.js` と `public/screening.js` の生成関数を使う。`public/app.js` はAPI操作を行い、`src/worker.js` は部屋の状態処理を `Room` に転送する。図はこの読み込み・生成・リクエスト経路を示す。
+  - 根拠: [public/index.html:L9-L14](../../public/index.html#L9-L14), [public/app.js:L155-L163](../../public/app.js#L155-L163), [public/app.js:L155-L163](../../public/app.js#L155-L163), [src/worker.js:L260-L290](../../src/worker.js#L260-L290), [src/worker.js:L293-L297](../../src/worker.js#L293-L297)
 
 ```mermaid
 flowchart LR
-    public/app.js --> src/worker.js
-    src/worker.js --> Room
-    src/worker.js --> src/panel-plan.mjs
-    src/worker.js --> public/
+  index[public/index.html]
+  app[public/app.js]
+  studio[public/studio.js]
+  screening[public/screening.js]
+  worker[src/worker.js]
+  room[Room]
+  index --> app
+  app --> studio
+  app --> screening
+  app --> worker
+  worker --> room
 ```
 
-- public/app.jsはpublic/screening.jsが公開するwindow.createScreeningを呼び出し、上映側にはfetchPanel関数があります。
-  - 根拠: [public/app.js:L16-L20](../../public/app.js#L16-L20), [public/screening.js:L1-L2](../../public/screening.js#L1-L2), [public/screening.js:L204-L217](../../public/screening.js#L204-L217)
-- reference/mangaka\_ni\_narou.htmlでは、タイトル画面、回し描き用の確認画面、作画スタジオ、完成披露とライブ上映の画面が同じページにあります。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L1451-L1453](../../reference/mangaka_ni_narou.html#L1451-L1453), [reference/mangaka\_ni\_narou.html:L1583-L1585](../../reference/mangaka_ni_narou.html#L1583-L1585), [reference/mangaka\_ni\_narou.html:L1599-L1601](../../reference/mangaka_ni_narou.html#L1599-L1601), [reference/mangaka\_ni\_narou.html:L1740-L1742](../../reference/mangaka_ni_narou.html#L1740-L1742)
+- `window.mangaParts` に漫画パーツの形状と描画処理が集約され、スタジオ画面と上映画面から利用される。
+  - 根拠: [public/parts.js:L1-L2](../../public/parts.js#L1-L2), [public/studio.js:L3](../../public/studio.js#L3), [public/screening.js:L194-L205](../../public/screening.js#L194-L205)
+- `demo/practice.html` と `reference/mangaka_ni_narou.html` はHTML文書で、`style`要素と`script`要素を含む。
+  - 根拠: [demo/practice.html:L1-L6](../../demo/practice.html#L1-L6), [demo/practice.html:L1951](../../demo/practice.html#L1951), [reference/mangaka\_ni\_narou.html:L1-L6](../../reference/mangaka_ni_narou.html#L1-L6), [reference/mangaka\_ni\_narou.html:L1950](../../reference/mangaka_ni_narou.html#L1950)
+- デプロイ文書では、Cloudflare Workersが `public/` の静的ファイルとAPIを配信し、1ルームにつきSQLite Durable Objectの `Room` を使う構成としている。
+  - 根拠: [docs/deployment.md:L8](../../docs/deployment.md#L8)
 
 ## データの流れ
 
-- オンライン版では、ルーム状態をJSONとしてSQLiteに保存し、原稿PNGをpanelsテーブルのBLOBとして保存します。パネル画像の取得にはPNGレスポンスを返します。
-  - 根拠: [src/worker.js:L224-L229](../../src/worker.js#L224-L229), [src/worker.js:L187-L197](../../src/worker.js#L187-L197), [src/worker.js:L192-L197](../../src/worker.js#L192-L197)
-- 参照ページの素材取り込みでは、FileReaderでデータURLを作り、画像シートをsliceSpriteSheetAutoで分割した後、applyAllActivePartsToUIを呼び出します。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L2796-L2816](../../reference/mangaka_ni_narou.html#L2796-L2816), [reference/mangaka\_ni\_narou.html:L2827-L2844](../../reference/mangaka_ni_narou.html#L2827-L2844), [reference/mangaka\_ni\_narou.html:L2847-L2850](../../reference/mangaka_ni_narou.html#L2847-L2850)
-- Roomのアラームは、有効期限に達するとストレージを削除します。有効期限を特定できない旧ルーム状態は削除せず、明示的な移行に委ねます。
-  - 根拠: [src/worker.js:L178-L185](../../src/worker.js#L178-L185)
+- `draft()` はラスターデータURL、パーツ、効果の状態を返す。`public/app.js` は `pagehide` 時にそのデータを `writeLocal` に渡し、`saveDraft` では `game`、`round`、`seq`、`png` をdraft APIへ送る。
+  - 根拠: [public/studio.js:L560-L562](../../public/studio.js#L560-L562), [public/app.js:L65-L73](../../public/app.js#L65-L73), [public/app.js:L289-L311](../../public/app.js#L289-L311)
+- Workerはサイズ制限付きでPOST本文を読み、提出PNGを検証してSQLiteの `panels` テーブルへ保存する。公開済み原稿は `image()` からPNGレスポンスで返す。
+  - 根拠: [src/worker.js:L389-L395](../../src/worker.js#L389-L395), [src/worker.js:L728-L735](../../src/worker.js#L728-L735), [src/worker.js:L881-L904](../../src/worker.js#L881-L904), [src/worker.js:L507-L512](../../src/worker.js#L507-L512), [src/worker.js:L362-L367](../../src/worker.js#L362-L367)
+- 上映画面は `load(index, game)` のBlobから画像を読み込み、デコード成功かつ800×600の場合だけ採用する。サイズ不一致やデコード失敗時は欠落画像として表示し、`load` が例外を投げた場合は再読込UIを表示する。
+  - 根拠: [public/screening.js:L334-L346](../../public/screening.js#L334-L346), [public/screening.js:L339-L346](../../public/screening.js#L339-L346), [public/screening.js:L178-L185](../../public/screening.js#L178-L185), [public/screening.js:L347-L360](../../public/screening.js#L347-L360)
+- 上映画面は公開済みのコマだけを処理し、空白コマはそのまま表示し、それ以外は画像を取得する。未公開コマの画像は要求しない。
+  - 根拠: [public/screening.js:L1](../../public/screening.js#L1), [public/screening.js:L400-L414](../../public/screening.js#L400-L414)
+- 本棚に保存する作品レコードはIndexedDBの `works` ストアへ書き込まれ、書き込み失敗時はメモリ内配列へ追加される。
+  - 根拠: [reference/mangaka\_ni\_narou.html:L5271-L5287](../../reference/mangaka_ni_narou.html#L5271-L5287), [reference/mangaka\_ni\_narou.html:L5457-L5473](../../reference/mangaka_ni_narou.html#L5457-L5473), [reference/mangaka\_ni\_narou.html:L5457-L5473](../../reference/mangaka_ni_narou.html#L5457-L5473)
 
 ## 主な業務処理の流れ
 
-- オンライン版の受入仕様では、ルーム作成と招待URLでの参加の後、座席Bearer認証でルーム状態を取得し、テーマ選択と開始をPOSTします。更新のたびにversionを増やして返します。ルーム処理はsrc/worker.jsからRoomへ転送されます。
-  - 根拠: [docs/knowledge/online.md:L47-L49](../../docs/knowledge/online.md#L47-L49), [src/worker.js:L144-L160](../../src/worker.js#L144-L160)
+- ルーム状態の取得は `poll()` から行い、画面の状態に応じて定期的に呼び出す。受け取った状態の `version` が現在より新しい場合に反映する。図はクライアントの取得・バージョン判定・定期呼び出しを示す。
+  - 根拠: [public/app.js:L629-L645](../../public/app.js#L629-L645), [public/app.js:L552-L559](../../public/app.js#L552-L559), [public/app.js:L671-L679](../../public/app.js#L671-L679)
 
 ```mermaid
 flowchart LR
-    public/app.js --> src/worker.js
-    src/worker.js --> Room
-    Room --> public/app.js
+  poll[poll]
+  request[api path room state]
+  version[version check]
+  timer[poll timer]
+  poll --> request
+  request --> version
+  timer --> poll
 ```
 
-- public/app.jsのrefreshがAPIを呼び、pollは定期実行や上映タイミングからrefreshを呼びます。
-  - 根拠: [public/app.js:L286-L299](../../public/app.js#L286-L299), [public/app.js:L303-L314](../../public/app.js#L303-L314), [public/app.js:L326-L333](../../public/app.js#L326-L333)
-- 参照ページはルームコードを使ってBroadcastChannelを開き、同期メッセージをhandleSyncMessageで処理します。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L3746-L3752](../../reference/mangaka_ni_narou.html#L3746-L3752), [reference/mangaka\_ni\_narou.html:L3770-L3810](../../reference/mangaka_ni_narou.html#L3770-L3810)
-- Claude CodeのBash PreToolUseフックは、候補文書がある場合にcodekb checkで検査し、不合格ならコミットを止めます。フックはBashコマンドに直接書かれたgit commitを対象とし、bash -cやスクリプト内のコミットは対象外です。
-  - 根拠: [.claude/settings.json:L3-L14](../../.claude/settings.json#L3-L14), [.claude/hooks/codekb.py:L2-L8](../../.claude/hooks/codekb.py#L2-L8), [.claude/hooks/codekb.py:L7-L9](../../.claude/hooks/codekb.py#L7-L9)
+- 上映コンポーネントは `reveal` や `like` などのコールバックを受け取る。次のコマの操作は `reveal(state.revealed)` を呼び、リアクション操作は `like(index, icon)` を呼ぶ。図はこの2つの操作経路を示す。
+  - 根拠: [public/screening.js:L2](../../public/screening.js#L2), [public/screening.js:L31](../../public/screening.js#L31), [public/screening.js:L49-L53](../../public/screening.js#L49-L53)
+
+```mermaid
+flowchart LR
+  next[次のコマ操作]
+  reveal[reveal callback]
+  reaction[リアクション操作]
+  like[like callback]
+  next --> reveal
+  reaction --> like
+```
+
+- Workerは専用名の `ROOM` インスタンスをディレクトリとして使い、内部POSTでクォータ、部屋番号の予約・検索、一覧取得を依頼する。部屋一覧では各部屋の `summary` も問い合わせる。
+  - 根拠: [src/worker.js:L165-L183](../../src/worker.js#L165-L183), [src/worker.js:L185-L209](../../src/worker.js#L185-L209), [src/worker.js:L212-L241](../../src/worker.js#L212-L241)

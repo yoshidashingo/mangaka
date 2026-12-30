@@ -2,36 +2,48 @@
 
 ## 外部API
 
-- **Geminiテーマ生成API**: `reference/mangaka_ni_narou.html` からGoogle Generative Language APIの `gemini-2.5-flash:generateContent` へPOSTし、JSON形式を要求します。APIキーは入力欄から取得してURLの `key` クエリに含めます。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L3648-L3669](../../reference/mangaka_ni_narou.html#L3648-L3669), [reference/mangaka\_ni\_narou.html:L3649-L3664](../../reference/mangaka_ni_narou.html#L3649-L3664), [reference/mangaka\_ni\_narou.html:L3648-L3688](../../reference/mangaka_ni_narou.html#L3648-L3688)
+- **Gemini API**: Geminiテーマ生成は `gemini-2.5-flash:generateContent` を呼び出し、APIキーをURLのquery parameterに付ける。リクエストではJSON形式を要求し、応答から `title` と配列の `prompts4` を持つ候補をテーマに適用する。
+  - 根拠: [demo/practice.html:L3669-L3695](../../demo/practice.html#L3669-L3695), [reference/mangaka\_ni\_narou.html:L3659-L3669](../../reference/mangaka_ni_narou.html#L3659-L3669), [reference/mangaka\_ni\_narou.html:L3671-L3678](../../reference/mangaka_ni_narou.html#L3671-L3678)
+- **ブラウザーAPI**: 上映コードはWeb Audio APIの音声コンテキストをユーザー操作後に再開する。
+  - 根拠: [public/screening.js:L109-L116](../../public/screening.js#L109-L116), [public/screening.js:L118-L125](../../public/screening.js#L118-L125)
 
 ## 内部API
 
-- **ブラウザーAPIクライアント**: `public/app.js` のAPIクライアントは、リクエスト本文の有無に応じてPOSTまたはGETを選び、JSON文字列化した本文を設定します。
-  - 根拠: [public/app.js:L37-L43](../../public/app.js#L37-L43)
-- **画面イベント**: 画面のinline onclickからゲーム操作関数を呼び出します。タイトル画面では `goToLobby()`、作画画面では `submitCurrentPanel()` を呼びます。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L1502-L1504](../../reference/mangaka_ni_narou.html#L1502-L1504), [reference/mangaka\_ni\_narou.html:L1732-L1734](../../reference/mangaka_ni_narou.html#L1732-L1734)
+- **window.mangaParts**: `window.mangaParts` は `stamps` と、パーツ生成・境界計算・描画・効果線描画の各関数を公開する。
+  - 根拠: [public/parts.js:L2](../../public/parts.js#L2), [public/parts.js:L334](../../public/parts.js#L334)
+- **createScreening**: `window.createScreening(...)` は `render`、`clear`、`saving` getter、`busy(value)` を返す。
+  - 根拠: [public/screening.js:L2](../../public/screening.js#L2), [public/screening.js:L496](../../public/screening.js#L496)
+- **createStudio**: `public/studio.js` には `draft()` と `lock(value)` のメソッド宣言がある。
+  - 根拠: [public/studio.js:L557-L583](../../public/studio.js#L557-L583), [public/studio.js:L584-L599](../../public/studio.js#L584-L599)
+- **画面イベントから呼ぶ関数**: HTMLイベントハンドラーからJavaScript関数を直接呼び出す。例として `launchInstantFullDemo()`、`setDrawTool('select')`、`submitCustomDanmaku(event)` がある。
+  - 根拠: [demo/practice.html:L1465](../../demo/practice.html#L1465), [demo/practice.html:L1625-L1632](../../demo/practice.html#L1625-L1632), [demo/practice.html:L1779-L1782](../../demo/practice.html#L1779-L1782)
+- **ルームAPIの呼び出し方式**: クライアントのAPI呼び出しはbodyがある場合にPOST、ない場合にGETを使い、認証情報がある場合はBearerトークンをAuthorizationヘッダーに設定する。
+  - 根拠: [public/app.js:L184-L190](../../public/app.js#L184-L190), [public/app.js:L184-L190](../../public/app.js#L184-L190)
+- **タブ同期メッセージ契約**: タブ同期メッセージの送信データには `playerCount` が含まれ、受信側には `lobby_update` の種別判定がある。
+  - 根拠: [reference/mangaka\_ni\_narou.html:L3755-L3767](../../reference/mangaka_ni_narou.html#L3755-L3767), [reference/mangaka\_ni\_narou.html:L3770-L3782](../../reference/mangaka_ni_narou.html#L3770-L3782)
+- **createStudio**: createStudioが返す操作オブジェクトは `reset`、`draft`、`restore`、`revision` getter、`load`、`lock`、`png`、`finishPng` を公開する。
+  - 根拠: [public/studio.js:L557-L599](../../public/studio.js#L557-L599)
+- **createScreening**: createScreeningは `load`、`reveal`、`resume`、`notice`、`now`、`like`、`protect` のコールバックと、省略可能な `exits` 配列を受け取る。`exits` は操作欄に追加される。
+  - 根拠: [public/screening.js:L2](../../public/screening.js#L2), [public/screening.js:L74-L78](../../public/screening.js#L74-L78)
 
 ## エンドポイント
 
-- **ヘルス確認**: `GET /api/health` は200を返すエンドポイントとして記載されています。
-  - 根拠: [docs/knowledge/online.md:L43-L45](../../docs/knowledge/online.md#L43-L45)
-- **ルームAPI呼び出し**: クライアントは `/api/rooms` を基点にルームを作成・参加し、ルームIDに続けて `/draft` と `/auto` を呼び出します。
-  - 根拠: [public/app.js:L14-L15](../../public/app.js#L14-L15), [public/app.js:L126-L127](../../public/app.js#L126-L127), [public/app.js:L149-L150](../../public/app.js#L149-L150), [public/app.js:L344-L366](../../public/app.js#L344-L366)
-- **テスト対象のパス**: ルームAPIのテストは `/api/rooms`、`/api/rooms/{room}` と、ルーム配下の `/join`、`/ready`、`/start`、`/length`、`/theme`、`/submit`、`/reveal`、`/panel/{index}`、`/continue`、`/end` を対象にしています。これらはテストで使われるパスです。
-  - 根拠: [test/room.test.mjs:L9-L37](../../test/room.test.mjs#L9-L37), [test/room.test.mjs:L234-L257](../../test/room.test.mjs#L234-L257), [test/room.test.mjs:L285-L357](../../test/room.test.mjs#L285-L357), [test/room.test.mjs:L192-L203](../../test/room.test.mjs#L192-L203)
-- **HTTPメソッド**: ルームAPIでは、状態・パネル画像・下書きの取得にGET、それ以外のルーム操作にPOSTを使います。ルートに合わないHTTPメソッドには405を返します。
-  - 根拠: [src/worker.js:L151-L152](../../src/worker.js#L151-L152)
+- **ルーム作成と参加**: クライアントはルームURLを `base + '/' + encodeURIComponent(room)` で組み立てる。招待ルームでは末尾に `/join` を付け、番号参加では `/api/number`、それ以外では `base` を使う。`base` は `/api/rooms`。
+  - 根拠: [public/app.js:L151-L163](../../public/app.js#L151-L163), [public/app.js:L153-L154](../../public/app.js#L153-L154), [public/app.js:L691-L701](../../public/app.js#L691-L701)
+- **下書き・自動提出エンドポイント**: 作画中の下書きは `path()+'/draft'` に `game`、`round`、`seq`、`png` を送り、自動提出は `path()+'/auto'` に `game`、`round`、`png`、`untouched` を送る。bodyを伴うAPI呼び出しはPOSTになる。
+  - 根拠: [public/app.js:L289-L304](../../public/app.js#L289-L304), [public/app.js:L314-L327](../../public/app.js#L314-L327), [public/app.js:L184-L190](../../public/app.js#L184-L190)
+- **仕様書に記載されたエンドポイント**: `docs/knowledge/online.md` には `GET /api/health`、`POST /api/rooms`、`POST /api/rooms/{room}/join`、状態取得、`POST /theme`、`POST /start` が記載されている。この資料はIssue \#1当初の3人限定版の記録であり、最新ルーム仕様は `zoom-trial.md` が優先される。
+  - 根拠: [docs/knowledge/online.md:L44-L48](../../docs/knowledge/online.md#L44-L48), [docs/knowledge/online.md:L47-L48](../../docs/knowledge/online.md#L47-L48), [docs/knowledge/online.md:L48](../../docs/knowledge/online.md#L48), [docs/knowledge/README.md:L3](../../docs/knowledge/README.md#L3)
 
 ## 契約
 
-- **オンライン版の受入仕様**: オンライン版の受入仕様は、座席のBearer認証による状態取得と、更新ごとに増加する `version` の返却を定めています。また、開始時には各参加者へ本人の担当指示だけを返すことを求めています。
-  - 根拠: [docs/knowledge/online.md:L47-L49](../../docs/knowledge/online.md#L47-L49), [docs/knowledge/online.md:L33-L37](../../docs/knowledge/online.md#L33-L37)
-- **Workerの認証と本文上限**: Workerは `Authorization` のBearerトークンと席のトークンを照合します。POST本文の上限は操作に応じて4096バイトまたは1,400,000バイトです。
-  - 根拠: [src/worker.js:L205-L209](../../src/worker.js#L205-L209), [src/worker.js:L217-L245](../../src/worker.js#L217-L245)
-- **ルームAPIテストの契約**: ルームAPIテストのHTTPヘルパーは、トークンがある場合にBearer認証ヘッダーを付けます。テストは作成・参加応答の `room`、`token`、`invite` の文字列型と、トークンの長さが24以上であることを確認します。
-  - 根拠: [test/room.test.mjs:L10-L16](../../test/room.test.mjs#L10-L16), [test/room.test.mjs:L27-L37](../../test/room.test.mjs#L27-L37)
-- **公開ビュー**: 認証済みの状態取得では、ゲーム番号、参加者、席、テーマ、コマ数、フェーズ、ラウンド、提出状況、公開済みコマなどを返します。作画中は担当ロールと指示を含み、上映完了後は指示一覧を含みます。
-  - 根拠: [src/worker.js:L243-L253](../../src/worker.js#L243-L253), [src/worker.js:L434-L453](../../src/worker.js#L434-L453)
-- **下書き取得**: 下書き取得はBearerトークンで特定した席ごとに行われ、ゲーム番号とラウンドが現在の状態に一致し、その席が作画中かつ未提出で下書きが保存済みの場合に、その席の担当コマ画像を返します。
-  - 根拠: [src/worker.js:L243-L245](../../src/worker.js#L243-L245), [src/worker.js:L254-L259](../../src/worker.js#L254-L259), [src/worker.js:L409-L411](../../src/worker.js#L409-L411)
+- **パネル記録のフィールド**: パネル記録は `authorName`、`imageDataUrl`、`finished` を使う。
+  - 根拠: [demo/practice.html:L3455-L3459](../../demo/practice.html#L3455-L3459), [demo/practice.html:L3479-L3484](../../demo/practice.html#L3479-L3484)
+- **原稿画像のサイズ**: 編集紙Canvasは800×600で、`load(image)` は画像サイズが紙と一致しない場合にエラーを投げる。上映パネルも800×600の画像だけを有効とする。
+  - 根拠: [public/studio.js:L40](../../public/studio.js#L40), [public/studio.js:L574-L576](../../public/studio.js#L574-L576), [public/screening.js:L343](../../public/screening.js#L343)
+- **認証とレスポンス**: `Room` は `Bearer ` と座席トークンを照合する。JSONレスポンスには `Cache-Control: no-store` とサーバー時刻ヘッダーが付く。
+  - 根拠: [src/worker.js:L466-L468](../../src/worker.js#L466-L468), [src/worker.js:L117-L123](../../src/worker.js#L117-L123)
+- **ルームAPIの契約**: オンライン仕様では、状態変更のたびに `version` を増やして返す。
+  - 根拠: [docs/knowledge/online.md:L48](../../docs/knowledge/online.md#L48)
+- **HTTPエラーの表示**: APIクライアントは429に「しばらく待ってからお試しください。」という表示用メッセージを対応付ける。
+  - 根拠: [public/app.js:L198-L205](../../public/app.js#L198-L205)
