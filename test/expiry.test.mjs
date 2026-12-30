@@ -935,6 +935,48 @@ test('匿名名と同じペンネームでも、掲載した作者は本人の�
   assert.deepEqual(next.artists.map(seat=>seat === 0 ? '作者1' : '作者3'), next.credits)
 })
 
+test('退出で席が詰まっても、前の作品と次の作品の席アイコンは各作品の開始時の席になる',async t=>{
+  const {request}=setup(t)
+  const h=await request('',null,{name:'A'})
+  const p='/'+h.room
+  const tokens=[h.token]
+  for(const name of ['B','作者3','D']) tokens.push((await request(p+'/join',null,{name,invite:h.invite})).token)
+  const call=(i,url='',body,status)=>request(p+url,tokens[i],body,status)
+  await call(3,'/profile',{name:'D',named:false})
+  for(const i of [0,1,2,3]) await call(i,'/ready',{ready:true})
+  await call(0,'/start',{})
+  t.mock.timers.tick(10000)
+  for(const i of [0,1,2,3]) await call(i,'/submit',{round:1,png:drawing(i+1)})
+  await call(1,'/depart',{},409) // 上映が終わるまで退出できない
+  t.mock.timers.tick(16000)
+  await call(1,'/depart',{})
+  const first=await call(2)
+  assert.deepEqual(first.credits,['A','B','作者3','作者4'])
+  assert.deepEqual(first.artists,[0,1,2,null], '席が詰まっても前の作品は変わらない')
+
+  // Now 作者3 sits in seat 1 and hidden D in seat 2, so D is credited as 作者3 too.
+  const play=async game=>{
+    for(const round of [1,2]) for(const i of [0,2,3])
+      await call(i,'/submit',{game,round,png:drawing(i+1)})
+    t.mock.timers.tick(30000)
+    return call(0)
+  }
+  for(const i of [0,2,3]) await call(i,'/continue',{})
+  await call(0,'/start',{})
+  const second=await play(2)
+  assert.deepEqual(second.credits,['A','作者3','作者3','A','作者3','作者3'])
+  assert.deepEqual(second.artists,[0,1,null,0,1,null], '同じ表示でも担当者ごとに分かれる')
+
+  // Changing the choice takes a new lobby, and the next work follows it.
+  for(const i of [0,2,3]) await call(i,'/continue',{game:2})
+  await call(0,'/recruit',{game:2})
+  await call(2,'/profile',{game:3,name:'作者3',named:false})
+  for(const i of [0,2,3]) await call(i,'/ready',{game:3,ready:true})
+  await call(0,'/start',{game:3})
+  const third=await play(3)
+  assert.deepEqual(third.artists,[0,null,null,0,null,null])
+})
+
 test('4→3→2人の続行・匿名作者の固定・保存中の保護・募集後の旧画像と指示の遮断',async t=>{
   const {request}=setup(t)
   const h=await request('',null,{name:'A'})
