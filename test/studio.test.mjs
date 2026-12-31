@@ -564,6 +564,260 @@ test('作画スタジオ', async t => {
     assert.ok(await dropper.isDisabled())
   })
 
+  const red = [216,39,27,255], white = [255,255,255,255]
+  const shapes = ['line', 'rect', 'ellipse']
+  // Page coordinates of a point given in the 800 x 600 pixels of the sheet.
+  const spot = async (x, y) => {
+    const box = await paper.boundingBox()
+    return [box.x + x * box.width / 800, box.y + y * box.height / 600]
+  }
+  const press = async (...at) => {
+    await page.mouse.move(...await spot(...at))
+    await page.mouse.down()
+  }
+  const pull = async (...at) => page.mouse.move(...await spot(...at), { steps:4 })
+  const release = () => page.mouse.up()
+
+  await t.test('直線・四角・丸は、押した位置と離した位置で決まる輪郭だけを、今の色と太さで描く', async () => {
+    await page.setViewportSize({ width:1280, height:1200 })
+    const expected = {
+      // Past both ends within the half width, but not in the corners of a square end.
+      line:{ on:[[190,142],[300,225],[400,300],[610,457]], off:[[179,152],[400,200],[250,400]] },
+      // The outer corners are filled: they are not rounded.
+      rect:{ on:[[186,136],[613,463],[400,150],[200,300],[600,300],[400,450]], off:[[230,180],[400,300],[170,300]] },
+      ellipse:{ on:[[400,150],[200,300],[600,300],[400,450],[541,406],[259,194]], off:[[205,155],[400,300],[595,445]] }
+    }
+    for (const name of shapes) for (const [from, to] of [[[200,150],[600,450]], [[600,450],[200,150]]]) {
+      await reset()
+      await mode(name)
+      await page.click('[data-ink="#d8271b"]')
+      await page.fill('#brush', '34')
+      await press(...from)
+      await pull(...to)
+      await release()
+      for (const at of expected[name].on) assert.deepEqual(await pixel(...at), red, name + ' ' + at)
+      for (const at of expected[name].off) assert.deepEqual(await pixel(...at), white, name + ' ' + at)
+    }
+    await page.click('[data-ink="#ffffff"]')
+    await mode('line')
+    await press(400, 100)
+    await pull(400, 500)
+    await release()
+    assert.deepEqual(await pixel(400, 150), white)
+  })
+
+  await t.test('図形の太さは筆圧で変わらず、Gペンは変わる', async () => {
+    const cdp = await page.context().newCDPSession(page)
+    const drawn = async (name, force) => {
+      await reset()
+      await mode(name)
+      const [x, y] = await spot(200, 200)
+      const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+      await touch('touchStart', [{ x, y, force }])
+      for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x:x + i * 20, y:y + i * 10, force }])
+      await touch('touchEnd', [])
+      return png()
+    }
+    for (const name of shapes) assert.equal(await drawn(name, .1), await drawn(name, .9))
+    assert.notEqual(await drawn('gpen', .1), await drawn('gpen', .9))
+    await cdp.detach()
+  })
+
+  await t.test('ドラッグ中の図形は確定後と同じに見え、前の形を残さず、1回で取り消しとやり直しができる', async () => {
+    await reset()
+    await page.click('[data-effect=speed]')
+    await page.locator('[data-sfx]').first().click()
+    const base = await png()
+    for (const name of shapes) {
+      await mode(name)
+      await press(100, 80)
+      await pull(700, 550)
+      const wide = await png()
+      await pull(400, 300)
+      const shown = await png()
+      assert.notEqual(shown, base)
+      assert.notEqual(shown, wide)
+      await release()
+      assert.equal(await png(), shown)
+      await op('undo')
+      assert.equal(await png(), base)
+      // The same shape without the detour leaves the same sheet.
+      await press(100, 80)
+      await pull(400, 300)
+      await release()
+      assert.equal(await png(), shown)
+      await op('undo')
+      await op('redo')
+      assert.equal(await png(), shown)
+      await op('undo')
+    }
+  })
+
+  await t.test('画面上で4px未満の図形は、表示倍率によらず描かず、履歴も変更も残さない', async () => {
+    await reset()
+    const undo = page.locator('[data-op=undo]')
+    for (const zoom of [false, true]) {
+      if (zoom) await op('zoom')
+      const box = await page.locator('.ink-view').boundingBox()
+      const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2)
+      for (const name of shapes) {
+        await mode(name)
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+        await page.mouse.move(x + 90, y + 60)
+        assert.notEqual(await png(), blank)
+        await page.mouse.move(x + 3, y)
+        await page.mouse.up()
+        assert.equal(await png(), blank)
+        assert.ok(await undo.isDisabled())
+        assert.equal(await page.evaluate(() => editor.revision), 0)
+      }
+      await mode('line')
+      await drag(x, y, 4, 0)
+      assert.notEqual(await png(), blank)
+      await reset()
+    }
+  })
+
+  await t.test('図形は原稿の外へ引くと内側だけが残り、拡大中も指の位置に描き、表示移動中は描かない', async () => {
+    await reset()
+    await mode('rect')
+    await press(600, 200)
+    await pull(900, 400)
+    await release()
+    const ink = [21,18,25,255]
+    for (const at of [[600,300],[798,200],[798,400]]) assert.deepEqual(await pixel(...at), ink)
+    assert.deepEqual(await pixel(798, 300), white, '終点を原稿の端に寄せない')
+
+    await reset()
+    await mode('line')
+    await op('zoom')
+    await op('pan')
+    await press(400, 300)
+    await pull(450, 330)
+    await release()
+    assert.equal(await png(), blank)
+    await op('pan')
+    await press(350, 300)
+    await pull(500, 300)
+    await release()
+    for (const [x, color] of [[340,white],[350,ink],[499,ink],[510,white]]) assert.deepEqual(await pixel(x, 300), color)
+  })
+
+  await t.test('図形のドラッグ中に脱稿・締切になると表示中の形で確定し、端末に打ち切られると破棄する', async () => {
+    for (const manual of [true, false]) {
+      await reset()
+      await mode('ellipse')
+      await press(200, 150)
+      await pull(500, 400)
+      const shown = await png()
+      const final = await page.evaluate(manual => {
+        if (manual) return editor.finishPng()
+        editor.lock(true)
+        return editor.png()
+      }, manual)
+      await release()
+      assert.notEqual(shown, blank)
+      assert.equal(digest(final), shown)
+      assert.equal(await png(), shown)
+      await page.evaluate(() => editor.lock(false))
+      await op('undo')
+      assert.equal(await png(), blank)
+    }
+
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const [x, y] = await spot(300, 200)
+    const interrupted = async () => {
+      const before = await png()
+      await touch('touchStart', [{ x, y }])
+      await touch('touchMove', [{ x:x + 120, y:y + 90 }])
+      // Chromium delivers touch moves with the next frame.
+      await page.evaluate(() => new Promise(requestAnimationFrame))
+      assert.notEqual(await png(), before)
+      const revision = await page.evaluate(() => editor.revision)
+      await touch('touchCancel', [])
+      assert.equal(await png(), before)
+      return revision
+    }
+    await reset()
+    await mode('rect')
+    await interrupted()
+    assert.ok(await page.locator('[data-op=undo]').isDisabled())
+    assert.equal(await page.evaluate(() => editor.revision), 0)
+    await drag(x, y, 60, 0)
+    // The app saves a sheet only when the revision differs from the one it last sent, which may hold the preview.
+    const sent = await interrupted()
+    assert.notEqual(await page.evaluate(() => editor.revision), sent)
+    await op('undo')
+    assert.equal(await png(), blank)
+    await cdp.detach()
+  })
+
+  await t.test('描いた図形は選べない絵の一部になり、バケツ・消しゴム・下書きに反映される', async () => {
+    await reset()
+    await mode('ellipse')
+    await press(200, 150)
+    await pull(600, 450)
+    await release()
+    const outline = await png()
+    await mode('select')
+    await paper.click({ position:{ x:(await paper.boundingBox()).width / 4, y:(await paper.boundingBox()).height / 2 } })
+    assert.equal(await selection.isVisible(), false)
+    await mode('bucket')
+    await page.click('[data-ink="#d8271b"]')
+    await page.mouse.click(...await spot(400, 300))
+    assert.deepEqual(await pixel(400, 300), red)
+    assert.deepEqual(await pixel(210, 160), white)
+    await op('undo')
+    assert.equal(await png(), outline)
+    await mode('eraser')
+    await page.mouse.click(...await spot(400, 150))
+    assert.deepEqual(await pixel(400, 150), white)
+    const erased = await png()
+    const draft = await page.evaluate(() => editor.draft())
+    assert.deepEqual(draft.items, [])
+    await reset()
+    await page.evaluate(async data => {
+      const image = await createImageBitmap(await (await fetch(data.raster)).blob())
+      editor.restore(image, data)
+    }, draft)
+    assert.equal(await png(), erased)
+  })
+
+  await t.test('図形の道具は7pxで始まり、色を選んでも変わらず、スポイトや別のタブから戻ってくる', async () => {
+    await page.setViewportSize({ width:320, height:640 })
+    const help = page.locator('.ink-help')
+    for (const [name, label] of [['line','直線'], ['rect','四角'], ['ellipse','丸']]) {
+      await reset()
+      const tool = page.getByRole('button', { name:label, exact:true })
+      const active = async () => {
+        assert.equal(await tool.getAttribute('aria-pressed'), 'true')
+        assert.equal(await page.locator('.ink-pens [aria-pressed=true]').count(), 1)
+        assert.match(await help.innerText(), /ドラッグ/)
+      }
+      await mode('marker')
+      await tool.tap()
+      assert.equal(await tool.getAttribute('data-mode'), name)
+      assert.equal(await page.inputValue('#brush'), '7')
+      await active()
+      assert.ok(await tool.evaluate(b => b.scrollWidth <= b.clientWidth))
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await page.click('[data-size="16"]')
+      await page.click('[data-ink="#155acb"]')
+      await active()
+      await mode('dropper')
+      assert.match(await help.innerText(), /図形/)
+      await paper.tap()
+      await active()
+      assert.equal(await page.inputValue('#brush'), '16')
+      await open('bubble')
+      assert.equal(await tool.isVisible(), false)
+      await open('draw')
+      await active()
+    }
+  })
+
   await t.test('記号を配置したあとに拡縮し、原稿の表示倍率とは独立して取り消せる', async () => {
     await reset()
     await open('sfx')
