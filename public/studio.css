@@ -183,6 +183,12 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
 @media(min-width:360.02px) and (max-width:999.98px) {
   #studio .ink-pens button:is([data-mode=line],[data-mode=rect],[data-mode=ellipse]) { grid-column:span 2; flex-direction:row; min-height:40px }
 }
+@media(max-width:999.98px) {
+  /* Tighter spacing makes room for the shape row without shrinking any button. */
+  #prompt { margin-top:5px; padding-block:7px }
+  .ink-history,.ink-tabs { margin-top:7px }
+  .ink-tools { row-gap:7px; padding-block:7px }
+}
 @media(max-width:430px) {
   .ink-history:has([data-op=pan]:not([hidden])) .i { display:none }
 }
