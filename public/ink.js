@@ -70,6 +70,23 @@ window.createInk = function createInk(ctx) {
     stroke = null
   }
 
+  const outlines = {
+    line:(c, a, b) => { c.moveTo(a.x, a.y); c.lineTo(b.x, b.y) },
+    rect:(c, a, b) => c.rect(a.x, a.y, b.x - a.x, b.y - a.y),
+    ellipse:(c, a, b) => c.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2,
+      Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2, 0, 0, Math.PI * 2)
+  }
+  function shape({ mode, color, size, from, to }, target = ctx) {
+    target.save()
+    target.lineCap = 'round'
+    target.strokeStyle = color
+    target.lineWidth = size
+    target.beginPath()
+    outlines[mode](target, from, to)
+    target.stroke()
+    target.restore()
+  }
+
   function fill(point, color) {
     const { width, height } = ctx.canvas
     const x = Math.floor(point.x), y = Math.floor(point.y)
@@ -112,5 +129,5 @@ window.createInk = function createInk(ctx) {
     return true
   }
 
-  return { begin, move, end, fill }
+  return { begin, move, end, shape, fill }
 }
