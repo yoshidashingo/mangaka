@@ -10,6 +10,7 @@ window.createStudio = function createStudio(container) {
     marupen:'<path d="m3 21 2-6L17 3l4 4L9 19z"/>',
     marker:'<path fill="currentColor" stroke="none" d="M18 3l4 4-9 10-5-4zM7 14l5 4c-3 3-6 3-10 3 2-2 2-5 5-7z"/>',
     tone:'<path stroke-width="4" d="M4 5h0M12 5h0M20 5h0M8 12h0M16 12h0M4 19h0M12 19h0M20 19h0"/>',
+    dropper:'<path d="m3 21 1-5 9-9 4 4-9 9zM12 5l7 7M15 8l3-5q2-1 3 0t0 3l-5 3"/>',
     bucket:'<path d="M10 3 2 12l8 7 9-8z"/><path fill="currentColor" d="M20 13q-5 7 0 8 5-1 0-8z"/>',
     eraser:'<path d="M14 3 3 14l6 6h4l8-9zM8 9l8 8M9 20h12"/>',
     draw:'<path d="m3 21 2-7L16 3l5 5L10 19zM12 7l5 5"/>',
@@ -61,7 +62,8 @@ window.createStudio = function createStudio(container) {
             gpen:'Gペン', marupen:'丸ペン', marker:'ベタ太', tone:'網点', bucket:'バケツ', eraser:'消しゴム'
           }, icon)}</div></section>
         <section class="panel"><div class="head"><h2>色</h2></div>
-          <div class="ink-colors">${swatches({'#151219':'黒','#ffffff':'白','#d8271b':'赤'})}</div>
+          <div class="ink-colors">${swatches({'#151219':'黒','#ffffff':'白','#d8271b':'赤'})}
+            <button type="button" data-mode="dropper" aria-label="スポイト" title="スポイト">${icon('dropper')}</button></div>
           <div class="ink-colors more">${swatches({'#155acb':'青','#147648':'緑','#ffe050':'黄','#ff86b8':'ピンク'})}
             <label title="自由色"><input id="ink-color" type="color" value="#151219" aria-label="自由色"></label></div></section>
         <section class="panel"><div class="head"><h2>太さ</h2></div>
@@ -194,7 +196,9 @@ window.createStudio = function createStudio(container) {
   const tail = find('#tail')
   const controls = container.querySelectorAll('button,input,textarea,select')
   const undo = [], redo = []
-  let locked, mode, ink, revision, gesture, items, selected, effect, editing, lastTap, lastPen, shown
+  // Colours that have gone onto a sheet, so the dropper can return them exactly.
+  const used = new Set([...container.querySelectorAll('[data-ink]')].map(el => el.dataset.ink))
+  let locked, mode, ink, revision, gesture, items, selected, effect, editing, lastTap, lastPen, lastInk, beforeDropper, shown
   const hasTail = part => ['normal','thought'].includes(part.kind)
   const clamp = (n, min, max) => Math.max(min, Math.min(n, max))
 
@@ -202,7 +206,7 @@ window.createStudio = function createStudio(container) {
     ctx.drawImage(raster, 0, 0)
     parts.effect(ctx, effect.mode, effect.x, effect.y, effect.ink)
     for (const item of items) parts.draw(ctx, item)
-    center.hidden = locked || panning || effect.mode !== 'focus' || !showCenter
+    center.hidden = locked || panning || mode === 'dropper' || effect.mode !== 'focus' || !showCenter
     if (!center.hidden) {
       center.style.left = effect.x * 100 / width + '%'
       center.style.top = effect.y * 100 / height + '%'
@@ -280,6 +284,7 @@ window.createStudio = function createStudio(container) {
     paper.classList.toggle('movable', panning || mode === 'select')
     find('.ink-help').textContent = locked ? '' : panning ? 'ドラッグで表示を移動。「移動」をもう一度押すと編集に戻ります。' : !center.hidden ? '青い点をドラッグして移動。点の上に描くときは「中心点を隠す」。' : selected ? '「小さく」「大きく」か右下の丸で拡縮。ドラッグで移動。'
       : mode === 'select' ? '擬音や吹き出しをタップして、サイズや文字を変えられます。'
+      : mode === 'dropper' ? '拾いたい色をタップします。拾うと直前のペンかバケツに戻ります。'
       : mode === 'bucket' ? '線で囲んだ場所をタップして塗ります。'
       : mode === 'gpen' ? 'Gペンは筆圧や描く速さで線の太さが変わります。' : 'セリフや擬音は「選択」で編集できます。'
     placeEdits()
@@ -303,7 +308,7 @@ window.createStudio = function createStudio(container) {
     revision = 0
     locked = false
     ink = '#151219'
-    mode = lastPen = 'gpen'
+    mode = lastPen = lastInk = beforeDropper = 'gpen'
     openTab('draw')
     brush.value = sizes.gpen
     undo.length = redo.length = 0
@@ -322,6 +327,7 @@ window.createStudio = function createStudio(container) {
     if (undo.length > 24) undo.shift()
     redo.length = 0
     revision++
+    used.add(ink)
   }
   function restore(from, to) {
     if (!from.length) return
@@ -383,13 +389,61 @@ window.createStudio = function createStudio(container) {
   }
   function choose(tool) {
     selected = null
+    if (tool === 'dropper' && mode !== 'dropper') beforeDropper = mode
     mode = tool
-    if (mode !== 'select') lastPen = mode
+    if (!['select','dropper'].includes(mode)) lastPen = mode
+    if (!['select','dropper','eraser'].includes(mode)) lastInk = mode
     if (sizes[mode]) brush.value = sizes[mode]
+  }
+  // Keep the chosen width when the dropper was only a detour from the same tool.
+  function leaveDropper() {
+    const width = brush.value
+    choose(lastInk)
+    if (beforeDropper === lastInk) brush.value = width
   }
   function chooseInk(color) {
     ink = color
-    if (['eraser','select'].includes(mode)) choose('gpen')
+    if (mode === 'dropper') leaveDropper()
+    else if (['eraser','select'].includes(mode)) choose('gpen')
+  }
+  // The colour under a tap, read from the sheet as it will be submitted. Fingers miss
+  // thin lines, so a tap on bare paper takes the nearest colour within reach.
+  function colorAt(p, reach) {
+    const image = ctx.getImageData(0, 0, width, height).data
+    const x = clamp(Math.floor(p.x), 0, width - 1), y = clamp(Math.floor(p.y), 0, height - 1)
+    const strength = (x, y) => {
+      const i = (y * width + x) * 4
+      return 765 - image[i] - image[i + 1] - image[i + 2]
+    }
+    let found = { x, y }
+    if (strength(x, y) < 24) {
+      let near = reach * reach + 1
+      for (let v = Math.max(0, y - reach); v <= Math.min(height - 1, y + reach); v++) {
+        for (let u = Math.max(0, x - reach); u <= Math.min(width - 1, x + reach); u++) {
+          const d = (u - x) ** 2 + (v - y) ** 2
+          if (d < near && strength(u, v) >= 24) {
+            near = d
+            found = { x:u, y:v }
+          }
+        }
+      }
+    }
+    // Edges are blended with the paper: take the strongest of the pixels around.
+    let best = found
+    for (let v = Math.max(0, found.y - 1); v <= Math.min(height - 1, found.y + 1); v++) {
+      for (let u = Math.max(0, found.x - 1); u <= Math.min(width - 1, found.x + 1); u++) {
+        if (strength(u, v) > strength(best.x, best.y)) best = { x:u, y:v }
+      }
+    }
+    const i = (best.y * width + best.x) * 4
+    const rgb = [...image.subarray(i, i + 3)]
+    // Thin lines never quite reach their full colour.
+    let match = '#' + rgb.map(n => n.toString(16).padStart(2, '0')).join(''), gap = 17
+    for (const color of used) {
+      const off = Math.max(...rgb.map((n, c) => Math.abs(n - Number.parseInt(color.slice(1 + c * 2, 3 + c * 2), 16))))
+      if (off < gap) [match, gap] = [color, off]
+    }
+    return match
   }
   picker.oninput = () => {
     if (locked || gesture) {
@@ -421,7 +475,8 @@ window.createStudio = function createStudio(container) {
       zoomed = !zoomed
       view.classList.toggle('zoomed', zoomed)
       centerView()
-    } else if (tool) choose(tool)
+    } else if (tool === 'dropper' && mode === 'dropper') leaveDropper()
+    else if (tool) choose(tool)
     else if (color) chooseInk(color)
     else if (size) brush.value = size
     else if (part) return edit(part, null)
@@ -486,6 +541,8 @@ window.createStudio = function createStudio(container) {
       if (selected) {
         gesture = { ...start, type:resize ? 'resize' : 'move', item:{ ...selected }, before:snapshot(false) }
       } else lastTap = null
+    } else if (mode === 'dropper') {
+      chooseInk(colorAt(p, Math.round(6 * width / paper.clientWidth)))
     } else if (mode === 'bucket') {
       const before = snapshot(true)
       if (pen.fill(p, ink)) record(before)
