@@ -4,7 +4,8 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
-const names = ['主催者', 'ゲストA', 'ゲストB', 'ゲストC']
+// The host's pen name matches the anonymous label of seat 1.
+const names = ['作者1', 'ゲストA', 'ゲストB', 'ゲストC']
 const timeoutTest = process.env.MANGAKA_TIMEOUT_TEST === '1'
 const shots = timeoutTest ? undefined : process.env.MANGAKA_SHOTS
 

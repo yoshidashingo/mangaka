@@ -560,7 +560,7 @@ export class Room {
           state.revealed = 0
           state.panels = []
           for (const key of ['ready','continuing','submitted']) state[key] = state.seats.map(()=>false)
-          for (const key of ['ballot','likes','stamps','rounds','showAt','showDone','credits','nextPanelCount','next','changedMembers']) delete state[key]
+          for (const key of ['ballot','likes','stamps','rounds','showAt','showDone','credits','artists','nextPanelCount','next','changedMembers']) delete state[key]
           for (const player of state.seats) { delete player.readyUntil; player.lastSeen = Date.now() }
         }
       } else if (action === 'profile') {
@@ -702,6 +702,10 @@ export class Room {
           const player = state.seats[Number(seatId)]
           return player.named === false ? '作者'+(Number(seatId)+1) : player.name
         })
+        // Record the choice itself: a pen name may read like an anonymous label.
+        // The game number keeps a record left behind by a rollback from being reused.
+        state.artists = {game:state.game, seats:plan.rounds.flat().map(({seatId}) =>
+          state.seats[Number(seatId)].named === false ? null : Number(seatId))}
         if (initial && state.game === 1) {
           state.phase = 'reading'
           state.readUntil = now + 10000
@@ -839,8 +843,10 @@ function publicView(state, seat) {
     view.credits = state.credits
     // Icons follow the seat, never the name. The plan keeps the original seats even
     // after someone departs. An author who hid their name gets no icon either.
-    view.artists = state.credits && state.rounds.flat().map(({seatId}, i) =>
-      state.credits[i] === '作者' + (Number(seatId) + 1) ? null : Number(seatId))
+    // Works saved without the record keep an author hidden whenever the credit looks anonymous.
+    view.artists = state.artists?.game === state.game ? state.artists.seats
+      : state.credits && state.rounds.flat().map(({seatId}, i) =>
+        state.credits[i] === '作者' + (Number(seatId) + 1) ? null : Number(seatId))
     view.prompts = prompts.slice(0, revealed)
     view.reactions = view.panels.map((_, index) => {
       const voters = state.likes?.[index] ?? []
