@@ -206,7 +206,6 @@ window.createStudio = function createStudio(container) {
 
   function render() {
     ctx.drawImage(raster, 0, 0)
-    // The preview lies where the ink will: under the effect and the parts.
     if (gesture?.type === 'shape' && gesture.changed) pen.shape(gesture, ctx)
     parts.effect(ctx, effect.mode, effect.x, effect.y, effect.ink)
     for (const item of items) parts.draw(ctx, item)
@@ -602,13 +601,16 @@ window.createStudio = function createStudio(container) {
     revision++
     render()
   }
+  // Autosave sends png(), preview included. A new revision makes a touched sheet save again.
+  function invalidateSavedPreview() {
+    if (revision) revision++
+  }
   function finish(tap = false) {
     if (!gesture) return
     const { type, changed, before } = gesture
     if (type === 'shape') {
       if (changed) pen.shape(gesture)
-      // An autosave may have sent the preview that is dropped here: save a touched sheet again.
-      else if (revision) revision++
+      else invalidateSavedPreview()
     }
     gesture = null
     if (type === 'ink') pen.end()

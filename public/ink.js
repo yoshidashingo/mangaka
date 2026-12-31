@@ -70,7 +70,6 @@ window.createInk = function createInk(ctx) {
     stroke = null
   }
 
-  // A line joins the two points. The others fit the box that has them at opposite corners.
   const outlines = {
     line:(c, a, b) => { c.moveTo(a.x, a.y); c.lineTo(b.x, b.y) },
     rect:(c, a, b) => c.rect(a.x, a.y, b.x - a.x, b.y - a.y),

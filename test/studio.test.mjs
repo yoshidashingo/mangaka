@@ -566,25 +566,24 @@ test('作画スタジオ', async t => {
 
   const red = [216,39,27,255], white = [255,255,255,255]
   const shapes = ['line', 'rect', 'ellipse']
-  // Page coordinates of a point given in the 800 x 600 pixels of the sheet.
-  const spot = async (x, y) => {
+  const sheetToPage = async (x, y) => {
     const box = await paper.boundingBox()
     return [box.x + x * box.width / 800, box.y + y * box.height / 600]
   }
   const press = async (...at) => {
-    await page.mouse.move(...await spot(...at))
+    await page.mouse.move(...await sheetToPage(...at))
     await page.mouse.down()
   }
-  const pull = async (...at) => page.mouse.move(...await spot(...at), { steps:4 })
+  const pull = async (...at) => page.mouse.move(...await sheetToPage(...at), { steps:4 })
   const release = () => page.mouse.up()
 
   await t.test('直線・四角・丸は、押した位置と離した位置で決まる輪郭だけを、今の色と太さで描く', async () => {
     await page.setViewportSize({ width:1280, height:1200 })
+    const roundCaps = [[190,142],[610,457]], squareCapCorners = [[179,152]]
+    const squareCorners = [[186,136],[613,463]]
     const expected = {
-      // Past both ends within the half width, but not in the corners of a square end.
-      line:{ on:[[190,142],[300,225],[400,300],[610,457]], off:[[179,152],[400,200],[250,400]] },
-      // The outer corners are filled: they are not rounded.
-      rect:{ on:[[186,136],[613,463],[400,150],[200,300],[600,300],[400,450]], off:[[230,180],[400,300],[170,300]] },
+      line:{ on:[...roundCaps,[300,225],[400,300]], off:[...squareCapCorners,[400,200],[250,400]] },
+      rect:{ on:[...squareCorners,[400,150],[200,300],[600,300],[400,450]], off:[[230,180],[400,300],[170,300]] },
       ellipse:{ on:[[400,150],[200,300],[600,300],[400,450],[541,406],[259,194]], off:[[205,155],[400,300],[595,445]] }
     }
     for (const name of shapes) for (const [from, to] of [[[200,150],[600,450]], [[600,450],[200,150]]]) {
@@ -611,7 +610,7 @@ test('作画スタジオ', async t => {
     const drawn = async (name, force) => {
       await reset()
       await mode(name)
-      const [x, y] = await spot(200, 200)
+      const [x, y] = await sheetToPage(200, 200)
       const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
       await touch('touchStart', [{ x, y, force }])
       for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x:x + i * 20, y:y + i * 10, force }])
@@ -641,7 +640,6 @@ test('作画スタジオ', async t => {
       assert.equal(await png(), shown)
       await op('undo')
       assert.equal(await png(), base)
-      // The same shape without the detour leaves the same sheet.
       await press(100, 80)
       await pull(400, 300)
       await release()
@@ -727,7 +725,7 @@ test('作画スタジオ', async t => {
 
     const cdp = await page.context().newCDPSession(page)
     const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
-    const [x, y] = await spot(300, 200)
+    const [x, y] = await sheetToPage(300, 200)
     const interrupted = async () => {
       const before = await png()
       await touch('touchStart', [{ x, y }])
@@ -746,7 +744,6 @@ test('作画スタジオ', async t => {
     assert.ok(await page.locator('[data-op=undo]').isDisabled())
     assert.equal(await page.evaluate(() => editor.revision), 0)
     await drag(x, y, 60, 0)
-    // The app saves a sheet only when the revision differs from the one it last sent, which may hold the preview.
     const sent = await interrupted()
     assert.notEqual(await page.evaluate(() => editor.revision), sent)
     await op('undo')
@@ -766,13 +763,13 @@ test('作画スタジオ', async t => {
     assert.equal(await selection.isVisible(), false)
     await mode('bucket')
     await page.click('[data-ink="#d8271b"]')
-    await page.mouse.click(...await spot(400, 300))
+    await page.mouse.click(...await sheetToPage(400, 300))
     assert.deepEqual(await pixel(400, 300), red)
     assert.deepEqual(await pixel(210, 160), white)
     await op('undo')
     assert.equal(await png(), outline)
     await mode('eraser')
-    await page.mouse.click(...await spot(400, 150))
+    await page.mouse.click(...await sheetToPage(400, 150))
     assert.deepEqual(await pixel(400, 150), white)
     const erased = await png()
     const draft = await page.evaluate(() => editor.draft())
