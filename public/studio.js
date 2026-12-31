@@ -1,7 +1,8 @@
 // The paper always contains exactly what we submit. Handles stay in the DOM.
 window.createStudio = function createStudio(container) {
   const parts = window.mangaParts
-  const sizes = { gpen:7, marupen:3, marker:16, tone:22, eraser:18 }
+  const sizes = { gpen:7, marupen:3, marker:16, tone:22, eraser:18, line:7, rect:7, ellipse:7 }
+  const shapes = { line:'直線', rect:'四角', ellipse:'丸' }
   const effects = { none:'なし', focus:'集中線', speed:'スピード線', flash:'フラッシュ' }
   const tails = { bl:'左下', br:'右下', tl:'左上', tr:'右上', none:'なし' }
   const bubbles = { normal:'丸吹き出し', shout:'叫び', thought:'心の声', plain:'文字のみ' }
@@ -13,6 +14,7 @@ window.createStudio = function createStudio(container) {
     dropper:'<path d="m3 21 1-5 9-9 4 4-9 9zM12 5l7 7M15 8l3-5q2-1 3 0t0 3l-5 3"/>',
     bucket:'<path d="M10 3 2 12l8 7 9-8z"/><path fill="currentColor" d="M20 13q-5 7 0 8 5-1 0-8z"/>',
     eraser:'<path d="M14 3 3 14l6 6h4l8-9zM8 9l8 8M9 20h12"/>',
+    line:'<path d="M4 20 20 4"/>', rect:'<path d="M3 5h18v14H3z"/>', ellipse:'<ellipse cx="12" cy="12" rx="9" ry="8"/>',
     draw:'<path d="m3 21 2-7L16 3l5 5L10 19zM12 7l5 5"/>',
     bubble:'<path d="M12 3a9 8.5 0 1 1-4 16l-5 2 1.5-5A9 8.5 0 0 1 12 3z"/>',
     sfx:'<path d="m12 2 2.5 5.5L20 6l-1.5 6L20 18l-5.5-1.5L12 22l-2.5-5.5L4 18l1.5-6L4 6l5.5 1.5z"/>',
@@ -59,7 +61,7 @@ window.createStudio = function createStudio(container) {
       <div class="ink-tools" data-group="draw">
         <section class="panel"><div class="head"><h2>ペン</h2></div>
           <div class="ink-pens">${buttons('mode', {
-            gpen:'Gペン', marupen:'丸ペン', marker:'ベタ太', tone:'網点', bucket:'バケツ', eraser:'消しゴム'
+            gpen:'Gペン', marupen:'丸ペン', marker:'ベタ太', tone:'網点', bucket:'バケツ', eraser:'消しゴム', ...shapes
           }, icon)}</div></section>
         <section class="panel"><div class="head"><h2>色</h2></div>
           <div class="ink-colors">${swatches({'#151219':'黒','#ffffff':'白','#d8271b':'赤'})}
@@ -204,6 +206,8 @@ window.createStudio = function createStudio(container) {
 
   function render() {
     ctx.drawImage(raster, 0, 0)
+    // The preview lies where the ink will: under the effect and the parts.
+    if (gesture?.type === 'shape' && gesture.changed) pen.shape(gesture, ctx)
     parts.effect(ctx, effect.mode, effect.x, effect.y, effect.ink)
     for (const item of items) parts.draw(ctx, item)
     center.hidden = locked || panning || mode === 'dropper' || effect.mode !== 'focus' || !showCenter
@@ -284,8 +288,9 @@ window.createStudio = function createStudio(container) {
     paper.classList.toggle('movable', panning || mode === 'select')
     find('.ink-help').textContent = locked ? '' : panning ? 'ドラッグで表示を移動。「移動」をもう一度押すと編集に戻ります。' : !center.hidden ? '青い点をドラッグして移動。点の上に描くときは「中心点を隠す」。' : selected ? '「小さく」「大きく」か右下の丸で拡縮。ドラッグで移動。'
       : mode === 'select' ? '擬音や吹き出しをタップして、サイズや文字を変えられます。'
-      : mode === 'dropper' ? '拾いたい色をタップします。拾うと直前のペンかバケツに戻ります。'
+      : mode === 'dropper' ? '拾いたい色をタップします。拾うと直前のペン・バケツ・図形に戻ります。'
       : mode === 'bucket' ? '線で囲んだ場所をタップして塗ります。'
+      : shapes[mode] ? 'ドラッグして' + shapes[mode] + 'を描きます。離すと決まります。'
       : mode === 'gpen' ? 'Gペンは筆圧や描く速さで線の太さが変わります。' : 'セリフや擬音は「選択」で編集できます。'
     placeEdits()
   }
@@ -548,6 +553,9 @@ window.createStudio = function createStudio(container) {
     } else if (mode === 'bucket') {
       const before = snapshot(true)
       if (pen.fill(p, ink)) record(before)
+    } else if (shapes[mode]) {
+      gesture = { ...start, type:'shape', before:snapshot(true), mode, color:ink, size:Number(brush.value),
+        from:p, to:p, x:e.clientX, y:e.clientY }
     } else {
       gesture = { ...start, type:'ink', before:snapshot(true), changed:true }
       pen.begin(p, mode, ink, Number(brush.value))
@@ -566,6 +574,11 @@ window.createStudio = function createStudio(container) {
     }
     const p = point(e)
     const { type, item, p:origin } = gesture
+    if (type === 'shape') {
+      gesture.to = p
+      gesture.changed = Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) >= 4
+      return render()
+    }
     if (type === 'ink') pen.move(p)
     else if (type === 'center') {
       // Ignore tap jitter and retain the offset where the handle was grabbed.
@@ -592,6 +605,11 @@ window.createStudio = function createStudio(container) {
   function finish(tap = false) {
     if (!gesture) return
     const { type, changed, before } = gesture
+    if (type === 'shape') {
+      if (changed) pen.shape(gesture)
+      // An autosave may have sent the preview that is dropped here: save a touched sheet again.
+      else if (revision) revision++
+    }
     gesture = null
     if (type === 'ink') pen.end()
     if (changed) record(before)
@@ -610,7 +628,9 @@ window.createStudio = function createStudio(container) {
     finish(true)
   }
   paper.onpointercancel = paper.onlostpointercapture = e => {
-    if (gesture?.id === e.pointerId) finish()
+    if (gesture?.id !== e.pointerId) return
+    if (gesture.type === 'shape' && e.type === 'pointercancel') gesture.changed = false
+    finish()
   }
 
   reset()

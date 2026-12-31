@@ -180,6 +180,10 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
   .more,.ink-width { grid-column:1/-1 }
   .ink-width { grid-row:4 }
 }
+@media(min-width:360.02px) and (max-width:999.98px) {
+  /* The three shapes share a second row under the six pens. */
+  #studio .ink-pens button:nth-child(n+7) { grid-column:span 2; flex-direction:row; min-height:40px }
+}
 @media(max-width:430px) {
   .ink-history:has([data-op=pan]:not([hidden])) .i { display:none }
 }
@@ -219,6 +223,7 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
   #studio .head h2 { display:block; padding:3px 28px 3px 11px; font-size:15px }
   #studio .panel > div:not(.head) { padding:7px 10px 10px 7px }
   .ink-pens,.ink-bubbles,.ink-stamps,.ink-effects { grid-template-columns:1fr 1fr; gap:7px }
+  .ink-pens { grid-template-columns:repeat(3,1fr) }
   #studio :is(.ink-pens,.ink-bubbles,.ink-stamps) button { min-height:0; height:var(--cell); font-size:13px }
   #studio .ink-pens .i { width:calc(var(--cell)*.42); height:calc(var(--cell)*.42) }
   .ink-bubbles canvas { width:auto; height:calc(var(--cell) - 26px) }
