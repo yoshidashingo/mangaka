@@ -86,6 +86,10 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
 .ink-pens { grid-column:1/-1; display:grid; grid-template-columns:repeat(6,1fr); gap:6px }
 #studio .ink-pens button { min-height:56px; padding-inline:0; font-size:11px; white-space:nowrap }
 #studio .ink-pens .i { width:24px; height:24px }
+/* The three shapes share a row under the six pens, with their names beside the icons. */
+.ink-pens > :nth-child(n+7) { grid-column:span 2 }
+#studio .ink-pens > button:nth-child(n+7) { flex-direction:row; min-height:42px }
+#studio .ink-pens > button:nth-child(n+7) .i { width:18px; height:18px }
 .ink-colors,.ink-sizes { display:flex; gap:6px }
 .ink-sizes { grid-row:2; grid-column:2 }
 .more { grid-row:3; grid-column:1; gap:5px }
@@ -174,6 +178,7 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
   .ink-tools,.ink-extras > .panel { padding:8px 7px }
   /* Six pens in one row would make their names too small to read. */
   .ink-pens { grid-template-columns:repeat(3,1fr) }
+  .ink-pens > :nth-child(n+7) { grid-column:auto }
   #studio .ink-pens button { flex-direction:row; min-height:42px }
   #studio .ink-pens .i { width:18px; height:18px }
   .ink-stamps canvas { height:60px }
@@ -185,10 +190,10 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
 }
 
 @media(min-width:1000px) {
-  /* 6.5 rows of tools share the height that remains after the fixed parts. */
+  /* 7.1 rows of tools share the height that remains after the fixed parts. */
   main:has(#work:not([hidden])) { height:100svh; min-height:640px }
   #work {
-    --cell:clamp(34px,calc((max(100svh,640px) - 418px)/6.5),76px); --side:clamp(208px,17vw,270px);
+    --cell:clamp(34px,calc((max(100svh,640px) - 425px)/7.1),76px); --side:clamp(208px,17vw,270px);
     min-height:0; padding:0 20px 18px; display:grid; gap:12px 20px;
     grid-template:"bar bar bar" 54px "left prompt right" minmax(54px,auto) "left desk right" 1fr "left desk done" auto/var(--side) 1fr var(--side);
   }
@@ -221,6 +226,10 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
   .ink-pens,.ink-bubbles,.ink-stamps,.ink-effects { grid-template-columns:1fr 1fr; gap:7px }
   #studio :is(.ink-pens,.ink-bubbles,.ink-stamps) button { min-height:0; height:var(--cell); font-size:13px }
   #studio .ink-pens .i { width:calc(var(--cell)*.42); height:calc(var(--cell)*.42) }
+  .ink-pens { grid-template-columns:repeat(6,1fr) }
+  .ink-pens > :nth-child(-n+6) { grid-column:span 3 }
+  #studio .ink-pens > button:nth-child(n+7) { min-height:0; height:calc(var(--cell)*.6); gap:2px; font-size:12px }
+  #studio .ink-pens > button:nth-child(n+7) .i { width:14px; height:14px }
   .ink-bubbles canvas { width:auto; height:calc(var(--cell) - 26px) }
   .ink-stamps button { padding:1px!important }
   .ink-stamps canvas { height:calc(var(--cell) - 6px) }

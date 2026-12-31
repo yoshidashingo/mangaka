@@ -583,5 +583,123 @@ test('作画スタジオ', async t => {
     await reset()
     assert.ok(await page.isHidden('[data-op=pan]'))
   })
+  await t.test('図形は離した位置までの輪郭だけを描き、1回で取り消せる', async () => {
+    await reset()
+    await open('draw')
+    const box = await paper.boundingBox()
+    // Positions are given on the 800x600 sheet.
+    const at = (x, y) => page.mouse.move(box.x + x * box.width / 800, box.y + y * box.height / 600)
+    const shape = async (from, to) => {
+      await at(...from)
+      await page.mouse.down()
+      await at(...to)
+      await page.mouse.up()
+    }
+    const black = [21, 18, 25, 255], white = [255, 255, 255, 255]
+    for (const [name, label, on, off] of [
+      ['line', '直線', [[200,150], [400,300], [600,450]], [[600,150], [200,450]]],
+      ['rect', '四角', [[400,150], [200,300], [600,450], [201,151]], [[400,300]]],
+      ['ellipse', '丸', [[400,150], [200,300], [600,300]], [[400,300], [202,152]]]
+    ]) {
+      await reset()
+      await mode('marker')
+      await mode(name)
+      assert.equal(await page.getAttribute('[data-mode=' + name + ']', 'aria-pressed'), 'true')
+      assert.equal(await page.inputValue('#brush'), '7')
+      assert.match(await page.textContent('.ink-help'), new RegExp('ドラッグ.*' + label))
+      await at(200, 150)
+      await page.mouse.down()
+      await at(700, 550)
+      await at(600, 450)
+      const preview = await png()
+      assert.notEqual(preview, blank)
+      await page.mouse.up()
+      assert.equal(await png(), preview, '表示していた形のまま確定し、前の表示は残らない')
+      for (const [x, y] of on) assert.deepEqual(await pixel(x, y), black, name + ' ' + [x, y])
+      for (const [x, y] of off) assert.deepEqual(await pixel(x, y), white, name + ' ' + [x, y])
+      await op('undo')
+      assert.equal(await png(), blank)
+      assert.ok(await page.isDisabled('[data-op=undo]'))
+      await op('redo')
+      assert.equal(await png(), preview)
+    }
+
+    // Less than 4px apart on screen is nothing, even after a longer excursion.
+    await reset()
+    await mode('line')
+    await at(400, 300)
+    await page.mouse.down()
+    await at(600, 300)
+    await at(402, 301)
+    await page.mouse.up()
+    assert.equal(await png(), blank)
+    assert.ok(await page.isDisabled('[data-op=undo]'))
+
+    // Past the edge: only what lies on the sheet remains, and the end is not pulled in.
+    await page.click('[data-ink="#d8271b"]')
+    await page.click('[data-size="16"]')
+    await shape([400, 300], [1200, 500])
+    assert.deepEqual(await pixel(798, 399), [216, 39, 27, 255])
+    assert.deepEqual(await pixel(798, 500), white)
+
+    // The dropper leads back to the shape, and so does the drawing tab.
+    await page.getByRole('button', { name:'スポイト' }).click()
+    await at(400, 300)
+    await page.mouse.down()
+    await page.mouse.up()
+    assert.equal(await page.getAttribute('[data-mode=line]', 'aria-pressed'), 'true')
+    await page.setViewportSize({ width:390, height:844 })
+    await open('bubble')
+    await open('draw')
+    assert.equal(await page.getAttribute('[data-mode=line]', 'aria-pressed'), 'true')
+    await page.setViewportSize({ width:1280, height:1200 })
+  })
+
+  await t.test('図形のドラッグは締切で確定し、打ち切られたら描かない', async () => {
+    for (const end of ['lock', 'finishPng', 'pointercancel']) {
+      await reset()
+      await mode('rect')
+      const box = await paper.boundingBox()
+      await page.mouse.move(box.x + 50, box.y + 50)
+      await page.mouse.down()
+      await page.mouse.move(box.x + 150, box.y + 120)
+      const preview = await png()
+      assert.notEqual(preview, blank)
+      const during = await page.evaluate(() => editor.revision)
+      if (end === 'lock') await page.evaluate(() => editor.lock(true))
+      else if (end === 'finishPng') await page.evaluate(() => editor.finishPng())
+      else await paper.dispatchEvent('pointercancel', { pointerId:1 })
+      await page.mouse.up()
+      assert.equal(await png(), end === 'pointercancel' ? blank : preview, end)
+      assert.ok(await page.evaluate(() => editor.revision) > during, '自動保存が確定後の原稿を送り直す')
+      await page.evaluate(() => editor.lock(false))
+      assert.equal(await page.isDisabled('[data-op=undo]'), end === 'pointercancel')
+    }
+  })
+
+  await t.test('320px幅の2倍表示でも指の位置に図形を描き、移動中は描かない', async () => {
+    await page.setViewportSize({ width:320, height:640 })
+    await reset()
+    await open('draw')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await mode('rect')
+    await op('zoom')
+    await op('pan')
+    await paper.evaluate(c => c.closest('.ink-view').scrollIntoView({ block:'center' }))
+    const view = await page.locator('.ink-view').boundingBox()
+    const x = view.x + view.width / 2, y = view.y + view.height / 2
+    await drag(x, y, -40, -30)
+    assert.equal(await png(), blank)
+    await op('pan')
+    await paper.evaluate(c => c.closest('.ink-view').scrollIntoView({ block:'center' }))
+    const sheet = await paper.boundingBox(), seen = await page.locator('.ink-view').boundingBox()
+    const from = { x:seen.x + 30, y:seen.y + 30 }
+    await drag(from.x, from.y, 80, 60)
+    const u = Math.floor((from.x + 40 - sheet.x) * 800 / sheet.width), v = Math.floor((from.y - sheet.y) * 600 / sheet.height)
+    assert.deepEqual(await pixel(u, v), [21, 18, 25, 255])
+    await page.setViewportSize({ width:1280, height:1200 })
+    await reset()
+  })
+
   assert.deepEqual(errors, [])
 })

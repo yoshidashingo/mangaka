@@ -1,3 +1,25 @@
+// An outline spanned by the two ends of a drag, at one width all the way round.
+// The preview and the finished stroke both come from here, so they cannot differ.
+window.drawShape = function drawShape(ctx, kind, from, to, color, size) {
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.lineWidth = size
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'miter'
+  ctx.beginPath()
+  if (kind === 'line') {
+    ctx.moveTo(from.x, from.y)
+    ctx.lineTo(to.x, to.y)
+  } else if (kind === 'rect') {
+    ctx.rect(from.x, from.y, to.x - from.x, to.y - from.y)
+  } else {
+    ctx.ellipse((from.x + to.x) / 2, (from.y + to.y) / 2,
+      Math.abs(to.x - from.x) / 2, Math.abs(to.y - from.y) / 2, 0, 0, Math.PI * 2)
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
 // Only the opaque ink layer is editable by brushes and the bucket.
 window.createInk = function createInk(ctx) {
   const patterns = new Map()
