@@ -489,6 +489,81 @@ test('作画スタジオ', async t => {
     assert.equal(await png(), blank)
   })
 
+  await t.test('スポイトは原稿の色を拾い、何も描かずに直前のペンかバケツへ戻る', async () => {
+    await reset()
+    const picker = page.getByLabel('自由色')
+    const dropper = page.getByRole('button', { name:'スポイト' })
+    const pressed = name => page.getAttribute('[data-mode=' + name + ']', 'aria-pressed')
+    await mode('marker')
+    await picker.fill('#6743bb')
+    await paper.tap()
+    await mode('marupen')
+    await picker.fill('#d86a10')
+    const box = await paper.boundingBox()
+    await drag(box.x + 40, box.y + 40, 100, 0)
+    const drawn = await png()
+    const tapAt = (x, y) => paper.tap({ position:{ x:x * box.width / 800, y:y * box.height / 600 } })
+
+    // A tap a little off a thin line still takes its colour, and the width is kept.
+    await page.click('[data-size="16"]')
+    await dropper.tap()
+    assert.equal(await dropper.getAttribute('aria-pressed'), 'true')
+    await tapAt(400, 300)
+    assert.equal(await picker.inputValue(), '#6743bb')
+    assert.equal(await pressed('marupen'), 'true')
+    assert.equal(await page.inputValue('#brush'), '16')
+    assert.equal(await png(), drawn)
+
+    await mode('bucket')
+    await mode('eraser')
+    await dropper.tap()
+    await page.mouse.click(box.x + 90, box.y + 43)
+    assert.equal(await picker.inputValue(), '#d86a10')
+    assert.equal(await pressed('bucket'), 'true', '消しゴムではなく色を使う道具に戻る')
+    assert.equal(await png(), drawn)
+
+    // Bare paper gives white. Pressing the dropper again leaves without picking.
+    await dropper.tap()
+    await tapAt(700, 500)
+    assert.equal(await picker.inputValue(), '#ffffff')
+    await dropper.tap()
+    await dropper.tap()
+    assert.equal(await pressed('bucket'), 'true')
+    assert.equal(await picker.inputValue(), '#ffffff')
+
+    // A solid patch is taken as it is, even when it is close to a known colour (a reloaded draft).
+    await page.evaluate(async () => {
+      const sheet = Object.assign(document.createElement('canvas'), { width:800, height:600 })
+      const c = sheet.getContext('2d')
+      c.fillStyle = 'white'
+      c.fillRect(0, 0, 800, 600)
+      c.fillStyle = '#202020'
+      c.fillRect(300, 200, 200, 200)
+      editor.load(sheet)
+    })
+    await dropper.tap()
+    await tapAt(400, 300)
+    assert.equal(await picker.inputValue(), '#202020')
+    await reset()
+    await mode('marker')
+    await picker.fill('#6743bb')
+    await paper.tap()
+
+    // The effect handle must not take the tap, and effect lines can be picked too.
+    await picker.fill('#155acb')
+    await open('effect')
+    await page.click('[data-effect=focus]')
+    await open('draw')
+    await dropper.tap()
+    assert.ok(await page.locator('.ink-center').isHidden())
+    const combined = await png()
+    await tapAt(400, 300)
+    assert.equal(await picker.inputValue(), '#6743bb')
+    assert.equal(await png(), combined)
+    await page.evaluate(() => editor.lock(true))
+    assert.ok(await dropper.isDisabled())
+  })
+
   await t.test('記号を配置したあとに拡縮し、原稿の表示倍率とは独立して取り消せる', async () => {
     await reset()
     await open('sfx')
