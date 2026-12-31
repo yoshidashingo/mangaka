@@ -429,17 +429,19 @@ window.createStudio = function createStudio(container) {
       }
     }
     // Edges are blended with the paper: take the strongest of the pixels around.
-    let best = found
+    let best = found, flat = true
+    const same = (i, j) => image[i] === image[j] && image[i + 1] === image[j + 1] && image[i + 2] === image[j + 2]
     for (let v = Math.max(0, found.y - 1); v <= Math.min(height - 1, found.y + 1); v++) {
       for (let u = Math.max(0, found.x - 1); u <= Math.min(width - 1, found.x + 1); u++) {
         if (strength(u, v) > strength(best.x, best.y)) best = { x:u, y:v }
+        flat &&= same((v * width + u) * 4, (found.y * width + found.x) * 4)
       }
     }
     const i = (best.y * width + best.x) * 4
     const rgb = [...image.subarray(i, i + 3)]
-    // Thin lines never quite reach their full colour.
+    // Thin lines never quite reach their full colour. A solid patch is already exact.
     let match = '#' + rgb.map(n => n.toString(16).padStart(2, '0')).join(''), gap = 17
-    for (const color of used) {
+    for (const color of flat ? [] : used) {
       const off = Math.max(...rgb.map((n, c) => Math.abs(n - Number.parseInt(color.slice(1 + c * 2, 3 + c * 2), 16))))
       if (off < gap) [match, gap] = [color, off]
     }

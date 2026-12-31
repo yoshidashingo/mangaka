@@ -531,6 +531,24 @@ test('作画スタジオ', async t => {
     assert.equal(await pressed('bucket'), 'true')
     assert.equal(await picker.inputValue(), '#ffffff')
 
+    // A solid patch is taken as it is, even when it is close to a known colour (a reloaded draft).
+    await page.evaluate(async () => {
+      const sheet = Object.assign(document.createElement('canvas'), { width:800, height:600 })
+      const c = sheet.getContext('2d')
+      c.fillStyle = 'white'
+      c.fillRect(0, 0, 800, 600)
+      c.fillStyle = '#202020'
+      c.fillRect(300, 200, 200, 200)
+      editor.load(sheet)
+    })
+    await dropper.tap()
+    await tapAt(400, 300)
+    assert.equal(await picker.inputValue(), '#202020')
+    await reset()
+    await mode('marker')
+    await picker.fill('#6743bb')
+    await paper.tap()
+
     // The effect handle must not take the tap, and effect lines can be picked too.
     await picker.fill('#155acb')
     await open('effect')
