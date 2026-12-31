@@ -11,6 +11,7 @@ window.createStudio = function createStudio(container) {
     marker:'<path fill="currentColor" stroke="none" d="M18 3l4 4-9 10-5-4zM7 14l5 4c-3 3-6 3-10 3 2-2 2-5 5-7z"/>',
     tone:'<path stroke-width="4" d="M4 5h0M12 5h0M20 5h0M8 12h0M16 12h0M4 19h0M12 19h0M20 19h0"/>',
     bucket:'<path d="M10 3 2 12l8 7 9-8z"/><path fill="currentColor" d="M20 13q-5 7 0 8 5-1 0-8z"/>',
+    eyedropper:'<path d="M14 4l6 6M12 6l4-4 6 6-4 4M15 5 5 15l-1 5 5-1L19 9"/>',
     eraser:'<path d="M14 3 3 14l6 6h4l8-9zM8 9l8 8M9 20h12"/>',
     draw:'<path d="m3 21 2-7L16 3l5 5L10 19zM12 7l5 5"/>',
     bubble:'<path d="M12 3a9 8.5 0 1 1-4 16l-5 2 1.5-5A9 8.5 0 0 1 12 3z"/>',
@@ -58,7 +59,7 @@ window.createStudio = function createStudio(container) {
       <div class="ink-tools" data-group="draw">
         <section class="panel"><div class="head"><h2>ペン</h2></div>
           <div class="ink-pens">${buttons('mode', {
-            gpen:'Gペン', marupen:'丸ペン', marker:'ベタ太', tone:'網点', bucket:'バケツ', eraser:'消しゴム'
+            gpen:'Gペン', marupen:'丸ペン', marker:'ベタ太', tone:'網点', bucket:'バケツ', eraser:'消しゴム', eyedropper:'スポイト'
           }, icon)}</div></section>
         <section class="panel"><div class="head"><h2>色</h2></div>
           <div class="ink-colors">${swatches({'#151219':'黒','#ffffff':'白','#d8271b':'赤'})}</div>
@@ -194,7 +195,7 @@ window.createStudio = function createStudio(container) {
   const tail = find('#tail')
   const controls = container.querySelectorAll('button,input,textarea,select')
   const undo = [], redo = []
-  let locked, mode, ink, revision, gesture, items, selected, effect, editing, lastTap, lastPen, shown
+  let locked, mode, ink, revision, gesture, items, selected, effect, editing, lastTap, lastPen, lastPaint, shown
   const hasTail = part => ['normal','thought'].includes(part.kind)
   const clamp = (n, min, max) => Math.max(min, Math.min(n, max))
 
@@ -202,6 +203,10 @@ window.createStudio = function createStudio(container) {
     ctx.drawImage(raster, 0, 0)
     parts.effect(ctx, effect.mode, effect.x, effect.y, effect.ink)
     for (const item of items) parts.draw(ctx, item)
+    renderOverlay()
+  }
+
+  function renderOverlay() {
     center.hidden = locked || panning || effect.mode !== 'focus' || !showCenter
     if (!center.hidden) {
       center.style.left = effect.x * 100 / width + '%'
@@ -245,12 +250,12 @@ window.createStudio = function createStudio(container) {
 
   const openTab = name => container.dataset.tab = name
 
-  function sync() {
+  function sync(refreshStamps = true) {
     const size = Number(brush.value)
     // Selecting a part opens the tab it came from.
     if (selected && selected !== shown) openTab(selected.kind === 'sfx' ? 'sfx' : 'bubble')
     shown = selected
-    sampleStamps()
+    if (refreshStamps) sampleStamps()
     for (const el of controls) {
       const d = el.dataset
       el.disabled = locked || !!gesture || (d.op === 'undo' && !undo.length) || (d.op === 'redo' && !redo.length)
@@ -278,7 +283,7 @@ window.createStudio = function createStudio(container) {
     find('[data-op=pan]').hidden = !zoomed
     find('[data-op=pan]').setAttribute('aria-pressed', panning)
     paper.classList.toggle('movable', panning || mode === 'select')
-    find('.ink-help').textContent = locked ? '' : panning ? 'ドラッグで表示を移動。「移動」をもう一度押すと編集に戻ります。' : !center.hidden ? '青い点をドラッグして移動。点の上に描くときは「中心点を隠す」。' : selected ? '「小さく」「大きく」か右下の丸で拡縮。ドラッグで移動。'
+    find('.ink-help').textContent = locked ? '' : panning ? 'ドラッグで表示を移動。「移動」をもう一度押すと編集に戻ります。' : mode === 'eyedropper' ? '原稿をタップまたはクリックして色を拾います。' : !center.hidden ? '青い点をドラッグして移動。点の上に描くときは「中心点を隠す」。' : selected ? '「小さく」「大きく」か右下の丸で拡縮。ドラッグで移動。'
       : mode === 'select' ? '擬音や吹き出しをタップして、サイズや文字を変えられます。'
       : mode === 'bucket' ? '線で囲んだ場所をタップして塗ります。'
       : mode === 'gpen' ? 'Gペンは筆圧や描く速さで線の太さが変わります。' : 'セリフや擬音は「選択」で編集できます。'
@@ -303,7 +308,7 @@ window.createStudio = function createStudio(container) {
     revision = 0
     locked = false
     ink = '#151219'
-    mode = lastPen = 'gpen'
+    mode = lastPen = lastPaint = 'gpen'
     openTab('draw')
     brush.value = sizes.gpen
     undo.length = redo.length = 0
@@ -384,7 +389,8 @@ window.createStudio = function createStudio(container) {
   function choose(tool) {
     selected = null
     mode = tool
-    if (mode !== 'select') lastPen = mode
+    if (!['select','eyedropper'].includes(mode)) lastPen = mode
+    if (['gpen','marupen','marker','tone','bucket'].includes(mode)) lastPaint = mode
     if (sizes[mode]) brush.value = sizes[mode]
   }
   function chooseInk(color) {
@@ -404,7 +410,7 @@ window.createStudio = function createStudio(container) {
   }
   brush.oninput = sync
   for (const button of container.querySelectorAll('button[type=button]')) button.onclick = () => {
-    if (locked || gesture) return
+    if (locked || gesture || (dialog.open && button.dataset.mode === 'eyedropper')) return
     lastTap = null
     const { mode:tool, ink:color, op, size, part, sfx, effect:choice, tab } = button.dataset
     if (op === 'pan') panning = !panning
@@ -421,8 +427,14 @@ window.createStudio = function createStudio(container) {
       zoomed = !zoomed
       view.classList.toggle('zoomed', zoomed)
       centerView()
-    } else if (tool) choose(tool)
-    else if (color) chooseInk(color)
+    } else if (tool) {
+      choose(tool)
+      if (tool === 'eyedropper') {
+        renderOverlay()
+        sync(false)
+        return
+      }
+    } else if (color) chooseInk(color)
     else if (size) brush.value = size
     else if (part) return edit(part, null)
     else if (sfx) {
@@ -465,6 +477,23 @@ window.createStudio = function createStudio(container) {
       pressure:e.pressure, time:e.timeStamp, pointerType:e.pointerType
     }
   }
+  // Map the displayed canvas content, excluding borders and padding, to paper pixels.
+  function paperPixel(e) {
+    const rect = paper.getBoundingClientRect()
+    const style = getComputedStyle(paper)
+    const number = name => parseFloat(style[name]) || 0
+    const left = number('borderLeftWidth') + number('paddingLeft')
+    const right = number('borderRightWidth') + number('paddingRight')
+    const top = number('borderTopWidth') + number('paddingTop')
+    const bottom = number('borderBottomWidth') + number('paddingBottom')
+    const boxWidth = number('width') + (style.boxSizing === 'border-box' ? 0 : left + right)
+    const boxHeight = number('height') + (style.boxSizing === 'border-box' ? 0 : top + bottom)
+    if (!rect.width || !rect.height || boxWidth <= left + right || boxHeight <= top + bottom) return null
+    const x = ((e.clientX - rect.left) * boxWidth / rect.width - left) * width / (boxWidth - left - right)
+    const y = ((e.clientY - rect.top) * boxHeight / rect.height - top) * height / (boxHeight - top - bottom)
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x >= width || y >= height) return null
+    return { x:Math.floor(x), y:Math.floor(y) }
+  }
   function hit(item, p) {
     const b = parts.bounds(item)
     return Math.abs(item.x - p.x) <= b.width/2 && Math.abs(item.y - p.y) <= b.height/2
@@ -477,6 +506,15 @@ window.createStudio = function createStudio(container) {
     const start = { id:e.pointerId, p, changed:false }
     if (panning) {
       gesture = { ...start, type:'pan', x:e.clientX + view.scrollLeft, y:e.clientY + view.scrollTop }
+    } else if (mode === 'eyedropper') {
+      const pixel = paperPixel(e)
+      if (!pixel) return
+      e.preventDefault()
+      const rgba = ctx.getImageData(pixel.x, pixel.y, 1, 1).data
+      chooseInk('#' + Array.from(rgba.subarray(0, 3), value => value.toString(16).padStart(2, '0')).join(''))
+      mode = lastPen = lastPaint
+      sync(false)
+      return
     } else if (e.currentTarget === center) {
       gesture = { ...start, type:'center', before:snapshot(false) }
     } else if (mode === 'select') {
