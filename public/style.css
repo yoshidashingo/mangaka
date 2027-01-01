@@ -78,6 +78,8 @@ main > #end { background:white; align-self:center; margin-top:24px; font-size:14
 /* Three characters take no more room than three digits. */
 #work #clock.checking { font-size:16px }
 #clock.checking + span { display:none }
+/* Unpinned on a short screen, the row still has to hold its own backdrop, or that widens the page. */
+@media(max-width:999.98px) and (max-height:480px) { #work .timer { position:relative } }
 #show.hide-reactions .reactions { display:none!important }
 #version {
   position:fixed; right:max(4px,env(safe-area-inset-right)); bottom:max(2px,env(safe-area-inset-bottom));
