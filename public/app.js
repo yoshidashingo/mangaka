@@ -83,6 +83,8 @@ function rememberLayer() {
 }
 if (window.addEventListener) window.addEventListener('pagehide',rememberLayer)
 function resumeMenu() {
+  // A deadline is server time and the device clock can be off, so a draft gets a day of grace.
+  for (const k of savedKeys('mk-draft:')) if (!(readLocal(k)?.expiresAt + 86400000 > Date.now())) writeLocal(k,null)
   let count = 0
   for (const k of savedKeys('mk-seat:')) {
     const saved = readLocal(k)
@@ -118,8 +120,7 @@ function resumeMenu() {
   }
 }
 function sweepRecords() {
-  for (const prefix of ['mk-draft:','mk-warned:'])
-    for (const k of savedKeys(prefix)) if (!readLocal('mk-seat:' + k.slice(prefix.length))) writeLocal(k,null)
+  for (const k of savedKeys('mk-warned:')) if (!readLocal('mk-seat:' + k.slice(10))) writeLocal(k,null)
 }
 function showTransfer({key,until}) {
   const link = new URL(location.href)
@@ -174,6 +175,11 @@ let lastChange = Date.now(), lastPoll = 0, pollTimer, serverOffset = 0
 // again once a request that started after the latest return has corrected it.
 let visits = 0, confirmed = 0
 const clockUnconfirmed = () => confirmed < visits
+// When the request behind serverOffset started, on both clocks.
+let sampled = -Infinity, sampledWall = 0
+// Until the clock is confirmed, a sleep may have gone uncounted by performance.now().
+const uncounted = () => clockUnconfirmed() ?
+  Math.max(0, Date.now() - sampledWall - (performance.now() - sampled)) : 0
 const base = '/api/rooms'
 const path = () => base + '/' + encodeURIComponent(room)
 const studio = window.createStudio($('studio'))
@@ -365,9 +371,10 @@ async function submitAtDeadline(page) {
   } finally { page.sending = false }
 }
 
-function warn(page, seconds) {
-  if (busy || page.submitted || page.frozen || !pending(page)) page.warnUntil = 0
-  else if (!page.warned && seconds <= 30 && !document.hidden && !clockUnconfirmed()) {
+function warn(page) {
+  const left = state.deadline - serverNow() - uncounted()
+  if (busy || page.submitted || page.unsure || page.frozen || !pending(page) || left <= 0) page.warnUntil = 0
+  else if (!page.warned && left <= 30000 && !document.hidden) {
     page.warned = true
     const last = readLocal(warnedKey())
     if (last?.game !== page.game || last.round !== page.round) {
@@ -404,7 +411,7 @@ function clock() {
     text('clock', left)
     $('clock').classList.toggle('checking', clockUnconfirmed())
   }
-  warn(page, seconds)
+  warn(page)
   const locked = busy || !pending(page) || page.frozen || page.restoring
   if ($('submit').disabled !== locked) {
     $('submit').disabled = locked
@@ -680,11 +687,18 @@ function render(s) {
 let cueTimer
 async function refresh() {
   const visit = visits
+  const unsure = sheet?.unsure ? sheet : null
   const started = performance.now()
+  const startedWall = Date.now()
   const res = await api(path())
   const received = performance.now()
   const s = await res.json()
-  if (!state || state.version <= s.version) {
+  // This request left after a submit got no answer, so it tells whether the sheet arrived.
+  if (unsure) unsure.unsure = false
+  // A slow reply must not replace the sample of a request that started after it.
+  if (!state || state.version <= s.version && started >= sampled) {
+    sampled = started
+    sampledWall = startedWall
     serverOffset = Number(res.headers.get('X-Server-Time')) - (started + received) / 2
     confirmed = Math.max(confirmed, visit)
   }
@@ -784,6 +798,8 @@ async function act(action, body = {}) {
     }
     await refresh()
   } catch (err) {
+    // An error of our own means the server answered. Anything else may have reached it.
+    if (action === '/submit' && err.name !== 'Error') sheet.unsure = true
     if (action === '/submit' && (state.phase !== 'draw' || state.round !== body.round ||
         state.submitted[state.seat] || sheet.frozen)) return
     if (!closed) notice(err.name === 'Error' ? err.message : '通信に失敗しました。状態を確認して再試行してください。')

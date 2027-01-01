@@ -473,11 +473,11 @@ async function play(pages, origin, count, newPage) {
       const number = n * (r - 1) + i + 1
       assert.equal(await page.locator('#role').innerText(), count === 3 ? '序破急'[i] : count === 4 ? '起承転結'[number - 1] : number + 'コマ目')
       prompts.add(await page.locator('#prompt').innerText())
-      deadlines.add(await page.locator('#deadline').innerText())
+      deadlines.add(await page.evaluate(() => state.deadline))
       panels[number - 1] = await draw(page, i, r)
     }))
     assert.ok(prompts.size === n && !prompts.has(''))
-    assert.ok(deadlines.size === 1 && !deadlines.has(''))
+    assert.ok(deadlines.size === 1 && !deadlines.has(null))
     if (r === 1) {
       await screenshot(host, prefix + '-draw')
       await screenshot(guest, prefix + '-mobile')

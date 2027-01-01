@@ -466,14 +466,14 @@ for (const skew of [-120000, 0, 120000]) {
   })
 }
 
-test('#8 下書きと警告の記録は、席の期限が切れたら消す', async () => {
+test('#8 下書きは締切の1日後まで残し、警告の記録は席と一緒に消す', async () => {
   const phone = await play()
   await phone.left(30000)
   await phone.show(false)
   const kept = () => Object.keys(phone.stored).filter(key => /^mk-(draft|warned):/.test(key)).length
   await reopen(phone, {session:{}})
   assert.equal(kept(), 2)
-  await reopen(phone, {session:{}, at:phone.view.expiresAt})
+  await reopen(phone, {session:{}, at:roundEnd + 86400000})
   assert.equal(kept(), 0)
 })
 
@@ -582,7 +582,7 @@ test('#8 タブを隠している間に30秒を切ったら、再表示したと
   await phone.left(20000)
   assert.equal(phone.warning(), '')
   await phone.show(true)
-  assert.equal(phone.warning(), '')
+  assert.equal(phone.warning(), '残り30秒！')
   await phone.tick()
   assert.equal(phone.clock(), '20')
   assert.equal(phone.warning(), '残り30秒！')
@@ -591,7 +591,7 @@ test('#8 タブを隠している間に30秒を切ったら、再表示したと
 })
 
 for (const [sleep, clock, warning] of [[10000, '15', '残り30秒！'], [60000, '0', '']]) {
-  test('#8 端末が' + sleep / 1000 + '秒眠って時計が止まっても、残り30秒は時刻を補正してから判断する', async () => {
+  test('#8 端末が' + sleep / 1000 + '秒眠って時計が止まったら、締切を過ぎた分には残り30秒を出さない', async () => {
     const phone = await play()
     await phone.left(35000)
     await phone.show(false)
@@ -601,7 +601,8 @@ for (const [sleep, clock, warning] of [[10000, '15', '残り30秒！'], [60000, 
     await phone.show(true)
     await phone.tick()
     assert.equal(phone.clock(), '確認中')
-    assert.equal(phone.warning(), '')
+    // The page cannot reach the server. It goes by the time that passed on either clock.
+    assert.equal(phone.warning(), warning)
     phone.online = true
     await phone.tick()
     assert.equal(phone.clock(), clock)
@@ -664,4 +665,18 @@ test('#8 作画画面に時刻で表す締切を出さない', async () => {
   const [warning] = work.match(/<[^>]+id="timeWarning"[^>]*>/)
   assert.match(warning, /role="status"/)
   assert.match(warning, /\shidden[\s>]/)
+})
+
+test('#8 脱稿の応答が失われたら、状態を取り直すまで残り30秒を出さない', async () => {
+  const phone = await play()
+  await phone.left(40000)
+  phone.online = false
+  await phone.node('submit').onclick()
+  await phone.left(30000)
+  assert.equal(phone.warning(), '')
+  // It did not arrive after all: the next status reply says so, and the warning is still owed.
+  phone.online = true
+  await phone.tick()
+  await phone.tick()
+  assert.equal(phone.warning(), '残り30秒！')
 })
