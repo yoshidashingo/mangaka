@@ -366,7 +366,7 @@ async function submitAtDeadline(page) {
 
 // Shown once to each seat in a round. A hidden tab shows nothing, so it waits for the return.
 function warn(page, seconds) {
-  if (busy || page.frozen || !pending(page)) page.warnUntil = 0
+  if (busy || page.submitted || page.frozen || !pending(page)) page.warnUntil = 0
   else if (!page.warned && seconds <= 30 && !document.hidden) {
     page.warned = true
     const last = readLocal(warnedKey())
@@ -758,6 +758,7 @@ async function act(action, body = {}) {
       return
     }
     const game = state.game
+    const page = sheet
     if (action === '/roll') {
       const cards = $('cards').children
       const n = 12 + Math.floor(Math.random()*6)
@@ -772,6 +773,7 @@ async function act(action, body = {}) {
       return themeCards(state)
     }
     const response = await api(path()+action, {...body, game})
+    if (action === '/submit') page.submitted = true
     if (action === '/theme') pick = null
     if (action === '/transfer') showTransfer((await response.json()).transfer)
     if (action === '/depart') return closeRoom(true)

@@ -555,6 +555,18 @@ test('#8 残り30秒の表示中に脱稿したら、送信の完了を待たず
   assert.equal(phone.warning(), '')
 })
 
+test('#8 脱稿が届いたあとの状態取得に失敗しても、残り30秒を出さない', async () => {
+  const phone = await play()
+  await phone.tick()
+  phone.node('submit').onclick()
+  phone.online = false
+  await flush()
+  assert.equal(phone.view.submitted[0], true)
+  await phone.left(30000)
+  assert.equal(phone.clock(), '30')
+  assert.equal(phone.warning(), '')
+})
+
 test('#8 残り30秒の表示中に締切や次の場面になったら消す', async () => {
   const phone = await play({at:roundEnd - 2000})
   await phone.left(1)
