@@ -11,7 +11,6 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
   border-image:linear-gradient(var(--ink) 0 0) fill 0//0 100vw;
 }
 .aux { align-self:flex-end; height:38px; margin-top:-38px; display:flex; align-items:center; gap:8px; color:white; font-size:10px; line-height:1.25 }
-.aux > span { width:86px; text-align:right; word-break:keep-all; font-variant-numeric:tabular-nums }
 #hidePrompt { min-height:32px; padding:2px 7px; font-size:12px; color:white; background:none; border:2px solid white; border-radius:0; box-shadow:none; white-space:nowrap }
 #prompt {
   order:2; margin:8px 5px 4px 0; padding:9px 14px; font-size:17px; font-weight:900; line-height:1.4; text-wrap:balance;
@@ -211,7 +210,6 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
   #role,#round { order:2 }
   #role { background:white; color:var(--ink); padding:1px 10px }
   .aux { order:3; height:auto; margin:0 0 0 auto; align-self:center; gap:12px; font-size:12px }
-  .aux > span { width:auto }
   .timer .left { order:4; margin:0 }
   #clock { color:white; font-size:42px }
   #prompt { grid-area:prompt; margin:0; display:flex; align-items:center; justify-content:center; padding:6px 16px; font-size:clamp(17px,1.75vw,26px); line-height:1.3; text-align:center }

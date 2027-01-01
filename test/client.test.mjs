@@ -133,11 +133,11 @@ function storage(saved) {
     setItem(k,v) { saved[k] = String(v) }, removeItem(k) { delete saved[k] }})
 }
 
-function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localhost', moved = [], session = {}} = {}) {
+function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localhost', moved = [], session = {}, studio = {}, ...globals} = {}) {
   const timeouts = []
   const context = vm.createContext({
     window:{
-      createStudio:() => ({reset() {}, lock() {}, png:() => 'data:image/png;base64,AA', revision:1}),
+      createStudio:() => ({reset() {}, lock() {}, png:() => 'data:image/png;base64,AA', revision:1, ...studio}),
       createScreening:() => ({busy() {}, clear() {}, render() {}}), scrollTo() {}
     },
     document:documentStub(),
@@ -147,7 +147,7 @@ function openApp(fetch, {hash = '#invite=test', stored = {}, hostname = 'localho
     history:{replaceState() {}}, performance:{now:() => 0},
     AbortSignal:{timeout(ms) { assert.ok(ms >= 0); timeouts.push(ms); return {} }},
     setInterval() {}, clearInterval() {}, setTimeout() {}, clearTimeout() {},
-    URL, URLSearchParams, Error, fetch, crypto:globalThis.crypto
+    URL, URLSearchParams, Error, fetch, crypto:globalThis.crypto, ...globals
   })
   try { vm.runInContext(source('app.js'), context) }
   catch (error) {
@@ -390,4 +390,293 @@ test('全角の部屋番号は半角にして受け付け、変換の途中で�
   assert.equal(app.run("$('number').value"), '１２３４　５６７８')
   app.run("$('number').oninput()")
   assert.equal(app.run("$('number').value"), '12345678')
+})
+
+const origin = Date.now(), roundEnd = 120000
+async function play({at = roundEnd - 90000, skew = 0, hidden = false, stored = {}, session = {'manga:r':'{"token":"t"}'}, view = {}} = {}) {
+  const world = {now:at, skew, slept:0, online:true, sent:[], restored:[], stored}
+  world.view = {version:1, phase:'draw', game:1, round:1, seat:0, players:['A','B'], submitted:[false,false], continuing:[false,false],
+    deadline:roundEnd, autoUntil:roundEnd + 5000, expiresAt:86400000, draftSeq:0, panelCount:4, panelOptions:[4,6], theme:{title:'題'}, role:'起', prompt:'指示', ...view}
+  const nodes = {}, timers = [], listeners = []
+  const document = documentStub({hidden, getElementById:id => nodes[id] ??= {...element(), id},
+    addEventListener:(type, listener) => { if (type === 'visibilitychange') listeners.push(listener) }})
+  const answer = (data = {}) => ({ok:true, status:200, json:async () => data, headers:new Map([['X-Server-Time', String(origin + world.now)]])})
+  const epoch = view => ({...view, deadline:origin + view.deadline, autoUntil:origin + view.autoUntil, expiresAt:origin + view.expiresAt})
+  const {run} = openApp(async (url, {method, body} = {}) => {
+    if (!world.online) throw new TypeError('offline')
+    if (method === 'GET' && url === '/api/rooms/r') {
+      const reply = answer(epoch(world.view))
+      if (world.hold) await world.hold
+      return reply
+    }
+    if (method === 'POST') {
+      const action = url.split('/').at(-1)
+      world.sent.push(action)
+      if (action === 'submit') world.view = {...world.view, version:world.view.version + 1, submitted:[true,false]}
+    }
+    return answer()
+  }, {
+    hash:'', stored, session, document,
+    studio:{finishPng:() => 'data:image/png;base64,AA', draft:() => ({raster:'data:image/png;base64,AA', items:['吹き出し']}),
+      restore:(image, draft) => world.restored.push(draft.items[0])},
+    performance:{now:() => world.now - world.slept + 7000},
+    Date:class extends Date { static now() { return origin + world.now + world.skew } },
+    setInterval:tick => timers.push(tick),
+    Blob, atob, createImageBitmap:async () => ({close() {}})
+  })
+  await flush()
+  return Object.assign(world, {
+    node:id => document.getElementById(id),
+    clock:() => String(document.getElementById('clock').textContent),
+    warning:() => document.getElementById('timeWarning').hidden ? '' : document.getElementById('timeWarning').textContent,
+    texts:() => Object.values(nodes).map(node => String(node.textContent)),
+    run,
+    async tick() { for (const tick of timers) tick(); await flush(); for (const tick of timers) tick(); await flush() },
+    async left(ms) { world.now = world.view.deadline - ms; await world.tick() },
+    async show(visible) { document.hidden = !visible; for (const listener of listeners) listener(); await flush() },
+    async update(view) { world.view = {...world.view, version:world.view.version + 1, ...view}; await world.tick() }
+  })
+}
+const reopen = (phone, options) => play({at:phone.now, skew:phone.skew, stored:phone.stored, view:phone.view, ...options})
+
+for (const skew of [-120000, 0, 120000]) {
+  test('#8 端末の時計が' + skew / 1000 + '秒ずれていても、途中で変えても、残り秒数と締切はサーバーの時刻に従う', async () => {
+    const phone = await play({skew})
+    await phone.tick()
+    assert.equal(phone.clock(), '90')
+    phone.skew = -skew || 60000
+    await phone.left(45000)
+    assert.equal(phone.clock(), '45')
+    await phone.left(1)
+    assert.equal(phone.clock(), '1')
+    assert.equal(phone.sent.includes('auto'), false)
+    await phone.left(0)
+    assert.equal(phone.clock(), '0')
+    assert.equal(phone.sent.filter(action => action === 'auto').length, 1)
+  })
+
+  test('#8 端末の時計が' + skew / 1000 + '秒ずれていても、タブを閉じて戻ったときに下書きを復元する', async () => {
+    const phone = await play({skew})
+    await phone.tick()
+    await phone.show(false)
+    const back = await reopen(phone, {session:{}})
+    await back.node('returns').children[0].onclick()
+    await back.tick()
+    assert.deepEqual(back.restored, ['吹き出し'])
+  })
+}
+
+test('#8 下書きは締切の1日後まで残し、警告の記録は席と一緒に消す', async () => {
+  const phone = await play()
+  await phone.left(30000)
+  await phone.show(false)
+  const kept = () => Object.keys(phone.stored).filter(key => /^mk-(draft|warned):/.test(key)).length
+  await reopen(phone, {session:{}})
+  assert.equal(kept(), 2)
+  await reopen(phone, {session:{}, at:roundEnd + 86400000})
+  assert.equal(kept(), 0)
+})
+
+test('#8 残り30秒になったら「残り30秒！」を5秒間だけ表示する', async () => {
+  const phone = await play()
+  await phone.left(30001)
+  assert.equal(phone.warning(), '')
+  await phone.left(30000)
+  assert.equal(phone.warning(), '残り30秒！')
+  await phone.left(25001)
+  assert.equal(phone.warning(), '残り30秒！')
+  await phone.left(25000)
+  assert.equal(phone.warning(), '')
+})
+
+test('#8 残り30秒の表示は1つの回に1度だけで、次の作品と次の回ではまた出す', async () => {
+  let phone = await play()
+  await phone.left(30000)
+  assert.equal(phone.warning(), '残り30秒！')
+  await phone.left(20000)
+  await phone.update({deadline:phone.now + 31000})
+  assert.equal(phone.clock(), '31')
+  await phone.left(29000)
+  assert.equal(phone.warning(), '')
+  await phone.show(false)
+  await phone.show(true)
+  await phone.tick()
+  assert.equal(phone.warning(), '')
+  phone = await reopen(phone)
+  await phone.tick()
+  assert.equal(phone.clock(), '29')
+  assert.equal(phone.warning(), '')
+  for (const next of [{game:2, round:1}, {game:2, round:2}]) {
+    await phone.update({...next, deadline:phone.now + 60000, autoUntil:phone.now + 65000})
+    assert.equal(phone.warning(), '')
+    await phone.left(30000)
+    assert.equal(phone.warning(), '残り30秒！')
+    await phone.left(20000)
+    assert.equal(phone.warning(), '')
+  }
+})
+
+test('#8 保存領域が使えない端末でも、残り30秒の表示は繰り返さない', async () => {
+  const phone = await play()
+  phone.run("localStorage.setItem = () => { throw Error('QuotaExceededError') }")
+  await phone.left(30000)
+  assert.equal(phone.warning(), '残り30秒！')
+  await phone.left(20000)
+  assert.equal(phone.warning(), '')
+})
+
+test('#8 脱稿した人には残り30秒を出さず、30秒を切ってから開いた人には1度出す', async () => {
+  const sent = await play({view:{submitted:[true,false]}})
+  await sent.left(30000)
+  assert.equal(sent.clock(), '30')
+  assert.equal(sent.warning(), '')
+  const late = await play({at:roundEnd - 12000})
+  await late.tick()
+  assert.equal(late.warning(), '残り30秒！')
+  await late.left(7000)
+  assert.equal(late.warning(), '')
+})
+
+test('#8 残り30秒の表示中に脱稿したら、送信の完了を待たずに消す', async () => {
+  const phone = await play()
+  await phone.left(30000)
+  assert.equal(phone.warning(), '残り30秒！')
+  phone.node('submit').onclick()
+  assert.equal(phone.warning(), '')
+  await flush()
+  await phone.left(29000)
+  assert.equal(phone.node('submit').textContent, '脱稿済み')
+  assert.equal(phone.warning(), '')
+})
+
+test('#8 脱稿が届いたあとの状態取得に失敗しても、残り30秒を出さない', async () => {
+  const phone = await play()
+  await phone.tick()
+  phone.node('submit').onclick()
+  phone.online = false
+  await flush()
+  assert.equal(phone.view.submitted[0], true)
+  await phone.left(30000)
+  assert.equal(phone.clock(), '30')
+  assert.equal(phone.warning(), '')
+})
+
+test('#8 残り30秒の表示中に締切や次の場面になったら消す', async () => {
+  const phone = await play({at:roundEnd - 2000})
+  await phone.left(1)
+  assert.equal(phone.warning(), '残り30秒！')
+  await phone.left(0)
+  assert.equal(phone.warning(), '')
+  const other = await play({at:roundEnd - 20000})
+  await other.tick()
+  assert.equal(other.warning(), '残り30秒！')
+  await other.update({phase:'show'})
+  assert.equal(other.warning(), '')
+})
+
+test('#8 タブを隠している間に30秒を切ったら、再表示したときに残り30秒を出す', async () => {
+  const phone = await play()
+  await phone.tick()
+  await phone.show(false)
+  await phone.left(30000)
+  await phone.left(20000)
+  assert.equal(phone.warning(), '')
+  await phone.show(true)
+  assert.equal(phone.warning(), '残り30秒！')
+  await phone.tick()
+  assert.equal(phone.clock(), '20')
+  assert.equal(phone.warning(), '残り30秒！')
+  await phone.left(15000)
+  assert.equal(phone.warning(), '')
+})
+
+for (const [sleep, clock, warning] of [[10000, '15', '残り30秒！'], [60000, '0', '']]) {
+  test('#8 端末が' + sleep / 1000 + '秒眠って時計が止まったら、締切を過ぎた分には残り30秒を出さない', async () => {
+    const phone = await play()
+    await phone.left(35000)
+    await phone.show(false)
+    phone.now += 10000 + sleep
+    phone.slept += sleep
+    phone.online = false
+    await phone.show(true)
+    await phone.tick()
+    assert.equal(phone.clock(), '確認中')
+    // The page cannot reach the server. It goes by the time that passed on either clock.
+    assert.equal(phone.warning(), warning)
+    phone.online = true
+    await phone.tick()
+    assert.equal(phone.clock(), clock)
+    assert.equal(phone.warning(), warning)
+  })
+}
+
+test('#8 タブを再表示したら、次の状態取得が成功するまで「確認中」にする', async () => {
+  const phone = await play()
+  await phone.tick()
+  assert.equal(phone.clock(), '90')
+  await phone.show(false)
+  phone.now += 20000
+  phone.online = false
+  await phone.show(true)
+  assert.equal(phone.clock(), '確認中')
+  await phone.tick()
+  assert.equal(phone.clock(), '確認中')
+  phone.online = true
+  await phone.tick()
+  assert.equal(phone.clock(), '70')
+})
+
+test('#8 タブを隠す前に始めた状態取得が届いても「確認中」のままにする', async () => {
+  const phone = await play()
+  await phone.tick()
+  let release
+  phone.hold = new Promise(done => release = done)
+  await phone.tick()
+  await phone.show(false)
+  await phone.show(true)
+  phone.hold = null
+  release()
+  await flush()
+  phone.run('clock()')
+  assert.equal(phone.clock(), '確認中')
+  await phone.tick()
+  assert.equal(phone.clock(), '90')
+})
+
+test('#8 「確認中」の間も、締切になれば自動提出する', async () => {
+  const phone = await play({at:roundEnd - 1000})
+  await phone.tick()
+  await phone.show(false)
+  phone.hold = new Promise(() => {})
+  await phone.show(true)
+  await phone.left(0)
+  assert.equal(phone.clock(), '確認中')
+  assert.ok(phone.sent.includes('auto'))
+})
+
+test('#8 作画画面に時刻で表す締切を出さない', async () => {
+  const phone = await play()
+  await phone.tick()
+  assert.equal(phone.clock(), '90')
+  assert.deepEqual(phone.texts().filter(text => /\d:\d\d/.test(text)), [])
+  const work = source('index.html').match(/<section id="work"[^]*?<\/section>/)[0]
+  assert.doesNotMatch(work, /締切/)
+  assert.match(work, /<[^>]+id="timeWarning"[^>]*>/)
+  const [warning] = work.match(/<[^>]+id="timeWarning"[^>]*>/)
+  assert.match(warning, /role="status"/)
+  assert.match(warning, /\shidden[\s>]/)
+})
+
+test('#8 脱稿の応答が失われたら、状態を取り直すまで残り30秒を出さない', async () => {
+  const phone = await play()
+  await phone.left(40000)
+  phone.online = false
+  await phone.node('submit').onclick()
+  await phone.left(30000)
+  assert.equal(phone.warning(), '')
+  // It did not arrive after all: the next status reply says so, and the warning is still owed.
+  phone.online = true
+  await phone.tick()
+  await phone.tick()
+  assert.equal(phone.warning(), '残り30秒！')
 })

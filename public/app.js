@@ -66,6 +66,7 @@ const device = readLocal('mk-device') || globalThis.crypto?.randomUUID?.()
 if (device) writeLocal('mk-device', device)
 const resumeKey = () => 'mk-seat:'+room+':'+auth.token
 const draftKey = () => 'mk-draft:'+room+':'+auth.token
+const warnedKey = () => 'mk-warned:'+room+':'+auth.token
 function cacheSeat(s) {
   if (!s.expiresAt || !auth) return
   const info = {room, auth, name:s.players[s.seat], expiresAt:s.expiresAt}
@@ -82,7 +83,8 @@ function rememberLayer() {
 }
 if (window.addEventListener) window.addEventListener('pagehide',rememberLayer)
 function resumeMenu() {
-  for (const k of savedKeys('mk-draft:')) if (!(readLocal(k)?.expiresAt > Date.now())) writeLocal(k,null)
+  // A deadline is server time and the device clock can be off, so a draft gets a day of grace.
+  for (const k of savedKeys('mk-draft:')) if (!(readLocal(k)?.expiresAt + 86400000 > Date.now())) writeLocal(k,null)
   let count = 0
   for (const k of savedKeys('mk-seat:')) {
     const saved = readLocal(k)
@@ -116,6 +118,9 @@ function resumeMenu() {
     $('returns').append(other)
     $('enter').hidden = true
   }
+}
+function sweepRecords() {
+  for (const k of savedKeys('mk-warned:')) if (!readLocal('mk-seat:' + k.slice(10))) writeLocal(k,null)
 }
 function showTransfer({key,until}) {
   const link = new URL(location.href)
@@ -166,6 +171,15 @@ function members(s,replay) {
 }
 let state, busy = false, polling = false, closed = false
 let lastChange = Date.now(), lastPoll = 0, pollTimer, serverOffset = 0
+// A device may stop its monotonic clock while a tab is away. The time left is only shown
+// again once a request that started after the latest return has corrected it.
+let visits = 0, confirmed = 0
+const clockUnconfirmed = () => confirmed < visits
+// When the request behind serverOffset started, on both clocks.
+let sampled = -Infinity, sampledWall = 0
+// Until the clock is confirmed, a sleep may have gone uncounted by performance.now().
+const uncounted = () => clockUnconfirmed() ?
+  Math.max(0, Date.now() - sampledWall - (performance.now() - sampled)) : 0
 const base = '/api/rooms'
 const path = () => base + '/' + encodeURIComponent(room)
 const studio = window.createStudio($('studio'))
@@ -185,6 +199,7 @@ function closeRoom(left = false) {
   if (auth) {
     writeLocal(resumeKey(),null)
     writeLocal(draftKey(),null)
+    writeLocal(warnedKey(),null)
   }
   sessionStorage.removeItem(key())
   $('rules').close()
@@ -356,6 +371,23 @@ async function submitAtDeadline(page) {
   } finally { page.sending = false }
 }
 
+function warn(page) {
+  const left = state.deadline - serverNow() - uncounted()
+  if (busy || page.submitted || page.unsure || page.frozen || !pending(page) || left <= 0) page.warnUntil = 0
+  else if (!page.warned && left <= 30000 && !document.hidden) {
+    page.warned = true
+    const last = readLocal(warnedKey())
+    if (last?.game !== page.game || last.round !== page.round) {
+      writeLocal(warnedKey(),{game:page.game,round:page.round})
+      page.warnUntil = performance.now() + 5000
+      $('timeWarning').hidden = false
+      // Screen readers announce text that changes in a region already on the page.
+      text('timeWarning','残り30秒！')
+    }
+  }
+  $('timeWarning').hidden = !(performance.now() < page.warnUntil)
+}
+
 function clock() {
   if (!closed && state?.phase === 'reading') text('readTime', Math.max(0,Math.ceil((state.readUntil-serverNow())/1000)))
   if (!closed && state?.ballot && !state.ballot.result) {
@@ -366,12 +398,20 @@ function clock() {
       if (!seconds) for (const card of $('cards').children) card.disabled = true
     }
   }
-  if (closed || state?.phase !== 'draw') return
+  if (closed || state?.phase !== 'draw') {
+    $('timeWarning').hidden = true
+    return
+  }
   const page = sheet
   const now = serverNow()
   if (now >= state.deadline) page.frozen = true
   const seconds = page.frozen ? 0 : Math.ceil((state.deadline - now) / 1000)
-  if ($('clock').textContent !== String(seconds)) text('clock', seconds)
+  const left = clockUnconfirmed() ? '確認中' : String(seconds)
+  if ($('clock').textContent !== left) {
+    text('clock', left)
+    $('clock').classList.toggle('checking', clockUnconfirmed())
+  }
+  warn(page)
   const locked = busy || !pending(page) || page.frozen || page.restoring
   if ($('submit').disabled !== locked) {
     $('submit').disabled = locked
@@ -395,6 +435,10 @@ setInterval(clock, 150)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) rememberLayer()
   if (document.hidden && sheet && pending(sheet) && serverNow() < state.deadline) saveDraft(sheet)
+  if (!document.hidden) {
+    visits++
+    clock()
+  }
 })
 
 function ballotPanel(s) {
@@ -627,7 +671,6 @@ function render(s) {
       for (const id of ['role','prompt']) text(id, s[id])
       text('topic', s.theme.title)
       text('round', '第'+s.round+'回 / 全'+(s.panelCount / s.players.length)+'回')
-      text('deadline', new Date(s.deadline).toLocaleTimeString('ja-JP'))
       showPrompt(true)
     }
     const sent = s.submitted[s.seat]
@@ -643,11 +686,22 @@ function render(s) {
 
 let cueTimer
 async function refresh() {
+  const visit = visits
+  const unsure = sheet?.unsure ? sheet : null
   const started = performance.now()
+  const startedWall = Date.now()
   const res = await api(path())
   const received = performance.now()
   const s = await res.json()
-  if (!state || state.version <= s.version) serverOffset = Number(res.headers.get('X-Server-Time')) - (started + received) / 2
+  // This request left after a submit got no answer, so it tells whether the sheet arrived.
+  if (unsure) unsure.unsure = false
+  // A slow reply must not replace the sample of a request that started after it.
+  if (!state || state.version <= s.version && started >= sampled) {
+    sampled = started
+    sampledWall = startedWall
+    serverOffset = Number(res.headers.get('X-Server-Time')) - (started + received) / 2
+    confirmed = Math.max(confirmed, visit)
+  }
   render(s)
   clearTimeout(cueTimer)
   if (!closed && state?.phase === 'reading') {
@@ -718,6 +772,7 @@ async function act(action, body = {}) {
       return
     }
     const game = state.game
+    const page = sheet
     if (action === '/roll') {
       const cards = $('cards').children
       const n = 12 + Math.floor(Math.random()*6)
@@ -732,6 +787,7 @@ async function act(action, body = {}) {
       return themeCards(state)
     }
     const response = await api(path()+action, {...body, game})
+    if (action === '/submit') page.submitted = true
     if (action === '/theme') pick = null
     if (action === '/transfer') showTransfer((await response.json()).transfer)
     if (action === '/depart') return closeRoom(true)
@@ -742,6 +798,8 @@ async function act(action, body = {}) {
     }
     await refresh()
   } catch (err) {
+    // An error of our own means the server answered. Anything else may have reached it.
+    if (action === '/submit' && err.name !== 'Error') sheet.unsure = true
     if (action === '/submit' && (state.phase !== 'draw' || state.round !== body.round ||
         state.submitted[state.seat] || sheet.frozen)) return
     if (!closed) notice(err.name === 'Error' ? err.message : '通信に失敗しました。状態を確認して再試行してください。')
@@ -845,6 +903,7 @@ if (transferKey) {
   text('hint','引き継ぐと移動元の端末では操作できなくなります。')
 } else if (!auth) {
   resumeMenu()
+  sweepRecords()
   if (!room) api('/api/open').then(r=>r.json()).then(({enabled,rooms,reportEmail})=>{
     if (!enabled) return
     $('visibility').hidden = false

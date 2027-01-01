@@ -70,6 +70,13 @@ main > #end { background:white; align-self:center; margin-top:24px; font-size:14
 }
 #readTime { color:var(--red); font-size:1.4em }
 #readPrompt { font-weight:bold; margin:12px 0 0 }
+#timeWarning {
+  position:fixed; top:2px; left:8px; z-index:5; margin:0; padding:2px 12px; pointer-events:none;
+  background:var(--red); color:white; border:2px solid white; font-size:17px; font-weight:900; line-height:1.5; white-space:nowrap;
+}
+#work #clock.checking { font-size:16px }
+#clock.checking + .clockUnit { display:none }
+@media(max-width:999.98px) and (max-height:480px) { #work .timer { position:relative } }
 #show.hide-reactions .reactions { display:none!important }
 #version {
   position:fixed; right:max(4px,env(safe-area-inset-right)); bottom:max(2px,env(safe-area-inset-bottom));
@@ -358,6 +365,8 @@ main:has(#lobby:not([hidden])) { padding-bottom:0 }
   /* A free theme adds a seventh card. Four columns keep it within two rows. */
   #deck:has(button:nth-child(7)) { grid-template-columns:repeat(4,1fr) }
   #deck:has([aria-pressed=true]):has(button:nth-child(7)) { grid-template-columns:1.5fr repeat(4,1fr) }
+  #work #clock.checking { font-size:24px }
+  #timeWarning { top:7px; left:50%; transform:translateX(-50%); font-size:22px }
   #cards .pic { width:auto; height:clamp(90px,min(16.5svh,11vw),190px) }
   #cards button { font-size:14px }
   #cards button[aria-pressed=true] { grid-column:1; grid-row:1/3; display:flex; background:var(--accent) }
