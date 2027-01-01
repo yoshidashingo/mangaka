@@ -77,6 +77,17 @@ main > #end { background:white; align-self:center; margin-top:24px; font-size:14
   background:rgb(255 255 255 / 75%); pointer-events:none;
 }
 #version:empty { display:none }
+/* 「残り30秒！」 floats over the top of the screen, so the sheet never moves under the pen. */
+#work #timeWarning {
+  position:fixed; top:max(8px,env(safe-area-inset-top)); left:0; right:0; z-index:12;
+  width:fit-content; max-width:calc(100% - 16px); margin:0 auto; padding:6px 18px;
+  background:var(--red); color:white; border:3px solid var(--ink); border-radius:4px; box-shadow:4px 4px var(--ink);
+  font-size:clamp(18px,5.5vw,24px); font-weight:900; line-height:1.3; white-space:nowrap; pointer-events:none;
+}
+#hidePrompt { margin-left:auto }
+#work .timer { flex-wrap:wrap }
+/* While the seconds are being confirmed, #clock reads 「確認中」 on its own. */
+.left:has(#clock[data-checking=true]) .unit { display:none }
 
 /* Version 3: parts shared by the entry, lobby and theme screens. Icons are drawn
    here or inline in the page, because the CSP also refuses data: images. */

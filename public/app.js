@@ -66,6 +66,7 @@ const device = readLocal('mk-device') || globalThis.crypto?.randomUUID?.()
 if (device) writeLocal('mk-device', device)
 const resumeKey = () => 'mk-seat:'+room+':'+auth.token
 const draftKey = () => 'mk-draft:'+room+':'+auth.token
+const warnKey = () => 'mk-warned:'+room+':'+auth.token
 function cacheSeat(s) {
   if (!s.expiresAt || !auth) return
   const info = {room, auth, name:s.players[s.seat], expiresAt:s.expiresAt}
@@ -82,7 +83,9 @@ function rememberLayer() {
 }
 if (window.addEventListener) window.addEventListener('pagehide',rememberLayer)
 function resumeMenu() {
-  for (const k of savedKeys('mk-draft:')) if (!(readLocal(k)?.expiresAt > Date.now())) writeLocal(k,null)
+  // The device clock can be minutes off, and server time decides whether a draft is
+  // restored (newSheet). So a draft is only cleared here a day after its deadline.
+  for (const k of savedKeys('mk-draft:')) if (!(readLocal(k)?.expiresAt + 86400000 > Date.now())) writeLocal(k,null)
   let count = 0
   for (const k of savedKeys('mk-seat:')) {
     const saved = readLocal(k)
@@ -91,6 +94,7 @@ function resumeMenu() {
       const tab = 'manga:' + saved?.room
       try { if (JSON.parse(sessionStorage.getItem(tab))?.token === saved.auth.token) sessionStorage.removeItem(tab) } catch {}
       writeLocal(k,null)
+      writeLocal('mk-warned:' + k.slice(8),null)
       continue
     }
     if (room && saved.room !== room) continue
@@ -166,6 +170,8 @@ function members(s,replay) {
 }
 let state, busy = false, polling = false, closed = false
 let lastChange = Date.now(), lastPoll = 0, pollTimer, serverOffset = 0
+// After the tab is shown again, #clock reads 「確認中」 until a request sent since then succeeds.
+let checking = false, tabEpoch = 0
 const base = '/api/rooms'
 const path = () => base + '/' + encodeURIComponent(room)
 const studio = window.createStudio($('studio'))
@@ -185,10 +191,11 @@ function closeRoom(left = false) {
   if (auth) {
     writeLocal(resumeKey(),null)
     writeLocal(draftKey(),null)
+    writeLocal(warnKey(),null)
   }
   sessionStorage.removeItem(key())
   $('rules').close()
-  for (const id of ['entry','lobby','reading','work','show','end','depart']) $(id).hidden = true
+  for (const id of ['entry','lobby','reading','work','show','end','depart','timeWarning']) $(id).hidden = true
   $('left').hidden = !left
   $('ended').hidden = left
   clearTimeout(cueTimer)
@@ -356,6 +363,28 @@ async function submitAtDeadline(page) {
   } finally { page.sending = false }
 }
 
+// 「残り30秒！」 comes once per seat and (game, round), on a visible tab, as soon as the
+// server-time estimate reaches 30 s. 「確認中」 does not hold it back. Its five seconds run
+// on the page's own timer, never on the device clock. No sound and no vibration.
+function showWarning(on) {
+  const el = $('timeWarning')
+  if (el.hidden !== on) return
+  el.hidden = !on
+  el.textContent = on ? '残り30秒！' : ''
+}
+function countdownWarning(page, now) {
+  const live = pending(page) && !page.frozen && !page.handedIn
+  if (!live || !(performance.now() < page.warnEnds)) showWarning(false)
+  if (!live || document.hidden || state.deadline - now > 30000 || page.warned) return
+  page.warned = true
+  // The record outlives a reload, so crossing 30 s again never brings it back.
+  const shown = readLocal(warnKey())
+  if (shown?.game === page.game && shown.round === page.round) return
+  writeLocal(warnKey(), {game:page.game, round:page.round})
+  page.warnEnds = performance.now() + 5000
+  showWarning(true)
+}
+
 function clock() {
   if (!closed && state?.phase === 'reading') text('readTime', Math.max(0,Math.ceil((state.readUntil-serverNow())/1000)))
   if (!closed && state?.ballot && !state.ballot.result) {
@@ -366,12 +395,16 @@ function clock() {
       if (!seconds) for (const card of $('cards').children) card.disabled = true
     }
   }
-  if (closed || state?.phase !== 'draw') return
+  if (closed || state?.phase !== 'draw') return showWarning(false)
   const page = sheet
   const now = serverNow()
   if (now >= state.deadline) page.frozen = true
   const seconds = page.frozen ? 0 : Math.ceil((state.deadline - now) / 1000)
-  if ($('clock').textContent !== String(seconds)) text('clock', seconds)
+  // Only this label waits for a fresh reply. Freezing and submitting go on as before.
+  const label = checking ? '確認中' : String(seconds)
+  if ($('clock').textContent !== label) text('clock', label)
+  if ($('clock').dataset.checking !== String(checking)) $('clock').dataset.checking = String(checking)
+  countdownWarning(page, now)
   const locked = busy || !pending(page) || page.frozen || page.restoring
   if ($('submit').disabled !== locked) {
     $('submit').disabled = locked
@@ -393,6 +426,12 @@ function clock() {
 }
 setInterval(clock, 150)
 document.addEventListener('visibilitychange', () => {
+  // A reply to a request sent before this may have waited through a sleep (refresh).
+  tabEpoch++
+  if (!document.hidden) {
+    checking = true
+    clock()
+  }
   if (document.hidden) rememberLayer()
   if (document.hidden && sheet && pending(sheet) && serverNow() < state.deadline) saveDraft(sheet)
 })
@@ -627,7 +666,6 @@ function render(s) {
       for (const id of ['role','prompt']) text(id, s[id])
       text('topic', s.theme.title)
       text('round', '第'+s.round+'回 / 全'+(s.panelCount / s.players.length)+'回')
-      text('deadline', new Date(s.deadline).toLocaleTimeString('ja-JP'))
       showPrompt(true)
     }
     const sent = s.submitted[s.seat]
@@ -643,12 +681,20 @@ function render(s) {
 
 let cueTimer
 async function refresh() {
+  const epoch = tabEpoch
   const started = performance.now()
   const res = await api(path())
   const received = performance.now()
   const s = await res.json()
-  if (!state || state.version <= s.version) serverOffset = Number(res.headers.get('X-Server-Time')) - (started + received) / 2
+  const at = Number(res.headers.get('X-Server-Time') || NaN)
+  const current = Number.isFinite(at) && (!state || state.version <= s.version)
+  // A reply to a request sent before the tab was last hidden or shown may have waited
+  // through a sleep. Unless it is the first, it neither sets the offset nor ends 「確認中」.
+  const fresh = current && epoch === tabEpoch
+  if (fresh || current && !state) serverOffset = at - (started + received) / 2
+  if (fresh) checking = false
   render(s)
+  if (fresh) clock()
   clearTimeout(cueTimer)
   if (!closed && state?.phase === 'reading') {
     cueTimer = setTimeout(poll, Math.max(100, state.readUntil-serverNow()+25))
@@ -732,6 +778,8 @@ async function act(action, body = {}) {
       return themeCards(state)
     }
     const response = await api(path()+action, {...body, game})
+    // The Worker took the sheet: no 「残り30秒！」 even if the next status check fails.
+    if (action === '/submit' && sheet?.game === game && sheet.round === body.round) sheet.handedIn = true
     if (action === '/theme') pick = null
     if (action === '/transfer') showTransfer((await response.json()).transfer)
     if (action === '/depart') return closeRoom(true)
