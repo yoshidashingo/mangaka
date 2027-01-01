@@ -629,7 +629,6 @@ function render(s) {
       for (const id of ['role','prompt']) text(id, s[id])
       text('topic', s.theme.title)
       text('round', '第'+s.round+'回 / 全'+(s.panelCount / s.players.length)+'回')
-      text('deadline', new Date(s.deadline).toLocaleTimeString('ja-JP'))
       showPrompt(true)
     }
     const sent = s.submitted[s.seat]
