@@ -82,7 +82,6 @@ function rememberLayer() {
 }
 if (window.addEventListener) window.addEventListener('pagehide',rememberLayer)
 function resumeMenu() {
-  for (const k of savedKeys('mk-draft:')) if (!(readLocal(k)?.expiresAt > Date.now())) writeLocal(k,null)
   let count = 0
   for (const k of savedKeys('mk-seat:')) {
     const saved = readLocal(k)
@@ -105,6 +104,9 @@ function resumeMenu() {
     $('returns').append(b)
     count++
   }
+  // A draft lasts as long as its seat. A drawing deadline is server time, so a device
+  // clock that runs fast must not decide that a draft is over.
+  for (const k of savedKeys('mk-draft:')) if (!readLocal('mk-seat:' + k.slice(9))) writeLocal(k,null)
   if (count) {
     const other = document.createElement('button')
     other.textContent = '別の人として参加する'
