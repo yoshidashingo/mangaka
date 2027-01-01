@@ -392,9 +392,6 @@ test('全角の部屋番号は半角にして受け付け、変換の途中で�
   assert.equal(app.run("$('number').value"), '12345678')
 })
 
-// #8: one seat in a drawing round. Times are milliseconds on the server's clock, which starts
-// at zero here; `skew` is how far the device's own clock is off. The page is driven only by
-// its timers, its buttons, the tab being hidden or shown, and what the server answers.
 const origin = Date.now(), roundEnd = 120000
 async function play({at = roundEnd - 90000, skew = 0, hidden = false, stored = {}, session = {'manga:r':'{"token":"t"}'}, view = {}} = {}) {
   const world = {now:at, skew, slept:0, online:true, sent:[], restored:[], stored}
@@ -404,7 +401,6 @@ async function play({at = roundEnd - 90000, skew = 0, hidden = false, stored = {
   const document = documentStub({hidden, getElementById:id => nodes[id] ??= {...element(), id},
     addEventListener:(type, listener) => { if (type === 'visibilitychange') listeners.push(listener) }})
   const answer = (data = {}) => ({ok:true, status:200, json:async () => data, headers:new Map([['X-Server-Time', String(origin + world.now)]])})
-  // The page sees real epoch times; only this function turns them from and into the small numbers above.
   const epoch = view => ({...view, deadline:origin + view.deadline, autoUntil:origin + view.autoUntil, expiresAt:origin + view.expiresAt})
   const {run} = openApp(async (url, {method, body} = {}) => {
     if (!world.online) throw new TypeError('offline')
@@ -441,7 +437,6 @@ async function play({at = roundEnd - 90000, skew = 0, hidden = false, stored = {
     async update(view) { world.view = {...world.view, version:world.view.version + 1, ...view}; await world.tick() }
   })
 }
-// The same browser opens the room again. What it stored is still there.
 const reopen = (phone, options) => play({at:phone.now, skew:phone.skew, stored:phone.stored, view:phone.view, ...options})
 
 for (const skew of [-120000, 0, 120000]) {
@@ -499,7 +494,6 @@ test('#8 残り30秒の表示は1つの回に1度だけで、次の作品と次�
   await phone.left(30000)
   assert.equal(phone.warning(), '残り30秒！')
   await phone.left(20000)
-  // A correction puts the time left back above 30 seconds, and it runs down again.
   await phone.update({deadline:phone.now + 31000})
   assert.equal(phone.clock(), '31')
   await phone.left(29000)

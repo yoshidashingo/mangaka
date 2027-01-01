@@ -105,10 +105,6 @@ function resumeMenu() {
     $('returns').append(b)
     count++
   }
-  // These last as long as their seat. A drawing deadline is server time, so a device
-  // clock that runs fast must not decide that a draft is over.
-  for (const prefix of ['mk-draft:','mk-warned:'])
-    for (const k of savedKeys(prefix)) if (!readLocal('mk-seat:' + k.slice(prefix.length))) writeLocal(k,null)
   if (count) {
     const other = document.createElement('button')
     other.textContent = '別の人として参加する'
@@ -120,6 +116,10 @@ function resumeMenu() {
     $('returns').append(other)
     $('enter').hidden = true
   }
+}
+function sweepRecords() {
+  for (const prefix of ['mk-draft:','mk-warned:'])
+    for (const k of savedKeys(prefix)) if (!readLocal('mk-seat:' + k.slice(prefix.length))) writeLocal(k,null)
 }
 function showTransfer({key,until}) {
   const link = new URL(location.href)
@@ -365,7 +365,6 @@ async function submitAtDeadline(page) {
   } finally { page.sending = false }
 }
 
-// Shown once to each seat in a round. A hidden tab shows nothing, so it waits for the return.
 function warn(page, seconds) {
   if (busy || page.submitted || page.frozen || !pending(page)) page.warnUntil = 0
   else if (!page.warned && seconds <= 30 && !document.hidden && !clockUnconfirmed()) {
@@ -888,6 +887,7 @@ if (transferKey) {
   text('hint','引き継ぐと移動元の端末では操作できなくなります。')
 } else if (!auth) {
   resumeMenu()
+  sweepRecords()
   if (!room) api('/api/open').then(r=>r.json()).then(({enabled,rooms,reportEmail})=>{
     if (!enabled) return
     $('visibility').hidden = false

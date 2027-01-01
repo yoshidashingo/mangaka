@@ -70,15 +70,12 @@ main > #end { background:white; align-self:center; margin-top:24px; font-size:14
 }
 #readTime { color:var(--red); font-size:1.4em }
 #readPrompt { font-weight:bold; margin:12px 0 0 }
-/* Over the left end of the top row: always in view, clear of the clock and the paper. */
 #timeWarning {
   position:fixed; top:2px; left:8px; z-index:5; margin:0; padding:2px 12px; pointer-events:none;
   background:var(--red); color:white; border:2px solid white; font-size:17px; font-weight:900; line-height:1.5; white-space:nowrap;
 }
-/* Three characters take no more room than three digits. */
 #work #clock.checking { font-size:16px }
-#clock.checking + span { display:none }
-/* Unpinned on a short screen, the row still has to hold its own backdrop, or that widens the page. */
+#clock.checking + .clockUnit { display:none }
 @media(max-width:999.98px) and (max-height:480px) { #work .timer { position:relative } }
 #show.hide-reactions .reactions { display:none!important }
 #version {
