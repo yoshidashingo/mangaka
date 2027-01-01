@@ -66,6 +66,7 @@ const device = readLocal('mk-device') || globalThis.crypto?.randomUUID?.()
 if (device) writeLocal('mk-device', device)
 const resumeKey = () => 'mk-seat:'+room+':'+auth.token
 const draftKey = () => 'mk-draft:'+room+':'+auth.token
+const warnedKey = () => 'mk-warned:'+room+':'+auth.token
 function cacheSeat(s) {
   if (!s.expiresAt || !auth) return
   const info = {room, auth, name:s.players[s.seat], expiresAt:s.expiresAt}
@@ -104,9 +105,10 @@ function resumeMenu() {
     $('returns').append(b)
     count++
   }
-  // A draft lasts as long as its seat. A drawing deadline is server time, so a device
+  // These last as long as their seat. A drawing deadline is server time, so a device
   // clock that runs fast must not decide that a draft is over.
-  for (const k of savedKeys('mk-draft:')) if (!readLocal('mk-seat:' + k.slice(9))) writeLocal(k,null)
+  for (const prefix of ['mk-draft:','mk-warned:'])
+    for (const k of savedKeys(prefix)) if (!readLocal('mk-seat:' + k.slice(prefix.length))) writeLocal(k,null)
   if (count) {
     const other = document.createElement('button')
     other.textContent = '別の人として参加する'
@@ -190,6 +192,7 @@ function closeRoom(left = false) {
   if (auth) {
     writeLocal(resumeKey(),null)
     writeLocal(draftKey(),null)
+    writeLocal(warnedKey(),null)
   }
   sessionStorage.removeItem(key())
   $('rules').close()
@@ -361,6 +364,23 @@ async function submitAtDeadline(page) {
   } finally { page.sending = false }
 }
 
+// Shown once to each seat in a round. A hidden tab shows nothing, so it waits for the return.
+function warn(page, seconds) {
+  if (busy || page.frozen || !pending(page)) page.warnUntil = 0
+  else if (!page.warned && seconds <= 30 && !document.hidden) {
+    page.warned = true
+    const last = readLocal(warnedKey())
+    if (last?.game !== page.game || last.round !== page.round) {
+      writeLocal(warnedKey(),{game:page.game,round:page.round})
+      page.warnUntil = performance.now() + 5000
+      $('timeWarning').hidden = false
+      // Screen readers announce text that changes in a region already on the page.
+      text('timeWarning','残り30秒！')
+    }
+  }
+  $('timeWarning').hidden = !(performance.now() < page.warnUntil)
+}
+
 function clock() {
   if (!closed && state?.phase === 'reading') text('readTime', Math.max(0,Math.ceil((state.readUntil-serverNow())/1000)))
   if (!closed && state?.ballot && !state.ballot.result) {
@@ -371,7 +391,10 @@ function clock() {
       if (!seconds) for (const card of $('cards').children) card.disabled = true
     }
   }
-  if (closed || state?.phase !== 'draw') return
+  if (closed || state?.phase !== 'draw') {
+    $('timeWarning').hidden = true
+    return
+  }
   const page = sheet
   const now = serverNow()
   if (now >= state.deadline) page.frozen = true
@@ -381,6 +404,7 @@ function clock() {
     text('clock', left)
     $('clock').classList.toggle('checking', confirmed < visits)
   }
+  warn(page, seconds)
   const locked = busy || !pending(page) || page.frozen || page.restoring
   if ($('submit').disabled !== locked) {
     $('submit').disabled = locked
