@@ -2,7 +2,7 @@ import { panelOptions, planPanels } from './panel-plan.mjs'
 
 // The number testers see. Raise it (with package.json) for every release, and
 // record the commit and Worker version it went out as in docs/deployment.md.
-const release = '0.0.5'
+const release = '0.0.6'
 
 const reactions = ['👍','👏','😆']
 const presets = [
