@@ -3,9 +3,7 @@
   "version": "0.0.6",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.19.0"
-  },
+  "engines": { "node": ">=22.19.0" },
   "scripts": {
     "preflight": "node scripts/preflight.mjs",
     "test": "node --test test/client.test.mjs test/expiry.test.mjs test/panel-plan.test.mjs test/studio.test.mjs test/markup.test.mjs test/codekb.test.mjs && node scripts/check-local.mjs"
