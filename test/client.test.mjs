@@ -397,7 +397,7 @@ test('全角の部屋番号は半角にして受け付け、変換の途中で�
 // its timers, its buttons, the tab being hidden or shown, and what the server answers.
 const origin = Date.now(), roundEnd = 120000
 async function play({at = roundEnd - 90000, skew = 0, hidden = false, stored = {}, session = {'manga:r':'{"token":"t"}'}, view = {}} = {}) {
-  const world = {now:at, skew, online:true, sent:[], restored:[], stored}
+  const world = {now:at, skew, slept:0, online:true, sent:[], restored:[], stored}
   world.view = {version:1, phase:'draw', game:1, round:1, seat:0, players:['A','B'], submitted:[false,false], continuing:[false,false],
     deadline:roundEnd, autoUntil:roundEnd + 5000, expiresAt:86400000, draftSeq:0, panelCount:4, panelOptions:[4,6], theme:{title:'題'}, role:'起', prompt:'指示', ...view}
   const nodes = {}, timers = [], listeners = []
@@ -423,7 +423,7 @@ async function play({at = roundEnd - 90000, skew = 0, hidden = false, stored = {
     hash:'', stored, session, document,
     studio:{finishPng:() => 'data:image/png;base64,AA', draft:() => ({raster:'data:image/png;base64,AA', items:['吹き出し']}),
       restore:(image, draft) => world.restored.push(draft.items[0])},
-    performance:{now:() => world.now + 7000},
+    performance:{now:() => world.now - world.slept + 7000},
     Date:class extends Date { static now() { return origin + world.now + world.skew } },
     setInterval:tick => timers.push(tick),
     Blob, atob, createImageBitmap:async () => ({close() {}})
@@ -588,10 +588,32 @@ test('#8 タブを隠している間に30秒を切ったら、再表示したと
   await phone.left(20000)
   assert.equal(phone.warning(), '')
   await phone.show(true)
+  assert.equal(phone.warning(), '')
+  await phone.tick()
+  assert.equal(phone.clock(), '20')
   assert.equal(phone.warning(), '残り30秒！')
   await phone.left(15000)
   assert.equal(phone.warning(), '')
 })
+
+for (const [sleep, clock, warning] of [[10000, '15', '残り30秒！'], [60000, '0', '']]) {
+  test('#8 端末が' + sleep / 1000 + '秒眠って時計が止まっても、残り30秒は時刻を補正してから判断する', async () => {
+    const phone = await play()
+    await phone.left(35000)
+    await phone.show(false)
+    phone.now += 10000 + sleep
+    phone.slept += sleep
+    phone.online = false
+    await phone.show(true)
+    await phone.tick()
+    assert.equal(phone.clock(), '確認中')
+    assert.equal(phone.warning(), '')
+    phone.online = true
+    await phone.tick()
+    assert.equal(phone.clock(), clock)
+    assert.equal(phone.warning(), warning)
+  })
+}
 
 test('#8 タブを再表示したら、次の状態取得が成功するまで「確認中」にする', async () => {
   const phone = await play()

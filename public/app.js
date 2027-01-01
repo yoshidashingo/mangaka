@@ -173,6 +173,7 @@ let lastChange = Date.now(), lastPoll = 0, pollTimer, serverOffset = 0
 // A device may stop its monotonic clock while a tab is away. The time left is only shown
 // again once a request that started after the latest return has corrected it.
 let visits = 0, confirmed = 0
+const clockUnconfirmed = () => confirmed < visits
 const base = '/api/rooms'
 const path = () => base + '/' + encodeURIComponent(room)
 const studio = window.createStudio($('studio'))
@@ -367,7 +368,7 @@ async function submitAtDeadline(page) {
 // Shown once to each seat in a round. A hidden tab shows nothing, so it waits for the return.
 function warn(page, seconds) {
   if (busy || page.submitted || page.frozen || !pending(page)) page.warnUntil = 0
-  else if (!page.warned && seconds <= 30 && !document.hidden) {
+  else if (!page.warned && seconds <= 30 && !document.hidden && !clockUnconfirmed()) {
     page.warned = true
     const last = readLocal(warnedKey())
     if (last?.game !== page.game || last.round !== page.round) {
@@ -399,10 +400,10 @@ function clock() {
   const now = serverNow()
   if (now >= state.deadline) page.frozen = true
   const seconds = page.frozen ? 0 : Math.ceil((state.deadline - now) / 1000)
-  const left = confirmed < visits ? '確認中' : String(seconds)
+  const left = clockUnconfirmed() ? '確認中' : String(seconds)
   if ($('clock').textContent !== left) {
     text('clock', left)
-    $('clock').classList.toggle('checking', confirmed < visits)
+    $('clock').classList.toggle('checking', clockUnconfirmed())
   }
   warn(page, seconds)
   const locked = busy || !pending(page) || page.frozen || page.restoring
