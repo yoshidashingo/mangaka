@@ -168,6 +168,9 @@ function members(s,replay) {
 }
 let state, busy = false, polling = false, closed = false
 let lastChange = Date.now(), lastPoll = 0, pollTimer, serverOffset = 0
+// A device may stop its monotonic clock while a tab is away. The time left is only shown
+// again once a request that started after the latest return has corrected it.
+let visits = 0, confirmed = 0
 const base = '/api/rooms'
 const path = () => base + '/' + encodeURIComponent(room)
 const studio = window.createStudio($('studio'))
@@ -373,7 +376,11 @@ function clock() {
   const now = serverNow()
   if (now >= state.deadline) page.frozen = true
   const seconds = page.frozen ? 0 : Math.ceil((state.deadline - now) / 1000)
-  if ($('clock').textContent !== String(seconds)) text('clock', seconds)
+  const left = confirmed < visits ? '確認中' : String(seconds)
+  if ($('clock').textContent !== left) {
+    text('clock', left)
+    $('clock').classList.toggle('checking', confirmed < visits)
+  }
   const locked = busy || !pending(page) || page.frozen || page.restoring
   if ($('submit').disabled !== locked) {
     $('submit').disabled = locked
@@ -397,6 +404,10 @@ setInterval(clock, 150)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) rememberLayer()
   if (document.hidden && sheet && pending(sheet) && serverNow() < state.deadline) saveDraft(sheet)
+  if (!document.hidden) {
+    visits++
+    clock()
+  }
 })
 
 function ballotPanel(s) {
@@ -644,11 +655,15 @@ function render(s) {
 
 let cueTimer
 async function refresh() {
+  const visit = visits
   const started = performance.now()
   const res = await api(path())
   const received = performance.now()
   const s = await res.json()
-  if (!state || state.version <= s.version) serverOffset = Number(res.headers.get('X-Server-Time')) - (started + received) / 2
+  if (!state || state.version <= s.version) {
+    serverOffset = Number(res.headers.get('X-Server-Time')) - (started + received) / 2
+    confirmed = Math.max(confirmed, visit)
+  }
   render(s)
   clearTimeout(cueTimer)
   if (!closed && state?.phase === 'reading') {
