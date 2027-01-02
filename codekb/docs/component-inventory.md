@@ -2,12 +2,60 @@
 
 ## コンポーネント
 
-- **上映・結果表示コンポーネント**: public/screening.js は render(s) を定義し、title、counter、board、stage、controls、sound をコンテナに配置する。public/screening.css には上映画面と結果画面のスタイル区分がある。
+- **public/index.html**: public/index.html は defer 指定で /ink.js、/qr.js、/app.js を読み込む。
+  - 依存先: public/ink.js, public/qr.js, public/app.js
+  - 根拠: [public/index.html:L9-L14](../../public/index.html#L9-L14), [public/index.html:L9-L14](../../public/index.html#L9-L14), [public/index.html:L9-L14](../../public/index.html#L9-L14)
+- **public/app.js**: public/app.js は window.createStudio と window.createScreening を呼び出し、画面要素を渡す。
+  - 依存先: public/studio.js, public/screening.js
+  - 根拠: [public/app.js:L185-L192](../../public/app.js#L185-L192), [public/app.js:L185-L192](../../public/app.js#L185-L192)
+- **src/panel-plan.mjs**: src/panel-plan.mjs は panelOptions と planPanels を公開する。
   - 依存先: なし
-  - 根拠: [public/screening.js:L92-L112](../../public/screening.js#L92-L112), [public/screening.js:L378-L407](../../public/screening.js#L378-L407), [public/screening.css:L25-L47](../../public/screening.css#L25-L47), [public/screening.css:L149-L167](../../public/screening.css#L149-L167)
-- **CIワークフローのCodeKBジョブ**: .github/workflows/codekb.yml には jobs: の定義があり、runner に ubuntu-latest が指定されている。
+  - 根拠: [src/panel-plan.mjs:L1-L7](../../src/panel-plan.mjs#L1-L7), [src/panel-plan.mjs:L9-L33](../../src/panel-plan.mjs#L9-L33)
+- **src/worker.js**: src/worker.js は Wrangler の Worker エントリとして指定され、src/panel-plan.mjs から panelOptions と planPanels を読み込む。
+  - 依存先: src/panel-plan.mjs
+  - 根拠: [wrangler.jsonc:L3](../../wrangler.jsonc#L3), [src/worker.js:L1](../../src/worker.js#L1)
+- **Room**: Room はエクスポートされたクラスで、Durable Object のストレージから SQL を利用する。
   - 依存先: なし
-  - 根拠: [.github/workflows/codekb.yml:L9-L20](../../.github/workflows/codekb.yml#L9-L20), [.github/workflows/codekb.yml:L11-L20](../../.github/workflows/codekb.yml#L11-L20)
-- **上映画面のレスポンシブ配置**: 通常の上映画面では \#scene を縦方向に配置し、幅1000px以上、または幅600px以上かつ高さ520px以下では2列のグリッドに切り替える。
+  - 根拠: [src/worker.js:L260-L293](../../src/worker.js#L260-L293), [src/worker.js:L293-L305](../../src/worker.js#L293-L305)
+- **ROOM**: wrangler.jsonc は ROOM を Room クラスにバインドし、Room の SQLite クラス移行 v1 を宣言する。
+  - 依存先: Room
+  - 根拠: [wrangler.jsonc:L9-L12](../../wrangler.jsonc#L9-L12), [wrangler.jsonc:L12](../../wrangler.jsonc#L12)
+- **ディレクトリとクォータ処理**: 共有ディレクトリ処理は専用名の Room インスタンスに集約され、部屋番号や公開一覧、操作種別ごとのクォータを SQL テーブルで管理する。
+  - 依存先: Room
+  - 根拠: [src/worker.js:L165-L183](../../src/worker.js#L165-L183), [src/worker.js:L212-L227](../../src/worker.js#L212-L227), [src/worker.js:L224-L227](../../src/worker.js#L224-L227)
+- **public/ink.js**: public/ink.js は window.createInk を定義し、begin、move、end、shape、fill を返す。
   - 依存先: なし
-  - 根拠: [public/screening.css:L36](../../public/screening.css#L36), [public/screening.css:L105-L115](../../public/screening.css#L105-L115)
+  - 根拠: [public/ink.js:L2](../../public/ink.js#L2), [public/ink.js:L132](../../public/ink.js#L132)
+- **public/parts.js**: public/parts.js は window.mangaParts を IIFE で定義し、stamps、create、bounds、draw、effect を公開する。
+  - 依存先: なし
+  - 根拠: [public/parts.js:L2](../../public/parts.js#L2), [public/parts.js:L334](../../public/parts.js#L334)
+- **public/studio.js**: public/studio.js の createStudio(container) は作画 UI を生成し、window.mangaParts と window.createInk(layer) を利用する。
+  - 依存先: なし
+  - 根拠: [public/studio.js:L2](../../public/studio.js#L2), [public/studio.js:L39-L65](../../public/studio.js#L39-L65), [public/studio.js:L3](../../public/studio.js#L3), [public/studio.js:L187](../../public/studio.js#L187)
+- **public/screening.js**: public/screening.js は createScreening を定義し、render、clear、busy を持つコントローラーを返す。渡されたコールバックを通じて reveal と load を呼び出す。
+  - 依存先: なし
+  - 根拠: [public/screening.js:L2](../../public/screening.js#L2), [public/screening.js:L508](../../public/screening.js#L508), [public/screening.js:L31](../../public/screening.js#L31), [public/screening.js:L349-L353](../../public/screening.js#L349-L353)
+- **public/qr.js**: public/qr.js は TransferQR の中に QRCode 実装をまとめ、QRCode コンストラクターを返す。
+  - 依存先: なし
+  - 根拠: [public/qr.js:L245](../../public/qr.js#L245), [public/qr.js:L915-L923](../../public/qr.js#L915-L923), [public/qr.js:L1231-L1234](../../public/qr.js#L1231-L1234)
+- **public/style.css**: public/style.css は共通ページのスタイルを含み、狭い画面向けのルールと幅 1000px からのデスクトップ用レイアウトを定義する。
+  - 依存先: なし
+  - 根拠: [public/style.css:L126-L130](../../public/style.css#L126-L130), [public/style.css:L179-L184](../../public/style.css#L179-L184), [public/style.css:L269-L274](../../public/style.css#L269-L274), [public/style.css:L57-L60](../../public/style.css#L57-L60), [public/style.css:L306-L312](../../public/style.css#L306-L312), [public/style.css:L318-L323](../../public/style.css#L318-L323)
+- **public/studio.css**: public/studio.css は作画画面と描画ツールのレイアウトを定義する。
+  - 依存先: なし
+  - 根拠: [public/studio.css:L1-L5](../../public/studio.css#L1-L5), [public/studio.css:L52-L57](../../public/studio.css#L52-L57)
+- **public/screening.css**: public/screening.css は上映画面と結果画面のレイアウト、リアクション、コマ一覧などをスタイルする。
+  - 依存先: なし
+  - 根拠: [public/screening.css:L25-L29](../../public/screening.css#L25-L29), [public/screening.css:L19-L23](../../public/screening.css#L19-L23), [public/screening.css:L74-L88](../../public/screening.css#L74-L88), [public/screening.css:L149-L156](../../public/screening.css#L149-L156), [public/screening.css:L161-L168](../../public/screening.css#L161-L168)
+- **demo/practice.html**: demo/practice.html は画面マークアップ、CSS、JavaScriptを含む単一ファイルで、別タブ同期、ラウンド進行、PNGダウンロード、作品の自動保存処理を記述し、DB\_NAME・STORE\_NAME・ASSET\_STORE 定数を定義する。
+  - 依存先: なし
+  - 根拠: [demo/practice.html:L1-L6](../../demo/practice.html#L1-L6), [demo/practice.html:L1951](../../demo/practice.html#L1951), [demo/practice.html:L3767-L3772](../../demo/practice.html#L3767-L3772), [demo/practice.html:L4238-L4247](../../demo/practice.html#L4238-L4247), [demo/practice.html:L5301-L5303](../../demo/practice.html#L5301-L5303), [demo/practice.html:L5455-L5462](../../demo/practice.html#L5455-L5462), [demo/practice.html:L5487-L5502](../../demo/practice.html#L5487-L5502)
+- **reference/mangaka\_ni\_narou.html**: reference/mangaka\_ni\_narou.html は HTML 文書内に CSS と JavaScript を含み、タイトル画面、作画スタジオ、素材切り出しのモーダルがある。
+  - 依存先: なし
+  - 根拠: [reference/mangaka\_ni\_narou.html:L1-L6](../../reference/mangaka_ni_narou.html#L1-L6), [reference/mangaka\_ni\_narou.html:L1948-L1950](../../reference/mangaka_ni_narou.html#L1948-L1950), [reference/mangaka\_ni\_narou.html:L1451-L1453](../../reference/mangaka_ni_narou.html#L1451-L1453), [reference/mangaka\_ni\_narou.html:L1583-L1600](../../reference/mangaka_ni_narou.html#L1583-L1600), [reference/mangaka\_ni\_narou.html:L1786-L1788](../../reference/mangaka_ni_narou.html#L1786-L1788)
+- **demo/practice.html 素材カスタマイズ機能**: 素材カスタマイズ機能は、ロゴや背景画像を適用し、キャラクター・お題・バッジの画像シートを透過処理付きで分割する。分割した個別パーツはPNGで保存できる。
+  - 依存先: demo/practice.html
+  - 根拠: [demo/practice.html:L2642-L2721](../../demo/practice.html#L2642-L2721), [demo/practice.html:L2815-L2846](../../demo/practice.html#L2815-L2846), [demo/practice.html:L2854-L2884](../../demo/practice.html#L2854-L2884), [demo/practice.html:L2905-L2938](../../demo/practice.html#L2905-L2938)
+- **demo/practice.html 音響エンジン**: 音響エンジンはBGM・効果音・ペン音の各バスとマスターコンプレッサーを作り、一部の効果音を再生するとBGMを一時的に下げる。
+  - 依存先: demo/practice.html
+  - 根拠: [demo/practice.html:L2168-L2192](../../demo/practice.html#L2168-L2192), [demo/practice.html:L2197-L2206](../../demo/practice.html#L2197-L2206), [demo/practice.html:L2444-L2446](../../demo/practice.html#L2444-L2446)
