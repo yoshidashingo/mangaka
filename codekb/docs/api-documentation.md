@@ -2,46 +2,46 @@
 
 ## 外部API
 
-- **Gemini API（デモ）**: `demo/practice.html`の`generateDynamicTheme`はキーワードとAPIキーを読み、Google Generative Language APIの`gemini-2.5-flash:generateContent`へPOSTします。プロンプトはJSON形式のテーマデータを求めます。
-  - 根拠: [demo/practice.html:L3669-L3689](../../demo/practice.html#L3669-L3689), [demo/practice.html:L3680-L3695](../../demo/practice.html#L3680-L3695)
-- **Gemini応答形式**: `reference/mangaka_ni_narou.html`のテーマ生成では、Google Generative Language APIへPOSTし、JSON形式の応答を指定して返却テキストをJSONとして解析します。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L3663-L3669](../../reference/mangaka_ni_narou.html#L3663-L3669), [reference/mangaka\_ni\_narou.html:L3671-L3675](../../reference/mangaka_ni_narou.html#L3671-L3675)
+- **Gemini お題生成**: demo/practice.html はAPIキー入力の値を読み、Google Generative Language API の gemini-2.5-flash:generateContent にリクエストを送り、応答候補のテキストを読み取る。reference/mangaka\_ni\_narou.html も同じエンドポイントを呼び出す。
+  - 根拠: [demo/practice.html:L3671-L3689](../../demo/practice.html#L3671-L3689), [demo/practice.html:L3684-L3695](../../demo/practice.html#L3684-L3695), [demo/practice.html:L3693-L3695](../../demo/practice.html#L3693-L3695), [demo/practice.html:L3705-L3712](../../demo/practice.html#L3705-L3712), [reference/mangaka\_ni\_narou.html:L3657-L3675](../../reference/mangaka_ni_narou.html#L3657-L3675)
+- **ブラウザー標準API**: reference/mangaka\_ni\_narou.html は音響に AudioContext と Web Audio ノード、画像アップロードに FileReader、画像処理に canvas を使う。
+  - 根拠: [reference/mangaka\_ni\_narou.html:L2167-L2193](../../reference/mangaka_ni_narou.html#L2167-L2193), [reference/mangaka\_ni\_narou.html:L2802-L2809](../../reference/mangaka_ni_narou.html#L2802-L2809), [reference/mangaka\_ni\_narou.html:L2641-L2646](../../reference/mangaka_ni_narou.html#L2641-L2646)
 
 ## 内部API
 
-- **Worker内部API**: WorkerとRoomの間では、`https://internal/`配下へPOSTし、`X-Number-Join: 1`を付けます。Room側の内部ルーティングには`quota`、`list`、`lookup`、`reserve`のパスがあります。
-  - 根拠: [src/worker.js:L171-L179](../../src/worker.js#L171-L179), [src/worker.js:L370-L385](../../src/worker.js#L370-L385)
-- **上映コンポーネントAPI**: `window.createScreening(container, options)`は`load`、`reveal`、`resume`、`notice`、`now`、`like`、`protect`のコールバックと`exits`を受け取り、`render`、`clear`、`saving` getter、`busy(value)`を返します。
-  - 根拠: [public/screening.js:L2](../../public/screening.js#L2), [public/screening.js:L508](../../public/screening.js#L508)
-- **漫画パーツAPI**: `window.mangaParts`は`stamps`、`create(kind, text, x, y)`、`bounds`、`draw`、`effect`を公開します。
-  - 根拠: [public/parts.js:L32-L36](../../public/parts.js#L32-L36), [public/parts.js:L334](../../public/parts.js#L334)
-- **上映処理の接続**: `public/app.js`は`createScreening`に、部屋APIからのコマ画像取得、保存中の保護、リアクション、公開、続行の処理をコールバックとして渡します。
-  - 根拠: [public/app.js:L172-L179](../../public/app.js#L172-L179)
-- **ライブ同期イベント**: `broadcastSyncState`はライブ絵文字に`live_emoji`と`{ emoji }`、弾幕コメントに`live_danmaku`と`{ text }`を渡して呼び出されます。
-  - 根拠: [demo/practice.html:L3037-L3046](../../demo/practice.html#L3037-L3046), [demo/practice.html:L3048-L3068](../../demo/practice.html#L3048-L3068)
-- **スタジオの下書きと画像**: `createStudio`の`draft()`は編集中またはロック中なら`null`を返し、`load(image)`は画像寸法が原稿キャンバスと異なる場合に例外を投げます。
-  - 根拠: [public/studio.js:L641-L644](../../public/studio.js#L641-L644), [public/studio.js:L655-L663](../../public/studio.js#L655-L663)
-- **漫画パーツAPIの効果描画**: 漫画パーツAPIの effect(ctx, mode, x, y, color) は、xとyの既定値をキャンバス中央、colorの既定値を黒にする。modeがnoneなら描画せず、speedは放射状のグラデーションを使った横線、focusは三角形の放射線を描く。
-  - 根拠: [public/parts.js:L4](../../public/parts.js#L4), [public/parts.js:L291-L331](../../public/parts.js#L291-L331)
-- **スタジオ内部API**: `createStudio()` が返す内部APIでは、`restore(image, draft)` が画像を読み込んで `draft.items` と `draft.effect` を復元し、`revision` を増やします。`revision` getter は現在の値を返します。`lock(value)` は `true` のとき進行中の操作を確定してダイアログを閉じ、ロック状態を更新して再描画・同期します。`png()` はPNGデータURLを返し、`finishPng()` は操作を確定してからPNGデータURLを返します。
-  - 根拠: [public/studio.js:L639-L654](../../public/studio.js#L639-L654), [public/studio.js:L665-L679](../../public/studio.js#L665-L679)
-- **Room内部のassignとsummary**: Roomの内部`/assign`ルートは部屋の番号を保存し、`/summary`ルートは公開中のロビーについて番号、参加人数、経過時間を返します。
-  - 根拠: [src/worker.js:L374-L380](../../src/worker.js#L374-L380), [src/worker.js:L382-L385](../../src/worker.js#L382-L385)
+- **オンライン版 API クライアント**: public/app.js の api() は JSON ヘッダーと X-Mangaka-Credits を付け、認証情報があれば Authorization に Bearer token を設定する。本文があるリクエストは POST、ないリクエストは GET にする。
+  - 根拠: [public/app.js:L215-L220](../../public/app.js#L215-L220), [public/app.js:L215-L220](../../public/app.js#L215-L220), [public/app.js:L215-L220](../../public/app.js#L215-L220)
+- **ブラウザー内部API**: ブラウザー内では public/parts.js が window.mangaParts、public/screening.js が window.createScreening、public/qr.js が TransferQR を宣言する。
+  - 根拠: [public/parts.js:L2](../../public/parts.js#L2), [public/screening.js:L2](../../public/screening.js#L2), [public/qr.js:L245](../../public/qr.js#L245), [public/qr.js:L1234](../../public/qr.js#L1234)
+- **createScreening**: public/screening.js の createScreening は container と load、reveal、resume、notice、now、like、protect、exits を受け取る。load は index と game を受け取り、その戻り値を Blob として扱い、like はコマ番号とリアクション文字列を受け取る。
+  - 根拠: [public/screening.js:L2](../../public/screening.js#L2), [public/screening.js:L64](../../public/screening.js#L64), [public/screening.js:L349-L353](../../public/screening.js#L349-L353)
+- **Studio API and collaborators**: public/studio.js は window.createInk(layer) を呼び出し、返すオブジェクトに reset と draft を含める。
+  - 根拠: [public/studio.js:L187](../../public/studio.js#L187), [public/studio.js:L639-L640](../../public/studio.js#L639-L640), [public/studio.js:L641-L679](../../public/studio.js#L641-L679)
+- **内部関数の呼び出し方**: reference/mangaka\_ni\_narou.html は素材保存で persistPartToDB、同期イベントで broadcastSyncState を呼び出す。提示範囲では両関数の定義や契約は確認できない。
+  - 根拠: [reference/mangaka\_ni\_narou.html:L2814-L2826](../../reference/mangaka_ni_narou.html#L2814-L2826), [reference/mangaka\_ni\_narou.html:L3043-L3045](../../reference/mangaka_ni_narou.html#L3043-L3045)
+- **Worker 内部リクエスト**: src/worker.js は内部向けに https\://internal/ 配下への POST Request を作り、X-Number-Join ヘッダーを付ける。Room 側は quota、list、lookup、reserve に対応するパスを判定する。
+  - 根拠: [src/worker.js:L171-L173](../../src/worker.js#L171-L173), [src/worker.js:L372-L385](../../src/worker.js#L372-L385)
 
 ## エンドポイント
 
-- **APIルート一覧**: デプロイ資料はAPIのルート群として`/api/health`、`/api/open`、`/api/number`、および`/api/rooms`以下を挙げています。
-  - 根拠: [docs/deployment.md:L20](../../docs/deployment.md#L20)
-- **Room APIルート**: Workerのルートパターンは`/api/rooms`と、64桁の小文字16進room IDを含むパスを認識します。room操作には`join`、`leave`、`theme`、`ready`、`start`、`submit`などがあり、`panel/0`から`panel/5`までを含みます。ルート判定では`read`が真ならGET、そうでなければPOSTを要求します。
-  - 根拠: [src/worker.js:L116-L117](../../src/worker.js#L116-L117), [src/worker.js:L273-L274](../../src/worker.js#L273-L274)
+- **クライアントから確認できるエンドポイント**: オンライン版クライアントは /api/rooms を基点にルーム操作用のパスを使い、/api/open、/api/number、/api/health も参照する。docs/knowledge/online.md には POST /api/rooms と POST /api/rooms/{room}/join が記載され、src/worker.js は POST /api/rooms を gateway に振り分け、読み取りを GET、更新を POST として扱う。
+  - 根拠: [public/app.js:L183-L184](../../public/app.js#L183-L184), [public/app.js:L761-L765](../../public/app.js#L761-L765), [public/app.js:L907](../../public/app.js#L907), [public/app.js:L936](../../public/app.js#L936), [src/worker.js:L263-L274](../../src/worker.js#L263-L274), [src/worker.js:L268-L269](../../src/worker.js#L268-L269), [docs/knowledge/online.md:L43-L50](../../docs/knowledge/online.md#L43-L50)
 
 ## 契約
 
-- **クライアントHTTP契約**: クライアントの`api`関数はJSON用ヘッダーと`X-Mangaka-Credits: 1`を付け、認証情報がある場合はBearerトークンを送ります。本文がある操作をPOST、ない操作をGETとして送信し、キャッシュを無効化してタイムアウトを設定します。
-  - 根拠: [public/app.js:L200-L221](../../public/app.js#L200-L221)
-- **Room認証とPOSTサイズ**: パネル書き込みのPOST bodyは最大1,400,000バイト、それ以外のPOST bodyは最大4096バイトとして読み込まれます。Authorizationヘッダーに対応する座席が見つからない場合は401を返します。
-  - 根拠: [src/worker.js:L389-L395](../../src/worker.js#L389-L395), [src/worker.js:L466-L468](../../src/worker.js#L466-L468)
-- **JSON応答ヘッダー**: 共通JSON応答には`Cache-Control: no-store`と、現在時刻を文字列化した`X-Server-Time`ヘッダーが付きます。
-  - 根拠: [src/worker.js:L117-L118](../../src/worker.js#L117-L118)
-- **期限切れ応答の扱い**: クライアントはHTTP 409と応答JSONの`code`が`ROOM_EXPIRING`の場合、部屋の期限に関するエラーとして扱います。
-  - 根拠: [public/app.js:L212-L221](../../public/app.js#L212-L221)
+- **ルーム参加リクエスト**: 新規作成・参加時の JSON 本文には name、invite、number、joinKey、device、named、public が含まれる。number がある場合は番号参加、既存 room がある場合は join、それ以外は作成先を選ぶ。
+  - 根拠: [public/app.js:L761-L765](../../public/app.js#L761-L765), [public/app.js:L763-L765](../../public/app.js#L763-L765)
+- **HTTP API の契約**: src/worker.js の JSON レスポンスには Cache-Control: no-store と X-Server-Time ヘッダーが付く。seat が負の値の場合は 401 を返す。
+  - 根拠: [src/worker.js:L117-L118](../../src/worker.js#L117-L118), [src/worker.js:L466-L468](../../src/worker.js#L466-L468)
+- **パネル計画の入力条件と返却値**: planPanels の返却値には playerCount、panelCount、roundCount、rounds が含まれる。
+  - 根拠: [src/panel-plan.mjs:L10-L33](../../src/panel-plan.mjs#L10-L33)
+- **テーマデータの形**: 提示されたプリセットテーマ定義には prompts4 と prompts6 の配列がある。
+  - 根拠: [reference/mangaka\_ni\_narou.html:L1988-L2000](../../reference/mangaka_ni_narou.html#L1988-L2000), [reference/mangaka\_ni\_narou.html:L2001-L2013](../../reference/mangaka_ni_narou.html#L2001-L2013)
+- **Draft and image contracts**: studio の draft() は gesture が進行中または locked の場合に null を返す。load(image) は原稿サイズが一致しない画像をエラーにする。
+  - 根拠: [public/studio.js:L641-L644](../../public/studio.js#L641-L644), [public/studio.js:L655-L663](../../public/studio.js#L655-L663)
+- **Studio 下書きの復元**: restore(image, draft) は load(image) の後に draft.items と draft.effect を設定して revision を進める。revision getter は現在値を返す。
+  - 根拠: [public/studio.js:L645-L653](../../public/studio.js#L645-L653), [public/studio.js:L654](../../public/studio.js#L654)
+- **Studio 画像の読み込み**: load(image) は画像サイズが原稿と一致しない場合にエラーを投げる。一致する場合は状態をリセットし、呼び出し前のロック状態を保って画像をラスター層に描画する。
+  - 根拠: [public/studio.js:L655-L664](../../public/studio.js#L655-L664), [public/studio.js:L658-L660](../../public/studio.js#L658-L660)
+- **Studio ロック**: lock(value) は value が真の場合に finish() を呼び、開いているダイアログを閉じた後、ロック状態を value に設定して描画と同期を行う。
+  - 根拠: [public/studio.js:L665-L673](../../public/studio.js#L665-L673)

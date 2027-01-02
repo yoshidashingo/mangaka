@@ -2,39 +2,33 @@
 
 ## 業務領域
 
-- READMEでは、共通のお題と個人ごとの指示をもとに2〜4人で漫画を描くブラウザーゲームとして説明されている。
-  - 根拠: [README.md:L3-L4](../../README.md#L3-L4)
+- 共通のお題と各参加者だけに配られる指示をもとに、2〜4人で漫画を描くブラウザーゲームである。
+  - 根拠: [README.md:L3](../../README.md#L3)
 
 ## 目的
 
-- オンライン試遊版は、2〜4人がコマを分担して一つの物語を作る漫画ゲームを提供する。
-  - 根拠: [public/index.html:L5](../../public/index.html#L5), [public/index.html:L25](../../public/index.html#L25)
+- 共通テーマと秘密の指示に沿ってコマを描き、完成した作品を上映会として披露する体験を提供することが目的と読み取れる。 (推定)
+  - 根拠: [reference/mangaka\_ni\_narou.html:L1457-L1459](../../reference/mangaka_ni_narou.html#L1457-L1459), [reference/mangaka\_ni\_narou.html:L1740-L1752](../../reference/mangaka_ni_narou.html#L1740-L1752)
 
 ## 主な機能
 
-- **作画からPNG出力まで**: 参加者が描いたコマを順番に上映し、最後に個別指示を明かして完成漫画を1枚のPNGにできる。
-  - 根拠: [README.md:L3-L4](../../README.md#L3-L4)
-- **作画機能**: 作画画面にはバケツツールと丸吹き出しを追加する操作がある。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L1620-L1654](../../reference/mangaka_ni_narou.html#L1620-L1654), [reference/mangaka\_ni\_narou.html:L1694-L1702](../../reference/mangaka_ni_narou.html#L1694-L1702)
-- **素材カスタマイズ**: 素材カスタマイズUIは、キャラクター・お題・バッジのシートやロゴ・背景を読み込み、自動分割と外周の白背景透過を行い、個別PNGを保存できると案内している。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L1793-L1819](../../reference/mangaka_ni_narou.html#L1793-L1819)
-- **上映と保存UI**: 上映画面には、完成コマを順にめくる操作がある。
-  - 根拠: [demo/practice.html:L1740-L1784](../../demo/practice.html#L1740-L1784)
-- **上映と保存UI**: 上映画面には、1枚の漫画画像をPNGで保存する操作がある。
-  - 根拠: [demo/practice.html:L1904-L1909](../../demo/practice.html#L1904-L1909)
-- **開始設定**: 開始画面では参加人数を2〜4人、制限時間を90秒または3分から選び、CPU共作、1台回し描き、別タブ同期のプレイモードを選択できる。
-  - 根拠: [demo/practice.html:L1468-L1498](../../demo/practice.html#L1468-L1498)
-- **作画機能**: 作画画面ではGペン、丸ペン、ベタ太、網点、バケツ、消しゴム、パーツ移動・選択の各ツールを選べ、インク色とペンの太さを設定し、操作を戻す・進める・全消しできる。
-  - 根拠: [demo/practice.html:L1622-L1654](../../demo/practice.html#L1622-L1654)
-- **上映と保存UI**: 上映画面ではコマを手動でめくるほか、オート上映を切り替え、秘密の指示を表示できる。
-  - 根拠: [demo/practice.html:L1748-L1753](../../demo/practice.html#L1748-L1753)
-- **上映と保存UI**: 上映画面では絵文字のライブ反応、定型コメントと自由入力コメントの送信、ページ配置の切替を操作できる。
-  - 根拠: [demo/practice.html:L1763-L1783](../../demo/practice.html#L1763-L1783)
-- **音響ミキサー**: 音響ミキサーではBGM、効果音、Gペン執筆音の音量とBGMの曲調スタイルを調整でき、効果音を試聴できる。
-  - 根拠: [demo/practice.html:L1834-L1878](../../demo/practice.html#L1834-L1878)
-- **上映効果音**: 上映画面には効果音の切替ボタンがあり、パネルの表示に合わせて音を合成して再生する。
-  - 根拠: [public/screening.js:L113-L138](../../public/screening.js#L113-L138), [public/screening.js:L140-L170](../../public/screening.js#L140-L170), [public/screening.js:L250-L274](../../public/screening.js#L250-L274)
-- **制限時間とプレイモード**: 開始画面では、制限時間を90秒または3分から、プレイモードを1人＋CPU、1台回し描き、別タブ同期から選べる。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L1486-L1497](../../reference/mangaka_ni_narou.html#L1486-L1497)
-- **完成作品の自動保存と本棚管理**: 最終コマを公開すると、合成PNGを本棚用レコードとしてIndexedDBへ保存し、本棚から表示・PNGダウンロード・削除できます。IndexedDBへの保存に失敗した場合は、レコードをメモリ内の代替配列に追加します。
-  - 根拠: [reference/mangaka\_ni\_narou.html:L5173-L5176](../../reference/mangaka_ni_narou.html#L5173-L5176), [reference/mangaka\_ni\_narou.html:L5422](../../reference/mangaka_ni_narou.html#L5422), [reference/mangaka\_ni\_narou.html:L5457-L5473](../../reference/mangaka_ni_narou.html#L5457-L5473), [reference/mangaka\_ni\_narou.html:L5276-L5294](../../reference/mangaka_ni_narou.html#L5276-L5294), [reference/mangaka\_ni\_narou.html:L5475-L5514](../../reference/mangaka_ni_narou.html#L5475-L5514), [reference/mangaka\_ni\_narou.html:L5516-L5525](../../reference/mangaka_ni_narou.html#L5516-L5525)
+- **ロビーとゲーム開始**: 主催者がお題をカード、ルーレット、自由入力から選び、参加者の投票で決めることもできる。全員が準備完了を押すと、主催者が執筆を開始する。
+  - 根拠: [public/index.html:L148](../../public/index.html#L148), [public/index.html:L150](../../public/index.html#L150)
+- **オンライン試遊の進行条件**: オンライン試遊は4つの固定枠で、2〜4人が準備した後に主催者が手動で開始する。3人の場合は6コマが標準で、3コマの短編にも切り替えられる。公開一覧と番号入力は今後の対象である。
+  - 根拠: [README.md:L10](../../README.md#L10)
+- **作画と上映**: 参加者は自分用の指示を見て作画し、完成時または時間切れに提出する。完成後はコマと指示を順番に上映し、漫画をPNGとして保存できる。
+  - 根拠: [public/index.html:L152](../../public/index.html#L152), [public/index.html:L154](../../public/index.html#L154), [public/index.html:L156](../../public/index.html#L156), [README.md:L4](../../README.md#L4)
+- **漫画パーツ機能**: 漫画パーツ機能は、パーツの作成、寸法計算、Canvas描画、画面効果を提供する。
+  - 根拠: [public/parts.js:L32-L37](../../public/parts.js#L32-L37), [public/parts.js:L42-L55](../../public/parts.js#L42-L55), [public/parts.js:L274-L289](../../public/parts.js#L274-L289), [public/parts.js:L291-L332](../../public/parts.js#L291-L332), [public/parts.js:L334](../../public/parts.js#L334)
+- **上映画面**: 上映画面は公開済みのコマを表示し、リアクションを受け付け、完了後にPNGをダウンロードできる。
+  - 根拠: [public/screening.js:L412-L425](../../public/screening.js#L412-L425), [public/screening.js:L190-L196](../../public/screening.js#L190-L196), [public/screening.js:L220-L247](../../public/screening.js#L220-L247), [public/screening.js:L55-L67](../../public/screening.js#L55-L67), [public/screening.js:L315-L344](../../public/screening.js#L315-L344), [public/screening.js:L446-L455](../../public/screening.js#L446-L455), [public/screening.js:L492-L499](../../public/screening.js#L492-L499)
+- **参照用デモの作画モード**: 参照用デモには、1人＋CPU、1台で回し描き、別タブで同時作画の3つの作画モードがある。
+  - 根拠: [README.md:L28](../../README.md#L28), [README.md:L29](../../README.md#L29), [README.md:L30](../../README.md#L30)
+- **参照用デモのコマ数と制限時間**: デモのコマ数は2人で4または6、3人で3または6、4人で4で、制限時間は90秒または180秒である。
+  - 根拠: [README.md:L32](../../README.md#L32)
+- **図形ツール**: 作画スタジオには直線、四角、丸の図形ツールがあり、ドラッグで始点と終点を決めて輪郭を描けます。 (推定)
+  - 根拠: [test/studio.test.mjs:L580-L599](../../test/studio.test.mjs#L580-L599)
+- **パネル取得の再試行**: パネル取得に失敗すると、コマの表示欄に「原稿を再読込」ボタンが表示され、押すと同じパネルの取得を再試行する。
+  - 根拠: [public/screening.js:L359-L374](../../public/screening.js#L359-L374), [public/screening.js:L384-L406](../../public/screening.js#L384-L406)
+- **破損パネルのPNG保存**: 画像のデコードに失敗するか寸法が800×600でない場合、そのコマを欠落表示にして準備完了として扱い、上映完了後に他のコマとともにPNGへ保存できる。
+  - 根拠: [public/screening.js:L354-L359](../../public/screening.js#L354-L359), [public/screening.js:L190-L196](../../public/screening.js#L190-L196), [public/screening.js:L342-L343](../../public/screening.js#L342-L343), [public/screening.js:L446-L450](../../public/screening.js#L446-L450), [public/screening.js:L484-L490](../../public/screening.js#L484-L490)
