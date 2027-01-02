@@ -2,29 +2,24 @@
 
 ## 言語
 
-- **HTML内のCSSとJavaScript** (版は不明): `demo/practice.html` と `reference/mangaka_ni_narou.html` は、HTML文書内にCSSのstyleブロックとJavaScriptのscriptブロックを含む。
-  - 根拠: [demo/practice.html:L1-L6](../../demo/practice.html#L1-L6), [demo/practice.html:L1951](../../demo/practice.html#L1951), [reference/mangaka\_ni\_narou.html:L1-L6](../../reference/mangaka_ni_narou.html#L1-L6), [reference/mangaka\_ni\_narou.html:L1948-L1950](../../reference/mangaka_ni_narou.html#L1948-L1950)
-- **ブラウザー側のJavaScriptとCSS** (版は不明): ブラウザー向けのJavaScript実装は `public/parts.js`、`public/qr.js`、`public/screening.js` にあり、CSSは `public/screening.css` と `public/studio.css` にある。
-  - 根拠: [public/parts.js:L2](../../public/parts.js#L2), [public/qr.js:L20](../../public/qr.js#L20), [public/qr.js:L245](../../public/qr.js#L245), [public/screening.js:L2](../../public/screening.js#L2), [public/screening.css:L1-L7](../../public/screening.css#L1-L7), [public/studio.css:L1-L5](../../public/studio.css#L1-L5)
-- **JavaScript ESモジュール** (版は不明): `src/worker.js` はJavaScriptのESモジュール構文を使う。
-  - 根拠: [src/worker.js:L1](../../src/worker.js#L1), [src/worker.js:L260](../../src/worker.js#L260)
-- **Python** (版は不明): CodeKBのコミット確認フックはPythonで実装されている。
+- **JavaScript** (版は不明): WorkerとテストにはJavaScriptのES modulesが使われ、Node.js 22.19.0以上が必要です。
+  - 根拠: [src/worker.js:L1](../../src/worker.js#L1), [test/client.test.mjs:L1-L5](../../test/client.test.mjs#L1-L5), [package.json:L2-L6](../../package.json#L2-L6)
+- **HTML・CSS・JavaScript** (版は不明): 公開画面と参照デモにはHTML、CSS、JavaScriptが使われています。
+  - 根拠: [public/index.html:L1-L14](../../public/index.html#L1-L14), [public/studio.css:L35-L38](../../public/studio.css#L35-L38), [public/studio.js:L182-L187](../../public/studio.js#L182-L187), [reference/mangaka\_ni\_narou.html:L1-L6](../../reference/mangaka_ni_narou.html#L1-L6), [reference/mangaka\_ni\_narou.html:L1950-L1956](../../reference/mangaka_ni_narou.html#L1950-L1956)
+- **Python** (版は不明): CodeKBフックはPythonで記述されています。
   - 根拠: [.claude/hooks/codekb.py:L1-L2](../../.claude/hooks/codekb.py#L1-L2)
+- **YAML** (版は不明): CodeKBのCI定義はYAMLで記述されています。
+  - 根拠: [.github/workflows/codekb.yml:L2-L6](../../.github/workflows/codekb.yml#L2-L6)
 
 ## フレームワーク
 
-- **Cloudflare WorkersとDurable Objects** (版は不明): Wrangler設定は `src/worker.js` をWorkerのエントリポイントにし、`public` をアセットとして配信する。互換性日付は `2026-09-01` で、`ROOM` をDurable Objectの `Room` クラスに割り当て、`Room` のv1 SQLiteクラス移行を宣言している。
-  - 根拠: [wrangler.jsonc:L3](../../wrangler.jsonc#L3), [wrangler.jsonc:L8](../../wrangler.jsonc#L8), [wrangler.jsonc:L9-L12](../../wrangler.jsonc#L9-L12), [wrangler.jsonc:L12](../../wrangler.jsonc#L12), [wrangler.jsonc:L3-L10](../../wrangler.jsonc#L3-L10)
+該当なし: 提示された調査結果にフレームワークの記載はありません。 (確認した範囲: ./)
 
 ## ライブラリ
 
-- **ブラウザーAPI** (版は不明): ブラウザー側のJavaScriptはCanvas 2D、AudioContext、Intl.SegmenterなどのブラウザーAPIを使う。
-  - 根拠: [public/parts.js:L274-L286](../../public/parts.js#L274-L286), [public/screening.js:L124-L127](../../public/screening.js#L124-L127), [public/screening.js:L436](../../public/screening.js#L436)
-- **Node.jsテスト用標準モジュール** (版は不明): テストコードはNode.jsの `node:test` と `node:assert/strict` を使う。
-  - 根拠: [test/studio.test.mjs:L1-L5](../../test/studio.test.mjs#L1-L5), [test/room.test.mjs:L1-L4](../../test/room.test.mjs#L1-L4)
-- **playwright-coreとChromium** (版は不明): ブラウザーテストは `playwright-core` から `chromium` を読み込み、インストール手順ではChromiumを指定している。
-  - 根拠: [test/lobby.test.mjs:L5](../../test/lobby.test.mjs#L5), [docs/deployment.md:L45-L50](../../docs/deployment.md#L45-L50)
-- **Wrangler** (版は不明): デプロイ用のdry-runスクリプトはWranglerを呼び出す。
-  - 根拠: [scripts/preflight.mjs:L10-L13](../../scripts/preflight.mjs#L10-L13)
-- **Node.js** (\>=22.19.0): デプロイ検証用スクリプトの実行にはNode.js 22.19.0以上が必要と記載されている。
-  - 根拠: [docs/deployment.md:L45](../../docs/deployment.md#L45)
+- **playwright-core** (1.63.0): playwright-coreはバージョン1.63.0が直接の開発依存として指定され、test/lobby.test.mjsでchromiumがインポートされています。
+  - 根拠: [package.json:L11-L13](../../package.json#L11-L13), [test/lobby.test.mjs:L5](../../test/lobby.test.mjs#L5)
+- **node:test** (版は不明): テストにはNode.js組み込みのnode:testを使用します。
+  - 根拠: [test/client.test.mjs:L1-L5](../../test/client.test.mjs#L1-L5)
+- **qrcode-terminal** (0.12.0): public/qr.jsにはqrcode-terminalのvendor/QRCodeをブラウザー向けにバンドルしたコードがあります。
+  - 根拠: [public/qr.js:L1-L23](../../public/qr.js#L1-L23)
