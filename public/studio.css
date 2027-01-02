@@ -264,3 +264,12 @@ body:has(#work:not([hidden]))::before { opacity:.45 }
   #tally b { font-size:22px }
   #submit,#finish[data-sent=true] #submit { flex:1; min-height:56px; margin-right:4px; font-size:21px }
 }
+@media(min-width:1000px) and (max-height:729.98px) {
+  /* Below this height --cell - 26px would squash the bubble samples. They keep a readable size,
+     and the sound-effect rows give back exactly the height the two bubble rows take. */
+  #work { --bubble:max(var(--cell),44px) }
+  #studio .ink-bubbles button { height:var(--bubble); padding-block:2px; gap:2px; line-height:1.2 }
+  .ink-bubbles canvas { height:22px }
+  #studio .ink-stamps button { height:calc((var(--cell)*5 - var(--bubble)*2)/3) }
+  .ink-stamps canvas { height:calc((var(--cell)*5 - var(--bubble)*2)/3 - 6px) }
+}
