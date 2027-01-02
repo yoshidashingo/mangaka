@@ -1,7 +1,7 @@
 # オンライン試遊版の検証と配信
 
 ルームの仕様と試し方は[オンライン試遊のルーム仕様](knowledge/zoom-trial.md)を参照してください。
-本番は `https://mangaka.yuru.games` の v0.0.6（コミット `f422bbc`）です（2027-01-02 配信時に確認）。[作画ツール](knowledge/drawing-trial.md)の追加分がすべて本番に入っているかは未確認です。
+本番は `https://mangaka.yuru.games` の v0.0.7（コミット `07a410f`）です（2027-01-03 配信時に確認）。[作画ツール](knowledge/drawing-trial.md)の追加分がすべて本番に入っているかは未確認です。
 
 ## 構成
 
@@ -29,7 +29,7 @@
 
 本人確認済みの事実（日付のない項目は 2026-12-29 時点）:
 
-- 本番 `https://mangaka.yuru.games` は v0.0.6（コミット `f422bbc`）です（2027-01-02 配信時に確認）。
+- 本番 `https://mangaka.yuru.games` は v0.0.7（コミット `07a410f`）です（2027-01-03 配信時に確認）。
 - Workersの本番ビルド自動配信は無効です。
 - バインディングは `ROOM` のみで、環境変数はありません。
 - ゾーンの Always Use HTTPS は無効です。
@@ -91,6 +91,9 @@ npm run preflight
 | 0.0.4 | 2026-12-31 | `1463d3dad6abbbad965c53a6a6f63ea14fe919fd` | `a75e22a7-e15f-44b8-beaf-969ac64ce07d` |
 | 0.0.5 | 2027-01-01 | `87585df041461fe6432bf1afdf0294702bebf3fb` | `632064aa-6368-4fd1-bd53-78f1c31bbc3e` |
 | 0.0.6 | 2027-01-02 | `f422bbc4d77cd08d0bd81b647ff2f0cef9cb2dfb` | `c13ffe31-f79e-48d4-917a-748b450bb0d1` |
+| 0.0.7 | 2027-01-03 | `07a410f6bfb4d32e932ccb8f9bf1cfb5bff4ba07` | `8c8ad098-81f6-433b-a852-a43ab9288798` |
+
+0.0.7 の戻し先(直前の版)は `c13ffe31-f79e-48d4-917a-748b450bb0d1` です。
 
 0.0.6 の戻し先(直前の版)は `632064aa-6368-4fd1-bd53-78f1c31bbc3e` です。
 
